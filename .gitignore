@@ -1,0 +1,8 @@
+# OS / 오피스 임시파일
+.DS_Store
+Thumbs.db
+~$*
+
+# ai
+.playwright-mcp/
+.uv-cache/

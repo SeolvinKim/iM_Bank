@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대화 속에서 만들어지는 상품 UI</title>
+<style>
+:root{
+  --paper:#fff;--ink:#152a3c;--line:#dbe2e9;--soft:#f5f7f9;
+  --blue:#185bb0;--wash:#eef5ff;--green:#176349;--green-wash:#edf7f2;
+  --amber:#825311;--amber-wash:#fff5e3;--red:#a33439;--red-wash:#fff0f0;
+  --now:#85ade3;--track:#e4e9ee;--band:#8fcdb2;--meter:#d6e5f8;   /* 지금·바꾼 뒤 파랑 두 단계는 dataviz 검증 통과 */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard Variable",Pretendard,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:var(--ink);background:var(--paper);word-break:keep-all;-webkit-font-smoothing:antialiased;line-height:1.55;font-size:16px;min-height:100dvh;display:flex;flex-direction:column}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+a{color:var(--blue)}
+button,input,select{font:inherit;color:var(--ink)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.col{max-width:760px;width:100%;margin:0 auto;padding:0 16px}
+
+/* 대화 틀 */
+.bar{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line)}
+.bar .col{display:flex;align-items:center;justify-content:space-between;height:54px}
+h1{font-size:17px;font-weight:760;letter-spacing:-.03em}
+.conn{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--green)}
+.conn::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+.log{flex:1;display:flex;flex-direction:column;gap:16px;padding-top:22px;padding-bottom:28px}
+.msg{scroll-margin:70px 0 170px}
+.msg.me{align-self:flex-end;max-width:86%;background:var(--blue);color:#fff;border-radius:16px 16px 4px 16px;padding:9px 14px}
+.msg.ai>p{margin-bottom:10px}
+.composer{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 0 14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+.chips:empty{display:none}
+.chips button{white-space:nowrap;font-size:14px;font-weight:650;color:var(--blue);background:var(--wash);border:1px solid #c9dbf2;border-radius:999px;padding:6px 13px;cursor:pointer}
+.send{display:flex;gap:8px}
+.send input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 13px}
+.send button,.go{font-weight:700;color:#fff;background:var(--blue);border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+
+/* AI가 만든 UI 카드 */
+.w{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.w>header{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:14px;font-weight:750}
+.w>header b{color:var(--blue);font-weight:800}
+.w .body{padding:14px}
+.go{margin-top:14px;width:100%}
+.go:disabled{opacity:.45;cursor:default}
+.skel{height:132px;border-radius:14px;background:linear-gradient(90deg,var(--soft) 25%,#fff 50%,var(--soft) 75%);background-size:200% 100%;animation:sh 1.1s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+
+/* 입력 */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 16px}
+.fld{display:grid;grid-template-columns:1fr 124px;align-items:center;gap:2px 8px;font-weight:600;font-size:15px}
+.fld input,.fld select{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fff}
+.fld .in{display:flex;align-items:center;gap:5px}
+.fld .in i{font-style:normal;white-space:nowrap}
+.fld output{grid-column:1/-1;text-align:right;font-weight:500;font-size:14px}
+.fld input:disabled,.fld select:disabled{background:var(--soft)}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;cursor:pointer}
+.chk input{width:17px;height:17px;accent-color:var(--blue)}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{font-weight:700;color:var(--blue);cursor:pointer;margin-bottom:10px}
+
+/* 시각화: 범위 트랙(지금 → 바꾼 뒤)과 받는 금액 미터 */
+.lg{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;font-weight:600;margin-bottom:10px}
+.lg li{display:flex;align-items:center;gap:7px}
+.lg .dot,.lg .band{position:static;transform:none}
+.lg .band{width:24px;height:8px}
+.var{border-top:1px solid var(--line);padding:10px 0 6px}
+.lane{display:grid;grid-template-columns:150px minmax(0,1fr) 108px;grid-template-areas:"ln trk ls";align-items:center;gap:4px 12px;min-height:42px}
+.ln{grid-area:ln;font-size:14px;line-height:1.35}
+.ln b{display:block;font-size:15px}
+.lane>input,.trk{grid-area:trk}
+.ls{grid-area:ls;justify-self:end;text-align:right}
+.lane output{font-weight:780}
+.lane input[type=range]{width:100%;margin:0;accent-color:var(--blue)}
+.trk{position:relative;height:8px;border-radius:4px;background:var(--track);margin:0 8px}
+.band{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--band)}
+.link{position:absolute;top:3px;height:2px;background:var(--now)}
+.dot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #fff}
+.dot.now{background:var(--now)}
+.dot.alt{background:var(--blue)}
+.dot.alt.off{background:var(--red)}
+.w h3{font-size:15px;font-weight:760;border-top:1px solid var(--line);padding-top:12px;margin:6px 0 10px}
+.outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.out{border:1px solid var(--line);border-radius:10px;padding:12px}
+.out>strong{display:block;margin-bottom:6px}
+.ov{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:8px 0}
+.ov b{font-size:22px;font-weight:780;letter-spacing:-.03em}
+.ov span{font-size:14px;font-weight:600}
+.mtr{position:relative;height:8px;border-radius:4px;background:var(--meter)}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--blue)}
+.ax{display:flex;justify-content:space-between;font-size:13px;margin-top:5px}
+.out p,.pv p{font-size:14px;margin-top:6px}
+
+/* 결과·기준 */
+.b{display:inline-block;font-size:13px;font-weight:750;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.b-pass{color:var(--green);background:var(--green-wash)}.b-pass::before{content:"✓ "}
+.b-fail{color:var(--red);background:var(--red-wash)}.b-fail::before{content:"✕ "}
+.b-check{color:var(--amber);background:var(--amber-wash)}.b-check::before{content:"? "}
+.b-na{background:var(--soft)}
+.plist{list-style:none}
+.plist li{display:grid;grid-template-columns:1fr 1fr auto;gap:8px 14px;align-items:start;padding:13px 14px;border-bottom:1px solid var(--line)}
+.plist li:last-child{border-bottom:0}
+.plist strong{display:block;font-weight:750;letter-spacing:-.02em}
+.plist span.by{font-size:14px}
+.plist button{font-size:14px;font-weight:650;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+.meta div{display:grid;grid-template-columns:44px 1fr;gap:10px;font-size:14px}
+.meta dt{font-weight:750;color:var(--blue)}
+.scroll{overflow-x:auto;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child>*{border-bottom:0}
+thead th{font-size:14px;font-weight:750;background:var(--soft);white-space:nowrap}
+tbody th{font-weight:700;min-width:84px}
+td .b{display:table;margin-top:5px}
+td p{margin-top:3px}
+td.bad{background:var(--red-wash)}
+.sec th{background:var(--soft);font-size:14px;color:var(--blue)}
+.w .body .scroll{border:1px solid var(--line);border-radius:10px;margin-top:4px}
+
+@media (max-width:560px){
+  .plist li{grid-template-columns:1fr}
+  .lane{grid-template-columns:1fr auto;grid-template-areas:"ln ls" "trk trk";padding:4px 0}
+  th,td{padding:9px 10px}
+  tbody th{min-width:66px}
+}
+</style>
+</head>
+<body>
+<header class="bar"><div class="col"><h1>AI 비서</h1><span class="conn">iM뱅크 연결됨</span></div></header>
+<main id="log" class="log col" aria-live="polite"></main>
+<footer class="composer"><div class="col">
+  <div id="chips" class="chips"></div>
+  <form id="send" class="send">
+    <label class="sr" for="q">메시지</label>
+    <input id="q" type="text" placeholder="물어보기" maxlength="80" autocomplete="off">
+    <button>보내기</button>
+  </form>
+</div></footer>
+
+<script>
+// ── 표시 도우미 ─────────────────────────────────────────────
+const $ = q => document.querySelector(q);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const nf = n => Math.round(n).toLocaleString('ko-KR');
+const won = n => nf(n) + '원';
+const pct = bp => (bp / 100).toFixed(1) + '%';
+function man(n){                       // 만 원 단위 → "1억 2,000만 원"
+  n = Math.round(n);
+  const e = Math.floor(n / 10000), r = n % 10000;
+  return (e ? e + '억' : '') + (e && r ? ' ' : '') + (r || !e ? nf(r) + '만' : '') + ' 원';
+}
+const st = ok => ok ? 'pass' : 'fail';
+const inR = (v, a, b) => v >= a && v <= b;
+const total = s => s.income + (s.marry === 'single' ? 0 : s.spouse);   // 부부 합산 연소득(만 원)
+const LOC = {daegu:'대구', local:'그 외 지방', metro:'수도권'};
+const F = {deposit:man, income:man, rent:v => `${nf(v)}만 원`};         // 슬라이더 값 표기
+const spouseInc = s => total(s) - s.income;
+const src = (text, url) => `${text} <a href="${url}" target="_blank" rel="noopener">원문</a>`;
+
+// ── 기준 숫자: 화면의 기준 문구와 판정이 모두 여기서 나온다 ──────────
+// 대구시 청년 주택 전·월세 임차보증금 대출이자 지원 (헤럴드경제 2026-01-20)
+const DG = {a0:19, a1:39, inc:6000, pair:8000, dep:25000, ltv:90, cap:10000, city:350, self:150};
+// 청년전용 버팀목전세자금 (주택도시기금 안내, 2026-11-16 조회)
+const BT = {a0:19, a1:34, inc:5000, incK:6000, incN:7500, asset:34500, dep:30000, area:85, areaY:60,
+            young:25, ltv:80, cap:15000, capY:12000, rates:[[2000,220],[4000,250],[6000,290],[7500,330]], local:20};
+// 청년월세 지원 (원주시 안내 2026-05-11 수정본)
+const YR = {a0:19, a1:34, med:{1:1538543, 2:2519575}, asset:12200, pAsset:47000, pay:20, n:24};
+
+const dgLimit = s => Math.min(s.deposit * DG.ltv / 100, DG.cap);
+const btYoung = s => s.age < BT.young && s.solo;
+const btLimit = s => Math.min(s.deposit * BT.ltv / 100, btYoung(s) ? BT.capY : BT.cap);
+const btIncCap = s => s.marry === 'newly' ? BT.incN : s.kids2 ? BT.incK : BT.inc;
+// ponytail: "지방 소재"를 수도권 밖으로 읽었다. 공식 정의를 확인하면 loc 값을 나눌 것.
+const btRate = s => { const r = BT.rates.find(([m]) => total(s) <= m); return r ? r[1] - (s.loc === 'metro' ? 0 : BT.local) : null; };
+const yrPay = s => Math.min(s.rent, YR.pay);
+
+const PRODUCTS = [
+{
+  name:'대구시 청년 전·월세 임차보증금 대출이자 지원', short:'대구시 이자 지원', keys:['대구','이자 지원'], by:'대구시 · iM뱅크',
+  meta:[
+    ['취급','협약은행 iM뱅크·농협. 대구시 선정 → 추천서 → 은행 신청 → 은행 심사'],
+    ['모집','2026년 상반기 300명, 1월 22일~2월 6일 (종료)'],
+    ['기준', src('2026-01-20 헤럴드경제 보도', 'https://www.heraldk.com/article/2026012017290008765')],
+  ],
+  rows:[
+    {label:'나이', rule:`만 ${DG.a0}세 이상 ${DG.a1}세 이하`, test:s => [st(inR(s.age, DG.a0, DG.a1)), `만 ${s.age}세`]},
+    {label:'주소', rule:'대구시에 주소를 두거나 전입 예정', test:s => [st(s.loc === 'daegu'), LOC[s.loc]]},
+    {label:'주택 소유', rule:'무주택', test:s => [st(s.homeless), s.homeless ? '무주택' : '주택 있음']},
+    {label:'본인 연소득', k:'income', range:() => [0, DG.inc], rule:`${man(DG.inc)} 이하`, test:s => [st(s.income <= DG.inc), man(s.income)]},
+    {label:'부부 합산 연소득', rule:`${man(DG.pair)} 이하`, test:s => s.marry === 'single' ? ['na','미혼'] : [st(total(s) <= DG.pair), man(total(s))]},
+    {label:'임차보증금', k:'deposit', range:() => [1, DG.dep], rule:`${man(DG.dep)} 이하`, test:s => [st(s.deposit > 0 && s.deposit <= DG.dep), s.deposit ? man(s.deposit) : '보증금 없음']},
+    {calc:1, label:'대출 한도', rule:`임차보증금의 ${DG.ltv}% 이내, 최대 ${man(DG.cap)}`, test:s => `예상 ${man(dgLimit(s))}`},
+    {calc:1, label:'금리', rule:`대구시가 연 최대 ${pct(DG.city)} 지원, 본인 부담 최저 연 ${pct(DG.self)}`, test:s => `최저 연 ${pct(DG.self)}, 월 이자 ${won(dgLimit(s) * DG.self / 12)}부터`},
+    {calc:1, label:'기간', rule:'기본 2년, 최대 4년', test:() => '기본 2년'},
+  ],
+  amt:s => ({label:'예상 한도', v:dgLimit(s), max:DG.cap, fmt:man}),
+  note:s => `내 부담 최저 연 ${pct(DG.self)} · 월 이자 ${won(dgLimit(s) * DG.self / 12)}부터`,
+},
+{
+  name:'청년전용 버팀목전세자금', short:'버팀목 전세자금', keys:['버팀목'], by:'주택도시기금 · 전국',
+  meta:[
+    ['취급','기금수탁은행. 금리 우대와 최종 금리는 수탁은행 심사로 정해짐'],
+    ['모집','상시'],
+    ['기준', src('2026-11-16 주택도시기금 안내 조회', 'https://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020301.jsp')],
+  ],
+  rows:[
+    {label:'나이', rule:`만 ${BT.a0}세 이상 ${BT.a1}세 이하`, test:s => [st(inR(s.age, BT.a0, BT.a1)), `만 ${s.age}세`]},
+    {label:'세대주', rule:'세대주 (예비 세대주 포함)', test:s => [st(s.head), s.head ? '세대주·예비 세대주' : '세대주 아님']},
+    {label:'주택 소유', rule:'세대주를 포함한 세대원 전원이 무주택', test:s => [st(s.homeless), s.homeless ? '무주택' : '주택 있음']},
+    {label:'부부 합산 연소득', k:'income', range:s => [0, btIncCap(s) - spouseInc(s)], rule:`${man(BT.inc)} 이하 (2자녀 가구 ${man(BT.incK)}, 신혼가구 ${man(BT.incN)})`, test:s => [st(total(s) <= btIncCap(s)), `${man(total(s))} (적용 상한 ${man(btIncCap(s))})`]},
+    {label:'순자산', rule:`부부 합산 ${man(BT.asset)} 이하 (2026년도 기준)`, test:s => [st(s.asset <= BT.asset), man(s.asset)]},
+    {label:'임차보증금', k:'deposit', range:() => [1, BT.dep], rule:`${man(BT.dep)} 이하`, test:s => [st(s.deposit > 0 && s.deposit <= BT.dep), s.deposit ? man(s.deposit) : '보증금 없음']},
+    {label:'전용면적', rule:`${BT.area}㎡ 이하 (만 ${BT.young}세 미만 단독세대주는 ${BT.areaY}㎡ 이하)`, test:s => { const lim = btYoung(s) ? BT.areaY : BT.area; return [st(s.area <= lim), `${s.area}㎡ (적용 상한 ${lim}㎡)`]; }},
+    {calc:1, label:'대출 한도', rule:`전세금액의 ${BT.ltv}% 이내, 최대 ${man(BT.cap)} (만 ${BT.young}세 미만 단독세대주 ${man(BT.capY)})`, test:s => `예상 ${man(btLimit(s))}`},
+    {calc:1, label:'금리', rule:BT.rates.map(([m, bp]) => `${man(m)} 이하 연 ${pct(bp)}`).join(' · ') + ` (부부 합산 연소득 기준). 지방 소재 주택은 ${BT.local / 100}%p 인하`, test:s => `예상 연 ${pct(btRate(s))}, 월 이자 약 ${won(btLimit(s) * btRate(s) / 12)}`},
+    {calc:1, label:'기간', rule:'2년 이내, 최장 10년', test:() => '2년 이내'},
+  ],
+  amt:s => ({label:'예상 한도', v:btLimit(s), max:btYoung(s) ? BT.capY : BT.cap, fmt:man}),
+  note:s => `예상 연 ${pct(btRate(s))} · 월 이자 약 ${won(btLimit(s) * btRate(s) / 12)}`,
+},
+{
+  name:'청년월세 지원', short:'청년월세 지원', keys:['청년월세','월세 지원'], by:'국토교통부 · 전국',
+  meta:[
+    ['취급','복지로 또는 주소지 주민센터 신청. 매월 25일 현금 지급'],
+    ['모집','2026년 신규 3월 30일~5월 29일 (종료)'],
+    ['기준', src('2026-05-11 원주시 청년지원센터 안내', 'https://www.wonju.go.kr/wjyouth/contents.do?key=5992')],
+  ],
+  rows:[
+    {label:'나이', rule:`${YR.a0}~${YR.a1}세 (2026년 기준 1991~2007년 출생)`, test:s => [st(inR(s.age, YR.a0, YR.a1)), `만 ${s.age}세`]},
+    {label:'거주', rule:'부모와 따로 거주', test:s => [st(s.apart), s.apart ? '따로 거주' : '부모와 함께 거주']},
+    {label:'주택 소유', rule:'무주택', test:s => [st(s.homeless), s.homeless ? '무주택' : '주택 있음']},
+    // ponytail: 연소득÷12로 월 소득을 어림했다. 실제 심사는 소득평가액 기준이라 다를 수 있다.
+    {label:'청년가구 소득', k:'income', range:s => s.kids2 ? null : [0, YR.med[s.marry === 'single' ? 1 : 2] * 12 / 1e4 - spouseInc(s)], rule:`기준중위소득 60% 이하. 1인 가구 월 ${nf(YR.med[1])}원, 2인 가구 월 ${nf(YR.med[2])}원`, test:s => {
+      if (s.kids2) return ['check','자녀가 있어 가구원 수 확인 필요'];
+      const n = s.marry === 'single' ? 1 : 2, m = total(s) * 10000 / 12;
+      return [st(m <= YR.med[n]), `월 ${nf(m)}원 (${n}인 가구, 연소득÷12)`];
+    }},
+    // ponytail: 버팀목 "순자산"과 청년월세 "총재산가액"을 입력 한 칸으로 같이 본다.
+    {label:'청년가구 재산', rule:`총재산가액 ${man(YR.asset)} 이하`, test:s => [st(s.asset <= YR.asset), man(s.asset)]},
+    {label:'부모 포함 가구', rule:`기준중위소득 100% 이하, 총재산가액 ${man(YR.pAsset)} 이하`, test:() => ['check','부모 소득·재산 확인 필요']},
+    {label:'월세', k:'rent', range:() => [1, Infinity], lane:'월세가 있어야 함', rule:'월세를 내고 있음', test:s => [st(s.rent > 0), s.rent ? `월 ${nf(s.rent)}만 원` : '월세 없음']},
+    {calc:1, label:'지원액', rule:`월세 실비(관리비 제외), 월 최대 ${YR.pay}만 원, 최대 ${YR.n}회`, test:s => `월 ${nf(yrPay(s))}만 원 × ${YR.n}회 = 최대 ${man(yrPay(s) * YR.n)}`},
+  ],
+  amt:s => ({label:'월 지원액', v:yrPay(s), max:YR.pay, fmt:F.rent}),
+  note:s => `${YR.n}회 · 최대 ${man(yrPay(s) * YR.n)}`,
+}];
+
+// 상품 하나를 조건 하나에 적용: 줄마다 판정, 전체 판정, 걸린 기준
+function evalP(p, s){
+  const rows = p.rows.map(r => r.calc ? {st:'calc', mine:r.test(s)} : (([v, mine]) => ({st:v, mine}))(r.test(s)));
+  const pick = v => p.rows.filter((r, i) => rows[i].st === v).map(r => r.label);
+  const fails = pick('fail'), checks = pick('check');
+  const v = fails.length ? 'fail' : checks.length ? 'check' : 'pass';
+  if (v === 'fail') rows.forEach(r => { if (r.st === 'calc') r.mine = '—'; });
+  return {rows, v, fails, checks};
+}
+
+// ── 대화 상태 ───────────────────────────────────────────────
+const BASE = {age:27, marry:'single', kids2:false, solo:true, head:true, homeless:true, apart:true,
+              income:3400, spouse:0, asset:3000, loc:'daegu', deposit:12000, rent:0, area:33};
+let me = {...BASE}, busy = false, asked = false;
+const log = $('#log');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+
+const VERDICT = {pass:'자격 충족', fail:'자격 미충족', check:'확인 필요'};
+const ROWTXT = {pass:'충족', fail:'미충족', check:'확인 필요', na:'해당 없음'};
+const badge = (v, txt) => `<span class="b b-${v}">${txt[v]}</span>`;
+// 받는 금액 미터: 채움 = 이 조건에서 받는 금액, 끝 = 상품 최대. now를 주면 지금 위치를 옅은 점으로 같이 찍는다
+function outcome(p, s, now){
+  const r = evalP(p, s), a = p.amt(s), ok = r.v !== 'fail';
+  const okn = now && evalP(p, now).v !== 'fail', nowTxt = now && (okn ? a.fmt(p.amt(now).v) : '자격 미충족');
+  const pc = v => Math.min(100, v / a.max * 100);
+  return `${badge(r.v, VERDICT)}
+    <div class="ov"><span>${a.label}</span><b>${ok ? a.fmt(a.v) : '—'}</b>${now ? `<span>지금 ${nowTxt}</span>` : ''}</div>
+    <div class="mtr" role="img" aria-label="${a.label} ${ok ? a.fmt(a.v) : '없음'}, 최대 ${a.fmt(a.max)}${now ? `, 지금 ${nowTxt}` : ''}">
+      <span class="fill" style="width:${ok ? pc(a.v) : 0}%"></span>${now ? `<span class="dot now" style="left:${okn ? pc(p.amt(now).v) : 0}%" title="지금 ${nowTxt}"></span>` : ''}</div>
+    <div class="ax"><span>0</span><span>최대 ${a.fmt(a.max)}</span></div>
+    <p>${ok ? p.note(s) : `걸린 기준: ${r.fails.join(', ')}`}</p>`;
+}
+// 범위 트랙: 슬라이더 k와 이어진 기준마다 한 줄. 띠 = 받을 수 있는 범위, 점 = 지금 → 바꾼 뒤
+function lanes(k, max, now, alt){
+  const pc = v => Math.max(0, Math.min(100, v / max * 100)), a = pc(now[k]), b = pc(alt[k]);
+  return PRODUCTS.map(p => p.rows.filter(r => r.k === k).map(row => {
+    const rg = row.range(alt), v = row.test(alt)[0];
+    const txt = !rg ? '확인 필요' : row.lane || `${F[k](rg[1])} 이하`;
+    const band = rg && rg[1] >= rg[0] ? `<span class="band" style="left:${pc(rg[0])}%;width:${pc(rg[1]) - pc(rg[0])}%"></span>` : '';
+    return `<div class="lane" role="img" aria-label="${p.short} ${row.label}: ${txt}. 지금 ${F[k](now[k])}, 바꾼 뒤 ${F[k](alt[k])}, ${ROWTXT[v]}">
+      <span class="ln"><b>${p.short}</b>${txt}</span>
+      <span class="trk">${band}<span class="link" style="left:${Math.min(a, b)}%;width:${Math.abs(a - b)}%"></span><span class="dot now" style="left:${a}%" title="지금 ${F[k](now[k])}"></span><span class="dot alt${v === 'fail' ? ' off' : ''}" style="left:${b}%" title="바꾼 뒤 ${F[k](alt[k])}"></span></span>
+      <span class="ls">${badge(v, ROWTXT)}</span></div>`;
+  }).join('')).join('');
+}
+
+function add(cls, html){
+  const el = h(`<div class="msg ${cls}">${html}</div>`);
+  log.append(el);
+  el.scrollIntoView({block: cls === 'me' ? 'end' : 'start', behavior: reduce ? 'auto' : 'smooth'});
+  return el;
+}
+function chips(list){ $('#chips').innerHTML = list.map(t => `<button type="button">${esc(t)}</button>`).join(''); }
+
+// AI 차례: 글 → UI 자리 표시 → 그 질문에 맞는 UI
+async function reply(text, widget, next){
+  busy = true; log.setAttribute('aria-busy', 'true'); chips([]);
+  await wait(450);
+  const el = add('ai', `<p>${text}</p>`);
+  if (widget) {
+    const sk = h('<div class="skel"></div>');
+    el.append(sk);
+    await wait(700);
+    sk.replaceWith(widget());
+    el.scrollIntoView({block:'start', behavior: reduce ? 'auto' : 'smooth'});   // UI가 들어와 길어진 뒤 다시 맞춘다
+  }
+  chips(next); busy = false; log.removeAttribute('aria-busy');
+}
+
+// ── 질문마다 달라지는 UI 네 가지 ────────────────────────────────
+const FIELDS = {
+  age:['만 나이','num','세'], income:['본인 연소득','num','만 원'], loc:['집 위치','sel',Object.entries(LOC)],
+  deposit:['보증금','num','만 원'], rent:['월세','num','만 원'],
+  marry:['혼인','sel',[['single','미혼'],['newly','신혼가구'],['married','기혼 (신혼 아님)']]],
+  spouse:['배우자 연소득','num','만 원'], asset:['재산 (빚 뺀 금액)','num','만 원'], area:['전용면적','num','㎡'],
+  kids2:['자녀 2명 이상','chk'], solo:['혼자 사는 세대주 (단독세대주)','chk'], head:['세대주 또는 예비 세대주','chk'],
+  homeless:['세대원 모두 무주택','chk'], apart:['부모와 따로 거주','chk'],
+};
+function field(k){
+  const [l, t, x] = FIELDS[k];
+  return t === 'chk' ? `<label class="chk"><input type="checkbox" data-k="${k}"${me[k] ? ' checked' : ''}>${l}</label>` :
+    t === 'sel' ? `<label class="fld"><span>${l}</span><select data-k="${k}">${x.map(([v, n]) => `<option value="${v}"${me[k] === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` :
+    `<label class="fld"><span>${l}</span><span class="in"><input type="number" inputmode="numeric" min="0" value="${me[k]}" data-k="${k}"><i>${x}</i></span>${x === '만 원' ? `<output data-o="${k}"></output>` : ''}</label>`;
+}
+
+// 1) 조건이 필요할 때: 입력 폼
+function formWidget(){
+  const f = h(`<form class="w"><header><b>iM뱅크</b>내 조건</header><div class="body">
+    <div class="grid">${['age','income','loc','deposit','rent'].map(field).join('')}</div>
+    <details><summary>조건 더 넣기</summary><div class="grid">${['marry','spouse','asset','area','kids2','solo','head','homeless','apart'].map(field).join('')}</div></details>
+    <button class="go">이 조건으로 보기</button></div></form>`);
+  const q = k => f.querySelector(`[data-k=${k}]`);
+  const sync = () => {
+    f.querySelectorAll('[data-o]').forEach(o => o.textContent = man(Math.max(0, +q(o.dataset.o).value || 0)));
+    q('spouse').disabled = q('marry').value === 'single';
+  };
+  f.addEventListener('input', sync); sync();
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    if (busy) return;
+    f.querySelectorAll('[data-k]').forEach(el => me[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.max(0, +el.value || 0) : el.value);
+    f.querySelectorAll('input,select,button').forEach(el => el.disabled = true);
+    add('me', `만 ${me.age}세 · 연소득 ${man(me.income)} · ${LOC[me.loc]} · 보증금 ${man(me.deposit)} · 월세 ${nf(me.rent)}만 원`);
+    result();
+  });
+  return f;
+}
+
+// 2) 무엇을 받을 수 있나: 결과 카드
+function resultWidget(){
+  const el = h(`<div class="w"><header><b>iM뱅크</b>받을 수 있는 상품</header><ul class="plist">${PRODUCTS.map((p, pi) =>
+    `<li><div><strong>${p.name}</strong><span class="by">${p.by}</span></div><div class="pv">${outcome(p, me)}</div><button type="button" data-why="${pi}">기준 보기</button></li>`).join('')}</ul></div>`);
+  el.addEventListener('click', e => { const b = e.target.closest('[data-why]'); if (b) ask(`${PRODUCTS[b.dataset.why].short} 기준 보여 줘`); });
+  return el;
+}
+
+// 3) 왜 되고 안 되나: 기준 대조표
+function critWidget(pi){
+  const p = PRODUCTS[pi], r = evalP(p, me), firstCalc = p.rows.findIndex(x => x.calc);
+  return h(`<div class="w"><header><b>iM뱅크</b>기준 대조 · ${p.short}</header>
+    <div class="body"><dl class="meta">${p.meta.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div>
+    <div class="scroll"><table><thead><tr><th scope="col">항목</th><th scope="col">기준</th><th scope="col">내 값</th></tr></thead><tbody>
+    <tr class="sec"><th colspan="3" scope="colgroup">자격 기준</th></tr>${p.rows.map((row, i) => { const x = r.rows[i];
+      return (i === firstCalc ? '<tr class="sec"><th colspan="3" scope="colgroup">받는 조건</th></tr>' : '') +
+        `<tr><th scope="row">${row.label}</th><td>${row.rule}</td><td class="${x.st === 'fail' ? 'bad' : ''}">${x.mine}${x.st === 'calc' ? '' : badge(x.st, ROWTXT)}</td></tr>`; }).join('')}
+    </tbody></table></div></div>`);
+}
+
+// 4) 바꾸면 어떻게 되나: 슬라이더 → 범위 트랙과 받는 금액 미터가 바로 움직인다
+const SLIDERS = [['deposit','보증금',35000,500], ['rent','월세',100,5], ['income','본인 연소득',8000,100]];
+function whatifWidget(){
+  const now = {...me}, alt = {...me};
+  const el = h(`<div class="w" aria-live="off"><header><b>iM뱅크</b>조건 바꿔 보기</header><div class="body">
+    <ul class="lg"><li><span class="dot now"></span>지금</li><li><span class="dot alt"></span>바꾼 뒤</li><li><span class="dot alt off"></span>범위 밖</li><li><span class="band"></span>받을 수 있는 범위</li></ul>
+    ${SLIDERS.map(([k, l, max, step]) => `<section class="var">
+      <label class="lane"><span class="ln"><b>${l}</b>지금 ${F[k](now[k])}</span><input type="range" min="0" max="${max}" step="${step}" value="${Math.min(now[k], max)}" data-k="${k}"><span class="ls"><output data-o="${k}"></output></span></label>
+      <div data-lanes="${k}"></div></section>`).join('')}
+    <h3>받는 금액</h3><div class="outs" data-outs></div>
+    <button type="button" class="go">바꾼 조건으로 계속</button></div></div>`);
+  const draw = () => {
+    SLIDERS.forEach(([k, , max]) => {
+      const t = F[k](alt[k]);
+      el.querySelector(`[data-o=${k}]`).textContent = t;
+      el.querySelector(`[data-k=${k}]`).setAttribute('aria-valuetext', t);
+      el.querySelector(`[data-lanes=${k}]`).innerHTML = lanes(k, max, now, alt);
+    });
+    el.querySelector('[data-outs]').innerHTML = PRODUCTS.map(p => `<div class="out"><strong>${p.short}</strong>${outcome(p, alt, now)}</div>`).join('');
+  };
+  el.addEventListener('input', e => { alt[e.target.dataset.k] = +e.target.value; draw(); });
+  el.querySelector('.go').addEventListener('click', () => {
+    if (busy) return;
+    me = {...alt};
+    el.querySelectorAll('input,button').forEach(x => x.disabled = true);
+    add('me', `보증금 ${man(me.deposit)}, 월세 ${nf(me.rent)}만 원, 연소득 ${man(me.income)}으로 바꿀게`);
+    result();
+  });
+  draw();
+  return el;
+}
+
+// ── 질문 → 알맞은 UI ──────────────────────────────────────────
+function start(){
+  asked = true;
+  reply('받을 수 있는 상품을 보려면 조건이 필요해요. 아래 값을 내 상황에 맞게 고쳐 주세요.', formWidget, []);
+}
+function result(){
+  asked = true;
+  const rs = PRODUCTS.map(p => evalP(p, me)), n = v => rs.filter(r => r.v === v).length;
+  const fail = PRODUCTS[rs.findIndex(r => r.v === 'fail')];
+  reply(`지금 조건으로 ${PRODUCTS.length}개를 확인했어요. 자격 충족 ${n('pass')}개, 확인 필요 ${n('check')}개, 미충족 ${n('fail')}개예요.`, resultWidget,
+    ['보증금을 바꾸면 어떻게 돼?', fail ? `${fail.short}은 왜 안 돼?` : `${PRODUCTS[0].short} 기준 보여 줘`, '조건 다시 넣을게']);
+}
+function why(pi){
+  const p = PRODUCTS[pi], r = evalP(p, me);
+  reply(r.fails.length ? `걸린 기준은 ${r.fails.length}개예요: ${r.fails.join(', ')}.` :
+        r.checks.length ? `걸린 기준은 없고, 확인이 더 필요한 항목이 있어요: ${r.checks.join(', ')}.` : '자격 기준을 모두 충족해요.',
+    () => critWidget(pi), ['조건을 바꿔 볼래', '받을 수 있는 상품 다시 보여 줘']);
+}
+function whatif(){
+  reply('슬라이더를 움직이면 받을 수 있는 범위와 받는 금액이 바로 바뀌어요. 옅은 점이 지금, 진한 점이 바꾼 뒤예요.', whatifWidget, ['받을 수 있는 상품 다시 보여 줘']);
+}
+// ponytail: 낱말로 질문을 가른다. 실제 서비스에서는 AI가 질문을 읽고 iM 도구와 UI를 고른다.
+function route(t){
+  if (/왜|기준|안 ?돼|안 ?되/.test(t)) {
+    const named = PRODUCTS.findIndex(p => p.keys.some(k => t.includes(k)));
+    const failed = PRODUCTS.findIndex(p => evalP(p, me).v === 'fail');
+    return why(named >= 0 ? named : Math.max(failed, 0));
+  }
+  if (/다시 넣|조건.*넣|처음/.test(t)) return start();
+  if (/바꾸|바꿔|낮추|올리|줄이|늘리|비교/.test(t)) return whatif();
+  return asked ? result() : start();
+}
+function ask(t){
+  t = t.trim();
+  if (busy || !t) return;
+  add('me', esc(t));
+  route(t);
+}
+
+$('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
+$('#send').addEventListener('submit', e => { e.preventDefault(); if (busy) return; ask($('#q').value); $('#q').value = ''; });
+
+// ── 경계값 자체 검사: 실패하면 window.selfTestFailures에 쌓인다 ────────
+(function selfTest(){
+  const T = [], ok = (c, m) => { if (!c) T.push(m); };
+  const v = (pi, o) => evalP(PRODUCTS[pi], {...BASE, ...o}).v;
+  ok(v(0, {age:39}) === 'pass' && v(0, {age:40}) === 'fail', '대구 나이 39/40');
+  ok(v(0, {income:6000}) === 'pass' && v(0, {income:6001}) === 'fail', '대구 본인 소득 6000/6001');
+  ok(v(0, {marry:'married', income:5000, spouse:3000}) === 'pass' && v(0, {marry:'married', income:5000, spouse:3001}) === 'fail', '대구 부부 합산 8000/8001');
+  ok(v(0, {deposit:25000}) === 'pass' && v(0, {deposit:25001}) === 'fail' && v(0, {deposit:0}) === 'fail', '대구 보증금 25000/25001/0');
+  ok(v(0, {loc:'local'}) === 'fail', '대구 주소');
+  ok(dgLimit({deposit:12000}) === 10000 && dgLimit({deposit:5000}) === 4500, '대구 한도');
+  ok(v(1, {age:34}) === 'pass' && v(1, {age:35}) === 'fail', '버팀목 나이 34/35');
+  ok(v(1, {income:5000}) === 'pass' && v(1, {income:5001}) === 'fail' && v(1, {income:7500, marry:'newly'}) === 'pass' && v(1, {income:6000, kids2:true}) === 'pass', '버팀목 소득 상한');
+  ok(v(1, {asset:34500}) === 'pass' && v(1, {asset:34501}) === 'fail', '버팀목 순자산');
+  ok(v(1, {deposit:30000, area:85}) === 'pass' && v(1, {deposit:30001}) === 'fail' && v(1, {area:86}) === 'fail', '버팀목 보증금·면적');
+  ok(v(1, {age:24, area:61}) === 'fail' && v(1, {age:24, area:60}) === 'pass', '버팀목 25세 미만 단독세대주 면적');
+  ok(btLimit({...BASE}) === 9600 && btLimit({...BASE, deposit:30000}) === 15000 && btLimit({...BASE, age:24, deposit:30000}) === 12000, '버팀목 한도');
+  ok(btRate({...BASE}) === 230 && btRate({...BASE, loc:'metro'}) === 250 && btRate({...BASE, income:2000}) === 200 && btRate({...BASE, income:4001}) === 270, '버팀목 금리');
+  ok(v(2, {income:1846, rent:45}) === 'check' && v(2, {income:1847, rent:45}) === 'fail', '청년월세 1인 소득 경계');
+  ok(v(2, {income:1500, rent:0}) === 'fail' && v(2, {income:1500, rent:45, asset:12201}) === 'fail', '청년월세 월세·재산');
+  ok(yrPay({rent:45}) === 20 && yrPay({rent:15}) === 15, '청년월세 지원액');
+  ok(man(12000) === '1억 2,000만 원' && man(10000) === '1억 원' && man(0) === '0만 원', '금액 표기');
+  PRODUCTS.forEach(p => p.rows.filter(r => r.k).forEach(r => {
+    const [lo, hi] = r.range(BASE), t = v => r.test({...BASE, [r.k]:v})[0], top = Math.floor(hi);
+    ok(t(lo) === 'pass' && (lo === 0 || t(lo - 1) === 'fail') && (hi === Infinity || (t(top) === 'pass' && t(top + 1) === 'fail')), `범위와 판정 불일치: ${p.short} ${r.label}`);
+  }));
+  window.selfTestFailures = T;
+  if (T.length) console.error('자체 검사 실패', T);
+})();
+
+add('ai', '<p>iM뱅크가 연결돼 있어요. 주거 지원 상품을 내 조건으로 확인해 드릴게요.</p>');
+chips(['대구에서 전세 구하는데 받을 수 있는 거 있어?', '보증금을 바꾸면 어떻게 돼?', '청년월세 지원은 왜 안 돼?']);
+</script>
+</body>
+</html>

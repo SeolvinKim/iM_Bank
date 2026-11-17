@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>iM뱅크 P2 리서치 대시보드 (2026-11-09)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  color-scheme:light;
+  --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --hair:rgba(11,11,11,.10);
+  --s1:#2a78d6; --s1-strong:#256abf; --s1-wash:rgba(42,120,214,.07); --s2:#eb6834;
+  --ord1:#86b6ef; --ord2:#3987e5; --ord3:#184f95;
+  --deemph:#cfcec7; --chip:#eeede8; --now:rgba(137,135,129,.09);
+  --good:#0ca30c; --warn:#fab219; --crit:#d03b3b; --good-text:#006300;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink-2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --hair:rgba(255,255,255,.10);
+    --s1:#3987e5; --s1-strong:#256abf; --s1-wash:rgba(57,135,229,.11); --s2:#d95926;
+    --ord1:#184f95; --ord2:#3987e5; --ord3:#86b6ef;
+    --deemph:#4d4c48; --chip:#262624; --now:rgba(137,135,129,.12);
+    --good-text:#0ca30c;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--axis);text-underline-offset:3px}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 24px 96px}
+
+/* 머리 */
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px 32px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--grid)}
+.brand{margin:0;font-weight:700;font-size:15px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0;font-size:13px;color:var(--ink-2)}
+.meta div{display:flex;gap:6px}
+.meta dt{color:var(--muted)}
+.meta dd{margin:0}
+.thesis{margin:44px 0 14px;font-size:clamp(28px,4.4vw,46px);line-height:1.2;letter-spacing:-.025em;font-weight:750;max-width:21em}
+.marks{margin:0;font-size:13px;color:var(--ink-2)}
+.marks b{color:var(--ink);margin:0 4px 0 14px}
+.marks b:first-child{margin-left:0}
+.answers{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink)}
+.answers a{display:grid;grid-template-columns:auto 1fr;align-content:start;gap:2px 12px;padding:16px 20px 18px 0;text-decoration:none;height:100%}
+.answers li+li a{padding-left:20px;border-left:1px solid var(--grid)}
+.answers .n{grid-row:span 2;font-size:28px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
+.answers strong{font-size:16px}
+.answers .t{font-size:14px;color:var(--ink-2);line-height:1.55}
+.answers a:hover strong{text-decoration:underline;text-underline-offset:3px}
+
+/* 구역 */
+section{margin-top:84px}
+.sec-head{display:grid;grid-template-columns:auto 1fr;column-gap:16px;border-top:2px solid var(--ink);padding-top:16px}
+.sec-head .num{grid-row:span 2;font-size:40px;font-weight:750;line-height:.95;font-variant-numeric:tabular-nums}
+.sec-head h2{margin:0;font-size:24px;line-height:1.25;letter-spacing:-.01em}
+.sec-head p{margin:4px 0 0;font-size:16px;color:var(--ink-2);max-width:44em}
+.block{margin-top:44px}
+.block>h3{margin:0 0 4px;font-size:17px;letter-spacing:-.01em}
+.lede{margin:0 0 12px;font-size:13.5px;color:var(--ink-2)}
+.src,.note{margin:10px 0 0;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.note{color:var(--ink)}
+.legend{list-style:none;margin:8px 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:7px}
+
+/* 표 */
+.scroll{position:relative;overflow-x:auto;border:1px solid var(--hair);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--grid)}
+thead th{font-size:12.5px;font-weight:600;color:var(--ink-2);border-bottom:1px solid var(--axis);white-space:nowrap;vertical-align:bottom}
+tbody th{font-weight:600;white-space:nowrap}
+tbody tr:last-child>*{border-bottom:0}
+.tnum{font-variant-numeric:tabular-nums;white-space:nowrap}
+.na{color:var(--muted)}
+.d{color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums;margin-left:4px;white-space:nowrap}
+tr.me>th{box-shadow:inset 3px 0 0 var(--ink)}
+
+/* 단계 기호: 출시 > 예정 > 지정·구상 */
+.lv{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;flex:none}
+.lv.done{background:var(--ord3)}
+.lv.plan{background:linear-gradient(90deg,var(--ord2) 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px var(--ord2)}
+.lv.idea{box-shadow:inset 0 0 0 1.5px var(--ord1)}
+
+/* 집중 분야 점 행렬 */
+.dots td{text-align:center;vertical-align:middle}
+.dots thead th+th{text-align:center}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--s1);vertical-align:middle}
+.dots tfoot th,.dots tfoot td{border-top:1px solid var(--axis);border-bottom:0;font-size:12.5px;color:var(--ink-2);font-weight:600}
+.mini{display:inline-block;width:40px;height:6px;border-radius:3px;background:var(--grid);vertical-align:middle;margin-right:6px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--s1);border-radius:3px}
+
+/* 출시 단계 행렬 + 빈칸 열 */
+.mx td{min-width:150px}
+.mx th.gap,.mx td.gap{background:var(--s1-wash)}
+.mx thead th.gap{color:var(--ink)}
+.tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:5px;background:var(--s1-strong);color:#fff;font-size:11.5px;font-weight:600;vertical-align:1px}
+.slot{display:block;border:1.5px dashed var(--ord2);border-radius:6px;padding:2px 8px;font-size:12px;color:var(--ink-2);text-align:center;white-space:nowrap}
+
+/* 반기 타임라인 */
+.tl{min-width:980px}
+.tl td{padding:7px 6px;min-width:118px}
+.tl tbody th{min-width:100px}
+.tl .now{background:var(--now)}
+.tl thead .now span{display:block;font-weight:500;font-size:11.5px}
+.chip{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:6px;font-size:12px;line-height:1.45}
+.chip.xfer{background:var(--s1-strong);color:#fff;font-weight:600}
+.chip.xfer-plan{box-shadow:inset 0 0 0 1.5px var(--s1-strong);font-weight:600}
+.chip.other{background:var(--chip);color:var(--ink)}
+.chip.plan{box-shadow:inset 0 0 0 1px var(--axis);color:var(--ink-2)}
+
+/* 정책 타임라인 */
+.ptl{list-style:none;margin:0;padding:0;border:1px solid var(--hair);border-radius:12px;background:var(--surface)}
+.ptl li{display:grid;grid-template-columns:66px 74px 1fr auto;gap:12px;align-items:baseline;padding:11px 16px;border-bottom:1px solid var(--grid)}
+.ptl li:last-child{border-bottom:0}
+.ptl li.hot{box-shadow:inset 3px 0 0 var(--s1)}
+.ptl time{font-variant-numeric:tabular-nums;color:var(--ink-2);font-size:13px}
+.ptl p{margin:0;font-size:13.5px;color:var(--ink-2)}
+.ptl p strong{display:block;color:var(--ink);font-size:14px}
+.ptl a{font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
+.ic{width:15px;height:15px;flex:none;vertical-align:-2px}
+
+/* 권한 스펙트럼 */
+.spec-axis{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink-2);margin:6px 0 10px}
+.spec-axis .line{flex:1;height:1px;background:var(--axis);position:relative}
+.spec-axis .line::after{content:"";position:absolute;right:-2px;top:-4px;border:4.5px solid transparent;border-left:7px solid var(--axis)}
+.spec{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.zone{background:var(--surface);border:1px solid var(--hair);border-radius:12px;padding:14px 14px 12px}
+.zone.empty{background:transparent;border:1.5px dashed var(--ord2)}
+.lvbar{display:flex;gap:3px;align-items:flex-end;height:14px;margin-bottom:8px}
+.lvbar i{display:block;width:6px;border-radius:2px;background:var(--grid)}
+.lvbar i:nth-child(1){height:6px}.lvbar i:nth-child(2){height:10px}.lvbar i:nth-child(3){height:14px}
+.lvbar i.on{background:var(--ink)}
+.zone h4{margin:0;font-size:15px}
+.zd{margin:2px 0 10px;font-size:12.5px;color:var(--ink-2)}
+.zone ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.zone li{border-top:1px solid var(--grid);padding-top:8px}
+.zone li b{display:block;font-size:13.5px;font-weight:600;line-height:1.45}
+.zone li .d{margin-left:0}
+.zone li small{display:block;font-size:12.5px;color:var(--ink-2);line-height:1.5}
+.zone .none{margin:4px 0 10px;font-size:14px;font-weight:600}
+.zone li.ghost b{font-weight:500;color:var(--ink-2)}
+
+/* 수치 타일 */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 14px}
+.tile{display:flex;flex-direction:column;gap:2px;padding:14px 16px;background:var(--surface);border:1px solid var(--hair);border-radius:10px}
+.tile .lab{font-size:13px;color:var(--ink-2)}
+.tile .val{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.tile .delta{font-size:12.5px;font-weight:600}
+.delta.good{color:var(--good-text)}
+.delta.bad{color:var(--crit)}
+.tile .when{font-size:12px;color:var(--ink-2);margin-top:4px}
+.tiles.col{grid-template-columns:1fr;margin:0}
+
+/* iM 사실 줄 */
+.facts{display:grid;grid-template-columns:repeat(5,1fr);margin:28px 0 0;border-top:1px solid var(--grid);border-bottom:1px solid var(--grid)}
+.facts div{padding:12px 16px 12px 0}
+.facts div+div{padding-left:16px;border-left:1px solid var(--grid)}
+.facts dt{font-size:12.5px;color:var(--ink-2)}
+.facts dd{margin:2px 0 0;font-size:18px;font-weight:700;letter-spacing:-.01em;line-height:1.35}
+.facts small{display:block;font-size:12px;color:var(--ink-2)}
+
+/* 그래프 */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.grid2.wide{grid-template-columns:1.6fr 1fr}
+figure{margin:0}
+.panel{background:var(--surface);border:1px solid var(--hair);border-radius:12px;padding:16px 18px}
+.panel h4{margin:0;font-size:14.5px}
+.panel figcaption{font-size:12.5px;color:var(--ink-2);margin-top:10px;line-height:1.55}
+.key{display:inline-block;width:16px;height:2px;border-radius:1px}
+.key.k1{background:var(--s1)}.key.k2{background:var(--s2)}
+.key.kt{height:0;border-top:1px dashed var(--ink-2)}
+.chart{width:100%;height:auto;display:block}
+.chart .grid line{stroke:var(--grid);stroke-width:1}
+.chart .base{stroke:var(--axis);stroke-width:1}
+.chart text{fill:var(--ink-2);font-size:12px;font-family:inherit}
+.chart .tick{fill:var(--muted);font-variant-numeric:tabular-nums}
+.chart .ln{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chart .ln1{stroke:var(--s1)}.chart .ln2{stroke:var(--s2)}
+.chart .pt{stroke:var(--surface);stroke-width:2}
+.chart .pt1{fill:var(--s1)}.chart .pt2{fill:var(--s2)}
+.chart .hit{fill:transparent}
+.chart g.p:hover .pt{stroke-width:3}
+.chart .target{stroke:var(--ink-2);stroke-width:1;stroke-dasharray:4 4}
+.chart .val{fill:var(--ink);font-weight:700;font-size:13px}
+.bars{font-size:13px}
+.bars th,.bars td{border:0;padding:3px 0;vertical-align:middle}
+.bars th{width:80px;font-weight:500;color:var(--ink-2);padding-right:10px}
+.bars tr.me th{color:var(--ink);font-weight:700;box-shadow:none}
+.track{display:flex;align-items:center;gap:6px;border-left:1px solid var(--axis);padding:2px 0}
+.bar{display:block;height:16px;border-radius:0 4px 4px 0;background:var(--deemph);width:calc((100% - 58px) * var(--w))}
+.bar.hl{background:var(--s1)}
+.track .v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.tv{margin-top:8px;font-size:12.5px}
+.tv summary{cursor:pointer;color:var(--ink-2)}
+.tv table{margin-top:6px;font-size:12.5px}
+.tv th,.tv td{padding:6px 8px}
+.goals{display:grid;grid-template-columns:repeat(4,1fr);margin-top:14px;border:1px solid var(--hair);border-radius:12px;background:var(--surface)}
+.goals div{padding:12px 16px}
+.goals div+div{border-left:1px solid var(--grid)}
+.goals .lab{display:block;font-size:12.5px;color:var(--ink-2)}
+.goals .val{display:block;font-size:20px;font-weight:700}
+.goals small{display:block;font-size:12px;color:var(--ink-2)}
+
+/* iM 발자취 */
+.itl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);position:relative}
+.itl::before{content:"";position:absolute;left:0;right:0;top:6px;height:1px;background:var(--axis)}
+.itl li{position:relative;padding:24px 14px 0 0}
+.itl .lv{position:absolute;top:0;left:0;margin:0;width:13px;height:13px}
+.itl .lv.idea{background:var(--page)}
+.itl .lv.plan{background:linear-gradient(90deg,var(--ord2) 50%,var(--page) 50%)}
+.itl time{display:block;font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.itl strong{display:block;font-size:13.5px;line-height:1.45;margin-top:2px}
+.itl small{display:block;font-size:12px;color:var(--ink-2);margin-top:3px;line-height:1.5}
+
+/* P2 기댈 것 / 빈칸 */
+.p2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.p2>div{padding:16px 18px;border-radius:12px;border:1px solid var(--hair);background:var(--surface)}
+.p2>div.gapbox{background:transparent;border:1.5px dashed var(--ord2)}
+.p2 h4{margin:0 0 8px;font-size:15px}
+.p2 ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.6}
+.p2 li+li{margin-top:6px}
+.tagc{display:inline-block;margin:2px 4px 2px 0;padding:1px 8px;border-radius:5px;background:var(--chip);font-size:12.5px;white-space:nowrap}
+
+/* 페인포인트 */
+.dot.g{background:var(--muted)}
+.facts-mini{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:13px;color:var(--ink-2)}
+.facts-mini b{color:var(--ink);font-size:15px;margin-right:6px;font-variant-numeric:tabular-nums}
+.q,.quotes blockquote{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--axis);background:var(--page);border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.55}
+.quotes blockquote{margin:0;background:var(--surface)}
+.q cite,.quotes cite{display:block;margin-top:4px;font-style:normal;font-size:12px;color:var(--ink-2)}
+.quotes{display:grid;gap:10px;align-content:start}
+.bars.w th{width:118px}
+.rate th{width:96px}
+.rate .bar{width:calc((100% - 112px) * var(--w))}
+.dumb{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.dumb .lab{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
+.dumb .lab b{margin-right:6px;font-variant-numeric:tabular-nums}
+.dumb .dl{font-size:12px;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.trk{position:relative;height:34px;margin:0 10px}
+.trk .seg{position:absolute;top:24px;height:2px;background:var(--axis)}
+.trk .pt{position:absolute;top:19px;width:12px;height:12px;border-radius:50%;transform:translateX(-50%);box-shadow:0 0 0 2px var(--surface)}
+.trk .pt.a{background:var(--muted)}
+.trk .pt.b{background:var(--s1)}
+.trk .pv{position:absolute;top:0;transform:translateX(-50%);font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.trk .pv.b{color:var(--ink);font-weight:700}
+.axis{position:relative;height:20px;margin:6px 10px 0;border-top:1px solid var(--axis);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.axis span{position:absolute;top:3px;transform:translateX(-50%)}
+.axis span:first-child{transform:none}
+.axis span:last-child{transform:translateX(-100%)}
+.quotes.q3{grid-template-columns:repeat(3,1fr);margin-top:14px}
+.pair{display:grid;gap:14px}
+.pair .lab{font-size:13.5px;margin-bottom:4px}
+.pair .track{margin:3px 0}
+
+.grid2>*,.p2>*,.spec>*,.tiles>*,.goals>*,.facts>*{min-width:0}
+.cite td:last-child{white-space:nowrap}
+.scroll tbody th,.scroll thead th:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}
+
+/* 부록 */
+.appendix{margin-top:72px}
+.appendix details{border-top:1px solid var(--grid);padding:12px 0}
+.appendix summary{cursor:pointer;font-weight:600;font-size:14.5px}
+.appendix ul{font-size:13px;color:var(--ink-2);margin:10px 0 0;padding-left:18px}
+.appendix .scroll{margin-top:10px}
+.foot{margin-top:28px;font-size:12.5px;color:var(--ink-2)}
+
+@media (max-width:1000px){
+  .answers{grid-template-columns:1fr 1fr}
+  .answers li:nth-child(odd) a{border-left:0;padding-left:0}
+  .answers li:nth-child(n+3) a{border-top:1px solid var(--grid)}
+}
+@media (max-width:900px){
+  .spec{grid-template-columns:1fr 1fr}
+  .tiles{grid-template-columns:1fr 1fr}
+  .facts{grid-template-columns:1fr 1fr}
+  .facts div,.facts div+div{padding:10px 0;border-left:0;border-bottom:1px solid var(--grid)}
+  .grid2,.grid2.wide{grid-template-columns:1fr}
+  .goals{grid-template-columns:1fr 1fr}
+  .goals div+div{border-left:0}
+  .itl{grid-template-columns:1fr}
+  .quotes.q3{grid-template-columns:1fr}
+  .itl::before{left:6px;right:auto;top:0;bottom:0;width:1px;height:auto}
+  .itl li{padding:0 0 16px 26px}
+}
+@media (max-width:760px){
+  .answers{grid-template-columns:1fr}
+  .answers li+li a{padding-left:0;border-left:0;border-top:1px solid var(--grid)}
+  .p2{grid-template-columns:1fr}
+  .ptl li{grid-template-columns:62px 1fr}
+  .ptl p,.ptl a{grid-column:1/-1}
+}
+@media (max-width:560px){
+  .spec,.tiles{grid-template-columns:1fr}
+  .chart text{font-size:16px}
+  .chart .val{font-size:17px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-open" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" style="fill:var(--good)"/><path d="M4.6 8.3l2.1 2.1 4.7-4.8" style="fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"/></symbol>
+  <symbol id="i-cond" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" style="fill:var(--warn)"/><path d="M8 4.4v4.4" style="stroke:#0b0b0b;stroke-width:1.8;stroke-linecap:round"/><circle cx="8" cy="11.5" r="1.05" style="fill:#0b0b0b"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" style="fill:var(--crit)"/><path d="M4.8 8h6.4" style="stroke:#fff;stroke-width:2;stroke-linecap:round"/></symbol>
+</svg>
+
+<main class="wrap">
+
+<header class="top">
+  <p class="brand">iM뱅크 P2 리서치</p>
+  <dl class="meta">
+    <div><dt>조사일</dt><dd>2026-11-09</dd></div>
+    <div><dt>근거</dt><dd>출처 147곳, 원문 재대조 51건</dd></div>
+    <div><dt>원본</dt><dd><a href="2026_11_09_리서치_근거카드.md">근거카드 MD</a></dd></div>
+  </dl>
+</header>
+
+<h1 class="thesis">은행 앱 안 AI는 ‘말로 이체’까지 왔다.<br>외부 AI에 은행 기능을 연 국내 은행은 아직 없다.</h1>
+<p class="marks"><b>✔</b>원문 문장 재대조 <b>★</b>원문 확인 <b>⚠</b>범위·문항 확인 필요 <b>☆</b>스니펫만 확인, 사용 금지 <b>(추론)</b>해석</p>
+
+<ol class="answers">
+  <li><a href="#kr"><span class="n">1</span><strong>국내 은행</strong><span class="t">공통 집중은 생산적 금융과 AX. 말로 이체 4곳 출시, 외부 AI 연결은 13곳 중 0곳.</span></a></li>
+  <li><a href="#global"><span class="n">2</span><strong>해외 은행·핀테크</strong><span class="t">외부 AI 연결은 읽기 전용부터. 실행은 전용 계좌·건별 승인·한도로 묶어서만.</span></a></li>
+  <li><a href="#im"><span class="n">3</span><strong>iM뱅크</strong><span class="t">전국 확장과 기업금융(PRM) 중심. 디지털 MAU 정체, 고객용 AI 상담은 미출시.</span></a></li>
+  <li><a href="#pain"><span class="n">4</span><strong>고객 페인포인트</strong><span class="t">가입 절차 복잡이 1위. 줄어드는 사람·창구와 보안 불안이 커지는 중.</span></a></li>
+</ol>
+
+<!-- 1 국내 은행 -->
+<section id="kr">
+  <div class="sec-head"><span class="num">1</span><h2>국내 은행</h2><p>앱 안 AI 경쟁은 ‘말로 이체’로 모였고, 외부 AI 연결 칸은 비어 있다.</p></div>
+
+  <div class="block">
+    <h3>집중 분야: 생산적 금융과 AX가 공통어</h3>
+    <p class="lede">2025-11 이후 신년사·전략회의·조직개편 보도에서 언급된 분야. 점에 마우스를 올리면 근거가 보입니다.</p>
+    <div class="scroll"><table class="dots">
+      <thead><tr><th scope="col">은행</th><th scope="col">생산적 금융</th><th scope="col">AX·에이전틱 AI</th><th scope="col">디지털자산</th><th scope="col">기업금융·자산관리</th><th scope="col">소비자 보호·포용</th></tr></thead>
+      <tbody>
+        <tr class="me"><th scope="row">iM뱅크</th>
+          <td><i class="dot" title="2026 조직개편: 생산적 금융 추진 체계 (2025-12-26), 그룹 신년 발언 (2026-01-02)"></i><span class="sr">언급</span></td>
+          <td><i class="dot" title="AX추진부 신설 (2025-11), 그룹 워크숍 ‘AI 시대를 맞이하는 iM금융’ (2026-07)"></i><span class="sr">언급</span></td>
+          <td><i class="dot" title="AX추진부: 가상자산 등 웹3.0, 디지털자산 사업 기획 (2025-12-02 보도)"></i><span class="sr">언급</span></td>
+          <td><i class="dot" title="PRM(1인 지점장) 85명, 기업 여신 5조7,818억 원 (2026)"></i><span class="sr">언급</span></td>
+          <td><i class="dot" title="2026 조직개편: 금융소비자보호 전담조직 신설"></i><span class="sr">언급</span></td></tr>
+        <tr><th scope="row">KB국민</th>
+          <td class="na">—</td>
+          <td><i class="dot" title="미래전략부문 신설, AI·DT추진본부 통할 (2025-12-26)"></i><span class="sr">언급</span></td>
+          <td class="na">—</td>
+          <td><i class="dot" title="“리테일 금융의 넘버원을 넘어 기업금융과 자산관리를 선도하는 은행” (2026 신년사)"></i><span class="sr">언급</span></td>
+          <td class="na">—</td></tr>
+        <tr><th scope="row">신한</th>
+          <td><i class="dot" title="2026 상반기 경영전략회의: 생산적 금융 활성화"></i><span class="sr">언급</span></td>
+          <td><i class="dot" title="실효적 AX·DX, 미래혁신그룹 AX 기반 채널 혁신"></i><span class="sr">언급</span></td>
+          <td><i class="dot" title="미래혁신그룹: 디지털 자산 대응 (2026-01)"></i><span class="sr">언급</span></td>
+          <td class="na">—</td>
+          <td class="na">—</td></tr>
+        <tr><th scope="row">하나</th>
+          <td><i class="dot" title="“생산적 금융으로의 대전환” (2026-01-01)"></i><span class="sr">언급</span></td>
+          <td><i class="dot" title="AI뱅킹 3단계 로드맵: 모든 금융거래를 AI 에이전트가 처리 (2025-11)"></i><span class="sr">언급</span></td>
+          <td><i class="dot" title="그룹 디지털자산 TF, 스테이블코인 (2026-01)"></i><span class="sr">언급</span></td>
+          <td class="na">—</td>
+          <td><i class="dot" title="포용금융 확대, 사전 예방 중심 소비자 보호 (2026-01-01)"></i><span class="sr">언급</span></td></tr>
+        <tr><th scope="row">우리</th>
+          <td><i class="dot" title="그룹 3대 전략: 생산적·포용금융 (2026-01)"></i><span class="sr">언급</span></td>
+          <td><i class="dot" title="전사적 AX, “우리는 인공지능(AI) 회사” (2026-01)"></i><span class="sr">언급</span></td>
+          <td class="na">—</td>
+          <td class="na">—</td>
+          <td><i class="dot" title="포용금융 (그룹 3대 전략)"></i><span class="sr">언급</span></td></tr>
+        <tr><th scope="row">NH농협</th>
+          <td><i class="dot" title="2026 5대 과제: 생산적 금융"></i><span class="sr">언급</span></td>
+          <td><i class="dot" title="2026 5대 과제: 에이전틱 AI 은행 전환, 2030 AI 풀뱅킹"></i><span class="sr">언급</span></td>
+          <td class="na">—</td>
+          <td class="na">—</td>
+          <td><i class="dot" title="2026 5대 과제: 금융소비자 보호"></i><span class="sr">언급</span></td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row">6곳 중</th>
+        <td><span class="mini"><i style="width:83%"></i></span>5</td>
+        <td><span class="mini"><i style="width:100%"></i></span>6</td>
+        <td><span class="mini"><i style="width:50%"></i></span>3</td>
+        <td><span class="mini"><i style="width:33%"></i></span>2</td>
+        <td><span class="mini"><i style="width:67%"></i></span>4</td></tr></tfoot>
+    </table></div>
+    <p class="src">— 는 해당 보도에서 확인 안 됨(하지 않는다는 뜻 아님). 출처: <a href="https://www.heraldk.com/article/2026010119592900434">KB 신년사</a> ★, <a href="https://www.heraldk.com/article/2026010518213301877">신한 전략회의</a> ★, <a href="https://www.heraldk.com/article/2026010118283600363">하나 신년</a> ★, <a href="https://www.heraldk.com/article/2026011716000407292">우리금융</a> ★, <a href="https://news.tf.co.kr/read/economy/2278610.htm">농협 신년사</a> ★, <a href="https://www.heraldk.com/article/2025122602500761121">iM 조직개편</a> ★. 나머지는 근거카드 1-1·5-2.</p>
+  </div>
+
+  <div class="block">
+    <h3>출시 단계: 말로 이체는 4곳, 외부 AI 연결은 0곳</h3>
+    <ul class="legend">
+      <li><span class="lv done"></span>출시</li>
+      <li><span class="lv plan"></span>예정·시기 발표</li>
+      <li><span class="lv idea"></span>지정·구상만</li>
+      <li><span class="na">—</span>확인 안 됨</li>
+    </ul>
+    <div class="scroll"><table class="mx">
+      <thead><tr><th scope="col">은행</th><th scope="col">상담·검색</th><th scope="col">추천·분석·일임</th><th scope="col">이체 실행</th><th scope="col" class="gap">외부 AI 연결<span class="tag">P2가 들어갈 칸</span></th></tr></thead>
+      <tbody>
+        <tr class="me"><th scope="row">iM뱅크</th>
+          <td><span class="lv idea"></span><span class="sr">지정·구상만: </span>생성형 AI 재무상담·PB<span class="d">지정 25.04, 미출시</span></td>
+          <td class="na">—</td>
+          <td><span class="lv plan"></span><span class="sr">예정: </span>AI 음성 송금<span class="d">26.11 말</span></td>
+          <td class="gap"><span class="slot">확인 안 됨</span></td></tr>
+        <tr><th scope="row">KB국민</th>
+          <td><span class="lv done"></span><span class="sr">출시: </span>KB AI 검색·조회<span class="d">26.09</span></td>
+          <td><span class="lv done"></span><span class="sr">출시: </span>퇴직연금 AI 일임<span class="d">25.08</span></td>
+          <td><span class="lv done"></span><span class="sr">출시: </span>KB AI<span class="d">26.09</span></td>
+          <td class="gap"><span class="slot">확인 안 됨</span></td></tr>
+        <tr><th scope="row">신한</th>
+          <td><span class="lv done"></span><span class="sr">출시: </span>AI 은행원·AI 브랜치<span class="d">24.12</span></td>
+          <td class="na">—</td>
+          <td><span class="lv done"></span><span class="sr">출시: </span>슈퍼SOL AI비서<span class="d">26.07</span></td>
+          <td class="gap"><span class="slot">확인 안 됨</span></td></tr>
+        <tr><th scope="row">하나</th>
+          <td class="na">—</td>
+          <td><span class="lv done"></span><span class="sr">출시: </span>AI연금투자<span class="d">26.03</span></td>
+          <td><span class="lv idea"></span><span class="sr">지정·구상만: </span>AI 에이전트 로드맵<span class="d">일정 없음</span></td>
+          <td class="gap"><span class="slot">확인 안 됨</span></td></tr>
+        <tr><th scope="row">우리</th>
+          <td><span class="lv done"></span><span class="sr">출시: </span>AI뱅커·AI청약상담원<span class="d">24.04~25.11</span></td>
+          <td><span class="lv done"></span><span class="sr">출시: </span>AI포용채무진단<span class="d">26.06</span></td>
+          <td class="na">—</td>
+          <td class="gap"><span class="slot">확인 안 됨</span></td></tr>
+        <tr><th scope="row">NH농협</th>
+          <td><span class="lv done"></span><span class="sr">출시: </span>차세대 AICC<span class="d">26.08</span></td>
+          <td><span class="lv done"></span><span class="sr">출시: </span>AI 상품 추천<span class="d">24.06</span></td>
+          <td><span class="lv done"></span><span class="sr">출시: </span>AI 콜봇 송금(전화)<span class="d">26.08</span><br><span class="lv plan"></span><span class="sr">예정: </span>앱 대화형 이체<span class="d">2027</span></td>
+          <td class="gap"><span class="slot">확인 안 됨</span></td></tr>
+        <tr><th scope="row">카카오뱅크</th>
+          <td><span class="lv done"></span><span class="sr">출시: </span>AI 검색<span class="d">25.05</span></td>
+          <td><span class="lv plan"></span><span class="sr">예정: </span>투자 탭 에이전트<span class="d">26 하반기</span></td>
+          <td><span class="lv done"></span><span class="sr">출시: </span>AI 이체<span class="d">25.11</span></td>
+          <td class="gap"><span class="slot">확인 안 됨</span></td></tr>
+        <tr><th scope="row">토스뱅크</th>
+          <td><span class="lv done"></span><span class="sr">출시: </span>AI 채팅 에이전트<span class="d">26.10</span></td>
+          <td class="na">—</td>
+          <td class="na">—</td>
+          <td class="gap"><span class="slot">확인 안 됨</span></td></tr>
+        <tr><th scope="row">케이뱅크</th>
+          <td><span class="lv done"></span><span class="sr">출시: </span>AI 통합검색<span class="d">26.04</span></td>
+          <td class="na">—</td>
+          <td><span class="lv done"></span><span class="sr">출시: </span>AI 이체<span class="d">26.07</span></td>
+          <td class="gap"><span class="slot">확인 안 됨</span></td></tr>
+        <tr><th scope="row">BNK부산·경남</th>
+          <td><span class="lv done"></span><span class="sr">출시: </span>AI 보이스봇(부산)<span class="d">26.07</span></td>
+          <td><span class="lv done"></span><span class="sr">출시: </span>퇴직연금 AI 일임<span class="d">26.06</span></td>
+          <td class="na">—</td>
+          <td class="gap"><span class="slot">확인 안 됨</span></td></tr>
+        <tr><th scope="row">JB광주·전북</th>
+          <td class="na">—</td>
+          <td class="na">—</td>
+          <td class="na">—</td>
+          <td class="gap"><span class="slot">확인 안 됨</span></td></tr>
+      </tbody>
+    </table></div>
+    <p class="src">13개 은행, 은행별 2~5회 검색(2026-11-09). 외부 AI는 반대 방향만 확인: 은행이 GPT·Claude·제미나이를 안에서 씀. 출처: 근거카드 1-2·1-3·5-3.</p>
+  </div>
+
+  <div class="block">
+    <h3>발자취와 예정: 이체 실행은 2026년 하반기에 몰렸다</h3>
+    <ul class="legend">
+      <li><span class="chip xfer">이체 실행</span>출시</li>
+      <li><span class="chip xfer-plan">이체 실행</span>예정</li>
+      <li><span class="chip other">기타 AI</span>출시·시행</li>
+      <li><span class="chip plan">기타 AI</span>지정·발표·예정</li>
+    </ul>
+    <div class="scroll"><table class="tl">
+      <thead><tr><th scope="col">은행</th><th scope="col">2024 상반기</th><th scope="col">2024 하반기</th><th scope="col">2025 상반기</th><th scope="col">2025 하반기</th><th scope="col">2026 상반기</th><th scope="col" class="now">2026 하반기<span>지금</span></th><th scope="col">2027</th></tr></thead>
+      <tbody>
+        <tr class="me"><th scope="row">iM뱅크</th><td><span class="chip other">시중은행 전환 5월</span></td><td><span class="chip other">웰스가이드 AI 협약 11월</span></td><td><span class="chip plan">AI 재무상담 지정 4월</span></td><td><span class="chip other">AX추진부 11월</span></td><td></td><td class="now"><span class="chip xfer-plan">AI 음성 송금 11월 말</span><span class="chip plan">내부 AI 에이전트 연말</span></td><td></td></tr>
+        <tr><th scope="row">KB국민</th><td></td><td></td><td></td><td><span class="chip other">퇴직연금 AI 일임 8월</span></td><td><span class="chip other">화상상담 AI 4월</span></td><td class="now"><span class="chip xfer">KB AI 9월</span><span class="chip plan">스타 별이</span></td><td></td></tr>
+        <tr><th scope="row">신한</th><td></td><td><span class="chip other">AI 은행원·브랜치 12월</span></td><td></td><td></td><td></td><td class="now"><span class="chip xfer">슈퍼SOL AI비서 7월</span></td><td></td></tr>
+        <tr><th scope="row">하나</th><td></td><td></td><td></td><td><span class="chip plan">AI 에이전트 로드맵 11월</span></td><td><span class="chip other">시니어 AI 전화 2월</span><span class="chip other">AI연금투자 3월</span></td><td class="now"></td><td></td></tr>
+        <tr><th scope="row">우리</th><td><span class="chip other">AI뱅커 4월</span></td><td><span class="chip other">AI뱅커 대출 12월</span></td><td></td><td><span class="chip other">AI청약상담원 11월</span></td><td><span class="chip other">AI포용채무진단 6월</span></td><td class="now"><span class="chip plan">AI 에이전트 90개 12월</span></td><td><span class="chip plan">상담봇 고도화 5월</span><span class="chip plan">에이전트 175개+ 8월</span></td></tr>
+        <tr><th scope="row">NH농협</th><td><span class="chip other">AI 상품 추천 6월</span></td><td></td><td></td><td></td><td><span class="chip plan">에이전틱 AI 뱅크 선언 6월</span></td><td class="now"><span class="chip xfer">AI 콜봇 송금 8월</span></td><td><span class="chip xfer-plan">앱 대화형 이체</span></td></tr>
+        <tr><th scope="row">카카오뱅크</th><td></td><td></td><td><span class="chip other">AI 검색 5월</span></td><td><span class="chip other">AI 계산기 7월</span><span class="chip xfer">AI 이체 11월</span></td><td></td><td class="now"><span class="chip plan">결제홈·투자 탭</span></td><td></td></tr>
+        <tr><th scope="row">토스뱅크</th><td></td><td></td><td></td><td><span class="chip plan">AI 상담 에이전트 지정 12월</span></td><td></td><td class="now"><span class="chip other">AI 채팅 에이전트 10월</span></td><td></td></tr>
+        <tr><th scope="row">케이뱅크</th><td></td><td></td><td></td><td><span class="chip plan">생성형 AI 지정 9월</span></td><td><span class="chip other">AI 통합검색 4월</span></td><td class="now"><span class="chip xfer">AI 이체 7월</span></td><td></td></tr>
+        <tr><th scope="row">BNK부산·경남</th><td></td><td></td><td></td><td></td><td><span class="chip other">퇴직연금 AI 일임 6월</span></td><td class="now"><span class="chip other">AI 보이스봇 7월</span><span class="chip plan">그룹 AI 플랫폼 개발</span></td><td></td></tr>
+        <tr><th scope="row">JB광주·전북</th><td></td><td></td><td></td><td><span class="chip plan">네이버클라우드 MOU 12월</span></td><td></td><td class="now"></td><td></td></tr>
+      </tbody>
+    </table></div>
+    <p class="src">예정은 발표 기준이며 출시 여부는 2026-11-09에 재검색. 우리 AI 에이전트 수치는 삼성SDS(벤더) 발표. 건별 출처는 근거카드 1-2·1-3.</p>
+  </div>
+
+  <div class="block">
+    <h3>말로 이체, 실행 직전에 무엇을 확인하나</h3>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">서비스</th><th scope="col">출시</th><th scope="col">AI 전용 한도</th><th scope="col">실행 전 확인</th><th scope="col">인증</th><th scope="col">근거</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">카카오뱅크 AI 이체</th><td class="tnum">2025-11</td><td>1회·1일 200만 원</td><td>주요 정보 고객 확인, 모호하면 재질문</td><td>일반 이체와 같은 인증, 수취인 검증</td><td><a href="https://www.heraldk.com/article/2025112317191945767">헤럴드경제</a> ✔</td></tr>
+        <tr><th scope="row">신한 슈퍼SOL AI비서</th><td class="tnum">2026-07</td><td class="na">공개 안 됨</td><td>이체 버튼</td><td>생체인증만으로 완료</td><td><a href="https://www.heraldk.com/article/2026061618222076422">헤럴드경제</a> ✔</td></tr>
+        <tr><th scope="row">KB AI</th><td class="tnum">2026-09</td><td class="na">공개 안 됨</td><td class="na">공개 안 됨</td><td class="na">공개 안 됨 (내부망 운영·암호화만 공개)</td><td><a href="https://www.smarttoday.co.kr/ko-kr/articles/111716">스마트투데이</a> ✔</td></tr>
+        <tr class="me"><th scope="row">iM뱅크 AI 음성 송금</th><td class="tnum">2026-11 말 예정</td><td class="na">공개 안 됨</td><td>AI가 화면에 입력, 고객이 이체 실행</td><td class="na">공개 안 됨</td><td><a href="https://biz.sbs.co.kr/amp/article/20000343271">SBS Biz</a> ✔</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="block">
+    <h3>정책: 문은 마이데이터 쪽에서 열리고 있다</h3>
+    <ul class="legend">
+      <li><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>열림</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-cond"/></svg>조건</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg>제동</li>
+      <li><span class="key k1" style="width:3px;height:14px;border-radius:0"></span>P2와 직접 연결</li>
+    </ul>
+    <ol class="ptl">
+      <li><time>2025.06</time><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>열림</span><p><strong>마이데이터 2.0 시행</strong>연결 금융사 50개에서 사실상 전 금융사로</p><a href="https://news.mtn.co.kr/news-detail/2025061813464782624">MTN ★</a></li>
+      <li><time>2025.11</time><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>열림</span><p><strong>영업점에서도 오픈뱅킹·마이데이터</strong>앱이 낯선 고객의 이용 경로</p><a href="https://www.fsc.go.kr/po010101/85688">금융위 ★</a></li>
+      <li class="hot"><time>2025.12</time><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>열림</span><p><strong>AI 에이전트 금리인하요구권 대리실행</strong>혁신금융 지정, 마이데이터 사업자 18곳. 고객 동의 아래 AI가 권리를 대신 행사하는 국내 선례 (추론)</p><a href="https://www.metroseoul.co.kr/article/20260825500491">메트로 ✔</a></li>
+      <li><time>2026.01</time><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-cond"/></svg>조건</span><p><strong>AI 기본법 시행</strong>대출 승인·신용 평가에 자동으로 쓰이면 고영향 AI 검토 대상</p><a href="https://www.ajunews.com/view/20260121110211455">아주경제 ★</a></li>
+      <li><time>2026.06</time><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-cond"/></svg>조건</span><p><strong>금융분야 AI 가이드라인 개정 시행</strong>AI는 보조수단, 사람 감독 필요</p><a href="https://fsc.go.kr/eng/pr010101/87140">금융위 ★</a></li>
+      <li><time>2026.06</time><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>열림</span><p><strong>망분리 완화 1차 10곳</strong>보안 목적 생성형 AI</p><a href="https://news.mtn.co.kr/news-detail/2026061813415179539">MTN ★</a></li>
+      <li><time>2026.07</time><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>열림</span><p><strong>혁신금융 31건, 생성형 AI 24건</strong>외부 생성형 AI로 고객 상담 챗봇 (은행이 외부 AI를 쓰는 방향)</p><a href="https://www.ddaily.co.kr/page/view/2026070117055409977">디지털데일리 ★</a></li>
+      <li class="hot"><time>2026.08</time><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>열림</span><p><strong>마이데이터 발전방안</strong>‘마이 AI 에이전트’ 권리 행사 대행 제도화, 설명·기록 의무 신설, 법 개정 전 혁신금융 시범 운영 고려</p><a href="https://www.metroseoul.co.kr/article/20260825500491">메트로 ✔</a></li>
+      <li><time>2026.10</time><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg>제동</span><p><strong>망분리 2차 선정 보류</strong>은행권 해킹 사태. 금융위는 “완화 기조 후퇴 아님”</p><a href="https://biz.sbs.co.kr/amp/article/20000338520">SBS Biz ✔</a></li>
+    </ol>
+    <p class="note">인용 주의: “엄격한 개별적·사전적 동의 규율이 AI 활용을 제한”은 금융권 참석자 발언이다. 금융위 입장으로 쓰지 않는다 ✔</p>
+  </div>
+</section>
+
+<!-- 2 해외 -->
+<section id="global">
+  <div class="sec-head"><span class="num">2</span><h2>해외 은행·핀테크</h2><p>외부 AI 연결은 읽기 전용부터 열렸다. 실행은 범위를 묶어서만 연다.</p></div>
+
+  <div class="block">
+    <h3>외부 AI에 준 권한의 수준</h3>
+    <div class="spec-axis" aria-hidden="true"><span>AI 권한 낮음</span><span class="line"></span><span>높음</span></div>
+    <div class="spec">
+      <div class="zone">
+        <div class="lvbar" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h4>차단</h4><p class="zd">외부 AI의 대리 거래를 막음</p>
+        <ul>
+          <li><b>JPMorgan Chase</b><span class="d">2026-10 ✔</span><small>Plaid 경유 잔액 조회는 가능, 송금·납부는 불가. 허용 일정 없음</small></li>
+        </ul>
+      </div>
+      <div class="zone">
+        <div class="lvbar" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+        <h4>읽기 전용</h4><p class="zd">조회·분석만, 돈은 못 움직임</p>
+        <ul>
+          <li><b>First Internet Bank × ChatGPT·Claude</b><span class="d">2026-07, MCP ✔</span><small>당좌·저축·MMA 조회, 권한 언제든 철회, 돈 이동 불가</small></li>
+          <li><b>ChatGPT 개인재무 + Plaid</b><span class="d">2026-05, 미국 Pro ✔</span><small>공유 범위를 고객이 선택</small></li>
+          <li><b>Perplexity + Plaid</b><span class="d">2026-04 ★</span><small>read-only 명시</small></li>
+          <li><b>Grasshopper Bank × Claude</b><span class="d">2026-05 등재 ★</span><small>잔액·거래내역 조회</small></li>
+          <li><b>Intuit 앱 in ChatGPT</b><span class="d">2026-03 ★</span><small>고객 허락 기반, 학습 미사용(회사 주장)</small></li>
+        </ul>
+      </div>
+      <div class="zone">
+        <div class="lvbar" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div>
+        <h4>범위 제한 실행</h4><p class="zd">한도·전용 계좌·건별 승인 안에서만 실행</p>
+        <ul>
+          <li><b>Stripe Link 에이전트 지갑</b><span class="d">2026-04 ✔</span><small>요청마다 사람 승인, 금액·통화·가맹점 범위 지정</small></li>
+          <li><b>Robinhood Agentic Trading</b><span class="d">2026-05 베타 ✔</span><small>전용 계정 입금분만, 위험은 고객 부담</small></li>
+          <li><b>카카오페이 에이전틱 결제</b><span class="d">2026-09 실증 ✔</span><small>권한·결제 한도를 미리 정한 지갑</small></li>
+          <li><b>Google AP2</b><span class="d">2025-09 발표 ★</span><small>조건과 장바구니를 서명한 위임 기록</small></li>
+        </ul>
+      </div>
+      <div class="zone empty">
+        <div class="lvbar" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+        <h4>완전 위임</h4><p class="zd">승인·한도 없이 AI가 실행</p>
+        <p class="none">확인된 사례 없음</p>
+        <ul><li class="ghost"><b>Stripe 무승인 실행</b><span class="d">계획 단계</span></li></ul>
+      </div>
+    </div>
+    <p class="src">카카오페이는 국내 결제 사례. OpenAI Instant Checkout은 2026-03 앱 방식으로 축소됐다는 2차 보도가 있다. 건별 출처는 근거카드 4-1.</p>
+  </div>
+
+  <div class="block">
+    <h3>앱 안 AI 비서: 규모는 조회형이 크고, 실행형은 이제 시작</h3>
+    <div class="tiles">
+      <div class="tile"><span class="lab">BofA Erica 활성 사용자</span><span class="val">2,460만</span><span class="delta good">▲ 23% 전년 대비</span><span class="when">2026년 2분기, <a href="https://www.customerexperiencedive.com/news/bank-of-americas-chatbot-erica-continues-to-amplify-digital-engagement/825227/">CX Dive</a> ★</span></div>
+      <div class="tile"><span class="lab">Wells Fargo Fargo 누적 상호작용</span><span class="val">10억+</span><span class="when">출시 3년 미만, 2026-03, <a href="https://newsroom.wf.com/news-releases/news-details/2026/Wells-Fargo-Reaches-Major-Digital-Milestones/default.aspx">WF</a> ★</span></div>
+      <div class="tile"><span class="lab">DBS AI 비서 이용 고객</span><span class="val">1,000만+</span><span class="when">3개 시장 합산, 2026-07, <a href="https://www.dbs.com/newsroom/DBS_Gen_AI_enabled_virtual_assistants_reach_10_million_customers_and_go_agentic">DBS</a> ✔</span></div>
+      <div class="tile"><span class="lab">Nubank Pix com IA 월 활성</span><span class="val">1,000만</span><span class="when">2026년 1분기, 2차 보도, <a href="https://www.mobiletime.com.br/noticias/14/05/2026/pix-ia-nubank-10-mi/">MobileTime</a> ★</span></div>
+    </div>
+    <ul class="legend">
+      <li><span class="lv done"></span>출시·시범</li>
+      <li><span class="lv plan"></span>예정</li>
+      <li><span class="na">—</span>확인 안 됨</li>
+    </ul>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">회사</th><th scope="col">서비스</th><th scope="col">조회·분석</th><th scope="col">실행</th><th scope="col">권한·확인 설계</th><th scope="col">근거</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">DBS</th><td>Joy(법인)·digibot(개인)</td><td><span class="lv done"></span>출시</td><td><span class="lv done"></span>법인 26.07<br><span class="lv plan"></span>개인 26년 4분기</td><td>로그인 후 인증 고객 지시로만 실행</td><td><a href="https://www.dbs.com/newsroom/DBS_Gen_AI_enabled_virtual_assistants_reach_10_million_customers_and_go_agentic">DBS</a> ✔</td></tr>
+        <tr><th scope="row">Starling</th><td>Starling Assistant</td><td><span class="lv done"></span>26.03</td><td><span class="lv done"></span>자금 이동(세금 적립)</td><td>opt-in, 데이터는 Google Cloud 안, 학습 미사용</td><td><a href="https://starlingbank.com/news/starling-launches-agentic-ai-assistant/">Starling</a> ★</td></tr>
+        <tr><th scope="row">Wells Fargo</th><td>Fargo</td><td><span class="lv done"></span>2022~</td><td><span class="lv done"></span>Zelle 송금·공과금</td><td class="na">공개 안 됨</td><td><a href="https://newsroom.wf.com/news-releases/news-details/2026/Wells-Fargo-Reaches-Major-Digital-Milestones/default.aspx">WF</a> ★</td></tr>
+        <tr><th scope="row">Revolut</th><td>AIR</td><td><span class="lv done"></span>26.04 영국</td><td><span class="lv done"></span>카드 동결·eSIM 구매</td><td>“이미 보는 데이터만” 접근</td><td><a href="https://ffnews.com/newsarticle/revolut-enters-new-era-of-money-intelligence-with-launch-of-ai-assistant/">FF News</a> ★</td></tr>
+        <tr><th scope="row">Morgan Stanley</th><td>client assist agent</td><td><span class="lv done"></span>26.10</td><td><span class="lv done"></span>간단 업무(범위 불명)</td><td class="na">공개 안 됨</td><td><a href="https://www.bankingdive.com/news/morgan-stanley-wealth-division-ai-playbook/872746/">Banking Dive</a> ★</td></tr>
+        <tr><th scope="row">BBVA</th><td>Blue</td><td><span class="lv done"></span>25.02</td><td><span class="lv done"></span>계좌·카드 일부 거래</td><td>진행 중 거래 취소 가능</td><td><a href="https://www.bbva.com/en/innovation/for-the-first-time-in-spain-bbva-will-offer-ai-powered-account-and-card-management-with-its-virtual-assistant/">BBVA</a> ★</td></tr>
+        <tr><th scope="row">Public</th><td>Agents</td><td class="na">—</td><td><span class="lv done"></span>자동 매매·자금 이동 26.03</td><td>규칙 검토 후 활성화 ☆</td><td><a href="https://www.manchestertimes.com/?p=113806">PR 재게재</a> ★</td></tr>
+        <tr><th scope="row">Bank of America</th><td>Erica</td><td><span class="lv done"></span>2018~</td><td class="na">—</td><td class="na">공개 자료 확인 안 됨</td><td><a href="https://www.customerexperiencedive.com/news/bank-of-americas-chatbot-erica-continues-to-amplify-digital-engagement/825227/">CX Dive</a> ★</td></tr>
+        <tr><th scope="row">CBA</th><td>CommBank Companion</td><td><span class="lv done"></span>시범 26.05</td><td class="na">—</td><td>“결정은 고객 손에”</td><td><a href="https://www.cyberdaily.au/digital-transformation/13652-cba-begins-testing-of-new-companion-ai-that-provides-financial-advice">Cyber Daily</a> ★</td></tr>
+        <tr><th scope="row">Monzo</th><td>저축 목표 AI</td><td><span class="lv done"></span>FCA 시범</td><td class="na">—</td><td>후속 행동은 “감사 가능한 시스템”으로</td><td><a href="https://monzo.com/blog/fca-ai-live-testing-insights">Monzo</a> ★</td></tr>
+        <tr><th scope="row">NatWest</th><td>Cora 에이전트</td><td><span class="lv plan"></span>2.5만 명 목표</td><td><span class="lv plan"></span>사기 신고 처리</td><td class="na">공개 안 됨</td><td><a href="https://fstech.co.uk/fst/Thousands_Of_NatWest_Customers_To_Soon_Have_Access_To_Agentic_Financial_Assistant.php">FStech</a> ★</td></tr>
+      </tbody>
+    </table></div>
+    <p class="src">타일의 네 수치는 단위가 서로 달라 한 그래프에 묶지 않았다. Erica “활성”의 정의(월간·분기)는 미확인.</p>
+  </div>
+
+  <div class="block">
+    <h3>고객이 AI 권한을 정하는 7가지 장치</h3>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">장치</th><th scope="col">쓰는 곳</th><th scope="col">P2 화면으로 옮기면 (추론)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">읽기 전용 + 항목별 권한 + 언제든 철회</th><td><span class="tagc">First Internet Bank ✔</span><span class="tagc">Perplexity ★</span></td><td>AI가 볼 계좌·항목을 고르고, 설정에서 즉시 해제</td></tr>
+        <tr><th scope="row">연결된 AI 관리 허브</th><td><span class="tagc">Plaid Portal ✔</span></td><td>‘연결된 AI’ 메뉴에서 AI별 권한 보기·차단</td></tr>
+        <tr><th scope="row">실행 전 건별 확인</th><td><span class="tagc">Stripe ✔</span><span class="tagc">카카오뱅크 AI 이체 ✔</span><span class="tagc">iM 음성 송금(예정) ✔</span></td><td>건마다 금액·받는 사람을 확인하고 승인</td></tr>
+        <tr><th scope="row">별도 한도·전용 계좌</th><td><span class="tagc">카카오뱅크 200만 원 ✔</span><span class="tagc">Robinhood ✔</span><span class="tagc">카카오페이 ✔</span></td><td>AI 전용 한도 또는 전용 통장을 고객이 설정</td></tr>
+        <tr><th scope="row">범위가 적힌 위임 기록</th><td><span class="tagc">Google AP2 ★</span><span class="tagc">Stripe ✔</span></td><td>위임 조건(한도·기간·대상)을 기록하고 실행 로그와 대조</td></tr>
+        <tr><th scope="row">AI는 제안까지, 실행은 사람</th><td><span class="tagc">DBS ✔</span><span class="tagc">농협 구상 ★</span><span class="tagc">금융위 가이드라인 ★</span></td><td>AI는 입력까지, 최종 실행은 고객</td></tr>
+        <tr><th scope="row">용도 제한·학습 배제 고지</th><td><span class="tagc">Intuit ★</span><span class="tagc">Starling ★</span></td><td>동의 화면에 목적·보관·학습 여부 명시</td></tr>
+      </tbody>
+    </table></div>
+    <p class="src">Stripe의 지출 한도·무승인 실행은 “planning” 단계라 출시로 쓰지 않는다. 출처: 근거카드 4-2.</p>
+  </div>
+</section>
+
+<!-- 3 iM뱅크 -->
+<section id="im">
+  <div class="sec-head"><span class="num">3</span><h2>iM뱅크</h2><p>전국 확장과 기업금융이 중심이다. 디지털은 정체 구간이고 AI는 이제 시작이다.</p></div>
+
+  <dl class="facts">
+    <div><dt>시중은행 전환</dt><dd>2024-05-16</dd><small>구 DGB대구은행</small></div>
+    <div><dt>은행장</dt><dd>강정훈</dd><small>제15대, 2026-01~2027-12 ✔</small></div>
+    <div><dt>AI 전담 조직</dt><dd>AX추진부</dd><small>2025-11 신설, 4명 ✔</small></div>
+    <div><dt>2026 경영목표</dt><dd>금융1stMOVER</dd><small>“금융을 바꾸는 금융”</small></div>
+    <div><dt>행장 취임 메시지</dt><dd>찾아가는 디지털 은행</dd><small>2025-12-31 ✔</small></div>
+  </dl>
+
+  <div class="block">
+    <h3>집중 분야: 찾아가는 기업금융으로 전국을 넓힌다</h3>
+    <div class="grid2 wide">
+      <div class="scroll"><table class="cite">
+        <thead><tr><th scope="col">분야</th><th scope="col">핵심</th><th scope="col">근거</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">기업금융(PRM)</th><td>지점 없이 찾아가는 1인 지점장 85명</td><td><a href="https://www.ibtomato.com/ExternalView.aspx?no=19815&amp;type=1">IB토마토</a> ★</td></tr>
+          <tr><th scope="row">수도권 확장</th><td>전환 후 10개월 원화대출 성장의 70%가 수도권. 영업점 197곳 중 88%는 대구·경북(2025-06)</td><td><a href="https://kbmaeil.com/article/20250528500299">경북매일</a> ★</td></tr>
+          <tr><th scope="row">AX</th><td>그룹 워크숍 ‘AI 시대를 맞이하는 iM금융’(2026-07). 내부 AI 에이전트 플랫폼 연말 목표</td><td><a href="https://kbmaeil.com/article/20260721500491">경북매일</a> ★</td></tr>
+          <tr><th scope="row">소비자 보호</th><td>2026 조직개편: 전담조직, 생산적 금융 추진 체계, AI 거버넌스</td><td><a href="https://www.heraldk.com/article/2025122602500761121">헤럴드경제</a> ★</td></tr>
+          <tr><th scope="row">시니어</th><td>iM연금설계 상담소(2026-08, 효성타운점)</td><td><a href="https://futurechosun.com/archives/158316">futurechosun</a> ★</td></tr>
+          <tr><th scope="row">외국인</th><td>E-7·E-9 근로자 신용대출(2025-10, 현재 캄보디아 근로자만)</td><td><a href="https://kbmaeil.com/article/20251013500532">경북매일</a> ★</td></tr>
+        </tbody>
+      </table></div>
+      <div class="tiles col">
+        <div class="tile"><span class="lab">PRM 여신 잔액</span><span class="val">5조7,818억 원</span><span class="delta">2021년 말의 약 3.5배 (계산)</span><span class="when">2026-06 말, <a href="https://www.ibtomato.com/ExternalView.aspx?no=19815&amp;type=1">IB토마토</a> ★</span></div>
+        <div class="tile"><span class="lab">PRM 연체율</span><span class="val">0.41%</span><span class="delta bad">▲ 0.21%p 직전 분기 대비</span><span class="when">2026년 상반기, IB토마토 ★</span></div>
+        <div class="tile"><span class="lab">고정이하여신비율</span><span class="val">0.77%</span><span class="delta good">▼ 0.17%p 2분기 대비</span><span class="when">2026년 3분기, 부실채권 매각 누적 3,798억 원, <a href="https://sateconomy.co.kr/news/view/1065615157130568">sateconomy</a> ★</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>디지털: 가입은 늘고 MAU는 멈췄다</h3>
+    <div class="grid2">
+      <figure class="panel">
+        <h4>디지털 가입 고객과 MAU (만 명)</h4>
+        <ul class="legend">
+          <li><span class="key k1"></span>디지털 가입 고객</li>
+          <li><span class="key k2"></span>디지털 MAU (합산)</li>
+          <li><span class="key kt"></span>2030 MAU 목표</li>
+        </ul>
+        <svg class="chart" viewBox="0 0 520 290" role="img" aria-labelledby="c1t c1d">
+          <title id="c1t">iM 디지털 가입 고객과 MAU 추이</title>
+          <desc id="c1d">디지털 가입 고객 2024년 말 387.8만, 2025년 말 443.8만, 2026년 3월 말 447.7만. 디지털 MAU 172.8만, 204.7만, 202.9만. 2030 MAU 목표 550만.</desc>
+          <g class="grid"><line x1="48" x2="410" y1="24" y2="24"/><line x1="48" x2="410" y1="101.33" y2="101.33"/><line x1="48" x2="410" y1="178.67" y2="178.67"/></g>
+          <line class="base" x1="48" x2="410" y1="256" y2="256"/>
+          <g class="tick" text-anchor="end"><text x="40" y="28">600</text><text x="40" y="105.33">400</text><text x="40" y="182.67">200</text><text x="40" y="260">0</text></g>
+          <g class="tick" text-anchor="middle"><text x="48" y="278">2024 말</text><text x="337.6" y="278">2025 말</text><text x="410" y="278">2026.3 말</text></g>
+          <line class="target" x1="48" x2="410" y1="43.33" y2="43.33"/>
+          <text x="52" y="37">2030 MAU 목표 550만 (집계 범위 미공개)</text>
+          <polyline class="ln ln1" points="48,106.05 337.6,84.4 410,82.89"/>
+          <polyline class="ln ln2" points="48,189.18 337.6,176.85 410,177.55"/>
+          <g class="p"><title>2024년 말 디지털 가입 고객 387.8만</title><circle class="hit" cx="48" cy="106.05" r="12"/><circle class="pt pt1" cx="48" cy="106.05" r="4.5"/></g>
+          <g class="p"><title>2025년 말 디지털 가입 고객 443.8만 (+14.4%)</title><circle class="hit" cx="337.6" cy="84.4" r="12"/><circle class="pt pt1" cx="337.6" cy="84.4" r="4.5"/></g>
+          <g class="p"><title>2026년 3월 말 디지털 가입 고객 447.7만 (+0.9%)</title><circle class="hit" cx="410" cy="82.89" r="12"/><circle class="pt pt1" cx="410" cy="82.89" r="4.5"/></g>
+          <g class="p"><title>2024년 말 디지털 MAU 172.8만</title><circle class="hit" cx="48" cy="189.18" r="12"/><circle class="pt pt2" cx="48" cy="189.18" r="4.5"/></g>
+          <g class="p"><title>2025년 말 디지털 MAU 204.7만 (+18.5%)</title><circle class="hit" cx="337.6" cy="176.85" r="12"/><circle class="pt pt2" cx="337.6" cy="176.85" r="4.5"/></g>
+          <g class="p"><title>2026년 3월 말 디지털 MAU 202.9만 (-0.9%)</title><circle class="hit" cx="410" cy="177.55" r="12"/><circle class="pt pt2" cx="410" cy="177.55" r="4.5"/></g>
+          <text x="418" y="87" class="val">447.7만</text><text x="418" y="102">가입 +0.9%</text>
+          <text x="418" y="182" class="val">202.9만</text><text x="418" y="197">MAU −0.9%</text>
+        </svg>
+        <figcaption>MAU = iM뱅크 + iM샵 + 기업뱅킹 합산. 증감은 직전 시점 대비. 출처: <a href="https://news.tf.co.kr/read/economy/2338981.htm">더팩트 2026-07-06</a> ✔(iM금융 1분기 경영실적 인용), 2030 목표 <a href="https://news.tf.co.kr/read/economy/2229125.htm">더팩트 2025-07-30</a> ✔</figcaption>
+        <details class="tv"><summary>표로 보기</summary>
+          <table><thead><tr><th scope="col">시점</th><th scope="col">디지털 가입 고객</th><th scope="col">디지털 MAU(합산)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">2024년 말</th><td class="tnum">387.8만</td><td class="tnum">172.8만</td></tr>
+            <tr><th scope="row">2025년 말</th><td class="tnum">443.8만 (+14.4%)</td><td class="tnum">204.7만 (+18.5%)</td></tr>
+            <tr><th scope="row">2026년 3월 말</th><td class="tnum">447.7만 (+0.9%)</td><td class="tnum">202.9만 (−0.9%)</td></tr>
+          </tbody></table>
+        </details>
+      </figure>
+
+      <figure class="panel">
+        <h4>모바일앱 MAU 비교 (만 명)</h4>
+        <p class="lede" style="margin:2px 0 10px">카카오뱅크와 최대 14배 차이</p>
+        <table class="bars">
+          <tbody>
+            <tr title="카카오뱅크 1,892만 명"><th scope="row">카카오뱅크</th><td><span class="track"><span class="bar" style="--w:.946"></span><span class="v">1,892</span></span></td></tr>
+            <tr title="KB국민 1,300만 명"><th scope="row">KB국민</th><td><span class="track"><span class="bar" style="--w:.65"></span><span class="v">1,300</span></span></td></tr>
+            <tr title="신한 967만 명"><th scope="row">신한</th><td><span class="track"><span class="bar" style="--w:.4835"></span><span class="v">967</span></span></td></tr>
+            <tr title="토스뱅크 880만 명"><th scope="row">토스뱅크</th><td><span class="track"><span class="bar" style="--w:.44"></span><span class="v">880</span></span></td></tr>
+            <tr title="우리 840만 명"><th scope="row">우리</th><td><span class="track"><span class="bar" style="--w:.42"></span><span class="v">840</span></span></td></tr>
+            <tr title="하나 621만 명"><th scope="row">하나</th><td><span class="track"><span class="bar" style="--w:.3105"></span><span class="v">621</span></span></td></tr>
+            <tr class="me" title="iM뱅크 131만 명 (2025년 1분기)"><th scope="row">iM뱅크</th><td><span class="track"><span class="bar hl" style="--w:.0655"></span><span class="v">131</span></span></td></tr>
+          </tbody>
+        </table>
+        <figcaption>iM뱅크는 앱 단독, 2025년 1분기. 다른 은행은 같은 기사 인용이며 기준 시점 미명시. 왼쪽 합산 MAU와 범위가 달라 직접 비교하지 않는다. 출처: <a href="https://news.tf.co.kr/read/economy/2213177.htm">더팩트 2025-06-10</a> ✔</figcaption>
+      </figure>
+    </div>
+    <div class="goals" role="group" aria-label="2030 디지털 목표">
+      <div><span class="lab">2030 MAU 목표</span><span class="val">550만</span><small>iM금융, 2025-07 보도 ✔</small></div>
+      <div><span class="lab">비대면 가계여신 비중</span><span class="val">4.0% → 25%</span><small>현재값 기준 시점 미명시 ✔</small></div>
+      <div><span class="lab">디지털 가입자 비중 목표</span><span class="val">90%</span><small>2025-09 보도 ★</small></div>
+      <div><span class="lab">디지털 자산 비중 목표</span><span class="val">25%</span><small>2025-09 보도 ★</small></div>
+    </div>
+    <p class="src">2030 목표는 두 보도의 지표가 서로 달라 하나로 단정하지 않는다. 출처: <a href="https://news.tf.co.kr/read/economy/2229125.htm">더팩트 2025-07-30</a> ✔, <a href="https://dealsite.co.kr/articles/147972">딜사이트 2025-09-12</a> ★</p>
+  </div>
+
+  <div class="block">
+    <h3>디지털·AI 발자취: 고객용 AI는 11월 말이 첫 출시</h3>
+    <ol class="itl">
+      <li><span class="lv done"></span><time>2021.09</time><strong>마이데이터 본허가</strong><small>대구은행 시절. 현재 서비스명 확인 안 됨 ★</small></li>
+      <li><span class="lv done"></span><time>2024.05</time><strong>시중은행 전환</strong><small>DGB대구은행에서 iM뱅크로 ★</small></li>
+      <li><span class="lv done"></span><time>2024.11</time><strong>웰스가이드 AI 자산관리 협약</strong><small>마이데이터 기반 생성형 AI 엔진 ★</small></li>
+      <li><span class="lv idea"></span><time>2025.04</time><strong>생성형 AI 재무상담·PB 지정</strong><small>“2025년 말 출시 예정”이었으나 출시 보도 없음 ✔</small></li>
+      <li><span class="lv done"></span><time>2025.11</time><strong>AX추진부 신설</strong><small>AI·블록체인 전담, 4명 ✔</small></li>
+      <li><span class="lv plan"></span><time>2026.08</time><strong>내부 AI 에이전트 플랫폼</strong><small>직원·내부통제·IT 개발용, 이르면 연말 ★</small></li>
+      <li><span class="lv plan"></span><time>2026.11 말</time><strong>AI 음성 송금</strong><small>AI가 입력하고 고객이 실행 ✔</small></li>
+    </ol>
+    <p class="src">출처: <a href="https://www.taxtimes.co.kr/news/article.html?no=251526">taxtimes 2021-09-09</a> ★, <a href="https://www.asiae.co.kr/en/article/2024112110322812013">아시아경제(영문) 2024-11-21</a> ★, <a href="https://kbmaeil.com/article/20250417500669">경북매일 2025-04-17</a> ✔, <a href="https://byline.network/2025/12/1202/">바이라인 2025-12-02</a> ✔, <a href="https://m.etnews.com/20260803000166">전자신문 2026-08-03</a> ★, <a href="https://biz.sbs.co.kr/amp/article/20000343271">SBS Biz 2026-10-30</a> ✔. App Store 설명의 AI 표현은 ‘AI로 관리하는 나의 모임통장’ 하나(7.3.15, 10월 26일).</p>
+  </div>
+
+  <div class="block">
+    <h3>P2가 기댈 것과 비어 있는 것 (추론)</h3>
+    <div class="p2">
+      <div>
+        <h4>기댈 수 있는 것</h4>
+        <ul>
+          <li>외부 생성형 AI와 고객 마이데이터를 잇는 재무상담 지정(2025-04) ✔. 방향을 바꾸면 P2 구조가 된다.</li>
+          <li>AI 음성 송금(2026-11 말): AI가 입력하고 고객이 실행 ✔. P2 실행 승인 화면의 출발점.</li>
+          <li>행장 메시지 “찾아가는 디지털 은행” ✔. 고객이 쓰는 AI로 찾아가는 은행과 이어진다.</li>
+        </ul>
+      </div>
+      <div class="gapbox">
+        <h4>비어 있는 것</h4>
+        <ul>
+          <li>외부 AI가 iM 기능을 쓰는 연결: 검색 3회, 확인 안 됨.</li>
+          <li>고객용 AI 상담: 2025년 말 예정이었으나 출시 보도 없음.</li>
+          <li>디지털 MAU 202.9만, 2030 목표 550만. 외부 AI 연결이 MAU를 올린다는 근거는 없다.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 고객 페인포인트 -->
+<section id="pain">
+  <div class="sec-head"><span class="num">4</span><h2>고객 페인포인트</h2><p>불편은 절차, 사람, 불안, 앱 네 곳에 몰려 있고, 사람과 불안 쪽은 커지는 중이다. 공식 통계와 커뮤니티 글이 같은 장면을 가리킨다.</p></div>
+
+  <div class="block">
+    <h3>불편 네 묶음의 대표 수치</h3>
+    <div class="tiles">
+      <div class="tile"><span class="lab">절차: 금융거래 애로 1위</span><span class="val">31.9%</span><span class="delta">상품 가입 절차가 복잡하고 오래 걸림</span><span class="when">수도권 20~64세 5,000명, 2024, 하나금융연구소 ✔</span></div>
+      <div class="tile"><span class="lab">사람: 영업점·은행원 감소 불편</span><span class="val">28.5%</span><span class="delta bad">▲ 6.8%p, 6위에서 3위로</span><span class="when">같은 조사, 2022→2024 ✔</span></div>
+      <div class="tile"><span class="lab">불안: 65세 이상 가장 큰 우려</span><span class="val">46.1%</span><span class="delta">개인정보 유출·전자금융 사기 불안</span><span class="when">65세 이상 310명, 한국소비자원 ✔</span></div>
+      <div class="tile"><span class="lab">역량: 고령층 디지털 역량</span><span class="val">56.2%</span><span class="delta">일반 국민을 100으로 볼 때</span><span class="when">만 55세 이상, 2025 디지털정보격차 실태조사 ✔</span></div>
+    </div>
+    <p class="src">네 수치는 조사와 분모가 서로 달라 크기를 비교하지 않는다.</p>
+  </div>
+
+  <div class="block">
+    <h3>금융거래 애로사항 상위 3: 사람 관련 불편이 오른다</h3>
+    <ul class="legend"><li><span class="dot g"></span>2022 조사</li><li><span class="dot"></span>2024 조사</li></ul>
+    <div class="panel">
+      <ol class="dumb">
+        <li><div class="lab"><span><b>1위</b>상품 가입 절차가 복잡하고 오래 걸림</span><span class="dl">−2.7%p</span></div>
+          <div class="trk"><span class="sr">2022년 34.6%, 2024년 31.9%</span><span class="seg" style="left:67.6%;width:10.8%"></span><span class="pt a" style="left:78.4%"></span><span class="pt b" style="left:67.6%"></span><span class="pv" style="left:78.4%">34.6</span><span class="pv b" style="left:67.6%">31.9</span></div></li>
+        <li><div class="lab"><span><b>2위</b>영업점·콜센터 이용 가능 시간</span><span class="dl">+3.4%p</span></div>
+          <div class="trk"><span class="sr">2022년 28.1%, 2024년 31.5%</span><span class="seg" style="left:52.4%;width:13.6%"></span><span class="pt a" style="left:52.4%"></span><span class="pt b" style="left:66%"></span><span class="pv" style="left:52.4%">28.1</span><span class="pv b" style="left:66%">31.5</span></div></li>
+        <li><div class="lab"><span><b>3위</b>은행 영업점·은행원 감소 (2022년 6위)</span><span class="dl">+6.8%p</span></div>
+          <div class="trk"><span class="sr">2022년 21.7%, 2024년 28.5%</span><span class="seg" style="left:26.8%;width:27.2%"></span><span class="pt a" style="left:26.8%"></span><span class="pt b" style="left:54%"></span><span class="pv" style="left:26.8%">21.7</span><span class="pv b" style="left:54%">28.5</span></div></li>
+      </ol>
+      <div class="axis" aria-hidden="true"><span style="left:0">15%</span><span style="left:20%">20%</span><span style="left:40%">25%</span><span style="left:60%">30%</span><span style="left:80%">35%</span><span style="left:100%">40%</span></div>
+    </div>
+    <p class="src">하나금융연구소 ‘대한민국 금융소비자 보고서 2025’, 수도권 20~64세 5,000명 온라인 조사(2024-07). 고령층과 비수도권은 빠져 있고, 4위 이하는 보도에 없다. 증감은 계산값. 출처: <a href="https://www.smarttoday.co.kr/ko-kr/articles/70099">스마트투데이 2025-01-15</a> ✔</p>
+  </div>
+
+  <p class="note">커뮤니티 인용: 클리앙·더쿠·82쿡·디시인사이드 글을 검색해 원문을 열고 문장 그대로 옮겼다(2023~2026, 닉네임 제외). 레딧은 접속 차단, 뽐뿌는 글자 깨짐으로 제외했고 네이버 카페는 로그인이 필요해 보지 못했다. iM뱅크를 다룬 커뮤니티 글은 검색 3회에서 찾지 못했다. 인용은 사례이며 빈도나 대표성 근거가 아니다.</p>
+
+  <div class="block">
+    <h3>절차: 가입에서 막히고, 인증이 겹친다</h3>
+    <div class="grid2 wide">
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">세부 불편</th><th scope="col">근거</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">상품 가입이 복잡하고 오래 걸림</th><td>금융거래 애로 1위 31.9%(2024) ✔</td></tr>
+          <tr><th scope="row">새 계좌는 이체 한도에 묶임</th><td>한도제한계좌 하루 100만 원(2024-05 전 30만 원). 풀려면 급여 실적 등 증빙 ✔</td></tr>
+          <tr><th scope="row">인증 수단이 겹침</th><td>OTP·보안카드·인증서. 커뮤니티에서 반복, 정량 근거 없음</td></tr>
+          <tr><th scope="row">폰 교체·해외에서 재인증 막힘</th><td>커뮤니티 사례, 정량 근거 없음</td></tr>
+          <tr><th scope="row">외국인: 외국어 미지원, 영문명 입력 제한</th><td>금감원이 해당 은행에 개선 지시 ✔</td></tr>
+        </tbody>
+      </table></div>
+      <div class="quotes">
+        <blockquote>“보안카드 때문에 농협에 내방하는 것도 번거롭고 어휴 이것 때문에 1시간 잡아먹었습니다”<cite><a href="https://www.clien.net/service/board/park/18510094">클리앙</a> 2024-01 ✔</cite></blockquote>
+        <blockquote>“시중은행은 OTP 쓸일이 많아서 귀찮긴 한데.”<cite><a href="https://www.clien.net/service/board/park/19019814">클리앙 댓글</a> 2025-07 ✔</cite></blockquote>
+        <blockquote>“누가 이따위 문자인증 시스템 만들었는지…”<cite><a href="https://www.clien.net/service/board/cm_japanlive/17827860">클리앙</a> 2023-01, 폰 교체 뒤 해외에서 본인확인이 막힘 ✔</cite></blockquote>
+      </div>
+    </div>
+    <p class="src">출처: <a href="https://www.smarttoday.co.kr/ko-kr/articles/70099">하나금융연구소 보고서 보도</a> ✔, <a href="https://biz.sbs.co.kr/amp/article/20000169473">SBS Biz 2024-05-01</a>(한도제한계좌) ✔, <a href="https://kbthink.com/investment/deepdive/research/250901-3.html">KB경영연구소 2025-09-01</a>(외국인) ✔. iM 앱의 비대면 가입 오류 리뷰는 아래 iM 앱 블록.</p>
+  </div>
+
+  <div class="block">
+    <h3>사람: 점포·창구·상담원이 함께 줄고, AI가 그 자리를 막는다</h3>
+    <div class="grid2">
+      <figure class="panel">
+        <h4>4대 은행 점포 폐쇄 (2023년 이후, 곳)</h4>
+        <table class="bars">
+          <tbody>
+            <tr title="KB국민 98곳"><th scope="row">KB국민</th><td><span class="track"><span class="bar hl" style="--w:.98"></span><span class="v">98</span></span></td></tr>
+            <tr title="신한 86곳"><th scope="row">신한</th><td><span class="track"><span class="bar hl" style="--w:.86"></span><span class="v">86</span></span></td></tr>
+            <tr title="우리 71곳"><th scope="row">우리</th><td><span class="track"><span class="bar hl" style="--w:.71"></span><span class="v">71</span></span></td></tr>
+            <tr title="하나 1곳"><th scope="row">하나</th><td><span class="track"><span class="bar hl" style="--w:.01"></span><span class="v">1</span></span></td></tr>
+          </tbody>
+        </table>
+        <ul class="facts-mini">
+          <li><b>937곳</b>4대 은행이 2020~2025-06에 닫은 점포, 전체의 26%. 67%가 서울·경기 ✔</li>
+          <li><b>9:30</b>2027년 4월부터 개점 30분 늦춤(노사 잠정 합의). 하루 응대 시간 30분 감소 ✔</li>
+          <li><b>240여 명</b>KB국민은행 콜센터 상담원 해고 통지(2023-12). AI 상담 도입 뒤 콜센터 이용 약 20% 감소 ★</li>
+        </ul>
+        <figcaption>출처: <a href="https://www.asiae.co.kr/en/article/2025102108254865932">아시아경제 2025-10-21</a>(허영 의원·금감원 자료, 2025 국감) ✔, <a href="https://www.mt.co.kr/article/2026092916233354007">머니투데이 2026-09-29</a> ✔, <a href="https://www.clien.net/service/board/news/18479348">KBS 대전 보도(클리앙 전재) 2023-12</a> ★</figcaption>
+      </figure>
+      <figure class="panel">
+        <h4>AI 상담 이용자 응답</h4>
+        <table class="bars w">
+          <tbody>
+            <tr class="me" title="여전히 사람 상담사 선호 87.5%"><th scope="row">사람 상담사 선호</th><td><span class="track"><span class="bar hl" style="--w:.875"></span><span class="v">87.5%</span></span></td></tr>
+            <tr title="AI 상담 불만족 54.2%"><th scope="row">AI 상담 불만족</th><td><span class="track"><span class="bar" style="--w:.542"></span><span class="v">54.2%</span></span></td></tr>
+          </tbody>
+        </table>
+        <div class="quotes" style="margin-top:12px">
+          <blockquote>“AI 상담원 전혀 도움 안 됩니다. 오히려 사람 상담원 연결 메뉴를 숨겨놔서 더 짜증나죠.”<cite><a href="https://www.clien.net/service/board/news/18479348">클리앙 댓글</a> 2023-12 ✔</cite></blockquote>
+          <blockquote>“AI라기 보다는 메뉴 읽어주는 기계에 가까워서요. 복잡한 상담은 안내하질 못합니다.”<cite><a href="https://www.clien.net/service/board/park/18450209">클리앙 댓글</a>, 신한은행 AI 상담 글 2023-11 ✔</cite></blockquote>
+          <blockquote>“전화번호 남기면 이따 연락주는것도 아니고”<cite><a href="https://gall.dcinside.com/mgallery/board/view/?id=nhbank&amp;no=311">디시 NH농협은행 갤러리</a> 2023-09 ✔</cite></blockquote>
+        </div>
+        <figcaption>AICC 이용 경험 시민 706명, 한국노총 중앙연구원 ⚠ 노조 연구원 조사이고 금융권 한정 여부가 기사마다 다름(<a href="https://v.daum.net/v/20260426210237574">세계일보 2026-04-26</a> ✔). 반대 사례: 토스뱅크는 대기가 길자 상담원이 먼저 연결돼 콜백을 제안했다(<a href="https://www.clien.net/service/board/park/19070546">클리앙 2025-09</a> ✔).</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>불안: 피해는 커지고, 내 계좌까지 묶인다</h3>
+    <div class="grid2">
+      <figure class="panel">
+        <h4>대출을 스스로 막아 둔 사람 (여신거래 안심차단, 연령별 %)</h4>
+        <table class="bars">
+          <tbody>
+            <tr title="20대 이하 5.4%"><th scope="row">20대 이하</th><td><span class="track"><span class="bar" style="--w:.054"></span><span class="v">5.4%</span></span></td></tr>
+            <tr title="30대 5.9%"><th scope="row">30대</th><td><span class="track"><span class="bar" style="--w:.059"></span><span class="v">5.9%</span></span></td></tr>
+            <tr title="40대 11.1%"><th scope="row">40대</th><td><span class="track"><span class="bar" style="--w:.111"></span><span class="v">11.1%</span></span></td></tr>
+            <tr title="50대 22.7%"><th scope="row">50대</th><td><span class="track"><span class="bar" style="--w:.227"></span><span class="v">22.7%</span></span></td></tr>
+            <tr class="me" title="60대 이상 54.9%"><th scope="row">60대 이상</th><td><span class="track"><span class="bar hl" style="--w:.549"></span><span class="v">54.9%</span></span></td></tr>
+          </tbody>
+        </table>
+        <ul class="facts-mini">
+          <li><b>255만 명</b>여신거래 안심차단 누적(2025-05-12). 비대면 계좌개설 차단은 204만 명 ✔</li>
+          <li><b>212만 명</b>SKT 해킹 뒤 3주(4-22~5-12)에 새로 가입 ✔</li>
+          <li><b>47.9%</b>‘안전성이 중요’, 편리성은 37.3% (한국은행 성인 3,551명) ⚠ 문항 원문 미확인</li>
+        </ul>
+        <figcaption>출처: <a href="https://www.fsc.go.kr/no010101/84607">금융위원회 보도자료 2025-05-16</a> ✔(연령 비중은 그래프 대체 텍스트, 집계 시점 미표기), <a href="https://www.newsis.com/view/NISX20250325_0003111896">뉴시스 2025-03-25</a> ✔</figcaption>
+      </figure>
+      <div>
+        <div class="tiles col">
+          <div class="tile"><span class="lab">2025년 보이스피싱 피해액</span><span class="val">1조2,578억 원</span><span class="delta bad">▲ 47.2% 전년 대비, 최근 5년 최대</span><span class="when">2만3,360건, 건당 약 5,384만 원, 기관사칭형 78.6%. 경찰청 자료(권영진 의원실), <a href="https://www.inews24.com/view/2008688">아이뉴스24 2026-09-23</a> ✔</span></div>
+        </div>
+        <div class="quotes" style="margin-top:10px">
+          <blockquote>“무튼 이런 이슈로 내 모든 금융 계좌의 비대면 거래가 막힘”<cite><a href="https://theqoo.net/review/4190534727">더쿠</a> 2026-05, 통장묶기에 연루된 후기 ✔</cite></blockquote>
+          <blockquote>“이후로 전 계좌 다 비대면 다 정지됨. (은행 증권 등)”<cite><a href="https://gall.dcinside.com/mgallery/board/view/?id=nakkssi_josim&amp;no=7017">디시 보이스피싱 갤러리</a> 2026-03, 해제까지 17일 ✔</cite></blockquote>
+          <blockquote>“사건에 대해 전혀 인지가 안되어있고 나에게 오히려 짜증냄”<cite>같은 더쿠 글, 은행 직원 응대 ✔</cite></blockquote>
+        </div>
+      </div>
+    </div>
+    <p class="note">대응: 금감원은 2026년 5월부터 은행권 지급정지 이의신청을 원칙적으로 5영업일 안에 통보하고, 소액 입금은 ‘일부 지급정지’로 처리하게 했다 ✔ 보안프로그램 설치를 의무로 둔 은행은 19곳 중 9곳이며, 그 프로그램에서 취약점이 잇따라 발견됐다 ✔</p>
+    <p class="src">출처: <a href="https://kbmaeil.com/article/20260504500006">경북매일 2026-05-04</a>(금감원 이의신청 표준화) ✔, <a href="https://dealsite.co.kr/articles/171164">딜사이트 2026-10-22</a>(보안프로그램) ✔. 보이스피싱 관련 민원 +125.7%(금감원 2025)는 근거카드 8장.</p>
+  </div>
+
+  <div class="block">
+    <h3>앱: 메뉴는 숨어 있고, 대신 해주던 가족도 막힌다</h3>
+    <ul class="legend"><li><span class="dot"></span>고령층</li><li><span class="dot g"></span>성인 전체·일반 국민</li></ul>
+    <div class="grid2 wide">
+      <div class="panel">
+        <div class="pair">
+          <div><div class="lab">모바일금융 이용 경험 <span class="d">한국은행 2024, 60대 이상 / 성인 전체</span></div>
+            <span class="track"><span class="sr">60대 이상 </span><span class="bar hl" style="--w:.538"></span><span class="v">53.8%</span></span>
+            <span class="track"><span class="sr">성인 전체 </span><span class="bar" style="--w:.813"></span><span class="v">81.3%</span></span></div>
+          <div><div class="lab">AI 서비스 경험 <span class="d">NIA 2025, 만 55세 이상 / 일반 국민</span></div>
+            <span class="track"><span class="sr">고령층 </span><span class="bar hl" style="--w:.302"></span><span class="v">30.2%</span></span>
+            <span class="track"><span class="sr">일반 국민 </span><span class="bar" style="--w:.594"></span><span class="v">59.4%</span></span></div>
+          <div><div class="lab">키오스크 활동 <span class="d">NIA 2025, 만 55세 이상 / 일반 국민</span></div>
+            <span class="track"><span class="sr">고령층 </span><span class="bar hl" style="--w:.542"></span><span class="v">54.2%</span></span>
+            <span class="track"><span class="sr">일반 국민 </span><span class="bar" style="--w:.745"></span><span class="v">74.5%</span></span></div>
+        </div>
+      </div>
+      <div class="tiles col">
+        <div class="tile"><span class="lab">60대 모바일뱅킹 등 금융거래 능력</span><span class="val">3.29 / 5</span><span class="delta good">2022년 2.81에서 상승</span><span class="when">KISDI, 2024년 60대 1,378명. 헤럴드경제 보도(<a href="https://theqoo.net/square/3913295595">더쿠 전재</a>) ★</span></div>
+        <div class="tile"><span class="lab">1인당 은행 앱</span><span class="val">3.8개</span><span class="when">금융 앱까지 6개 이상(하나금융연구소). iM은 앱 3개 ✔</span></div>
+        <div class="tile"><span class="lab">은행 앱 접근성</span><span class="val">8곳 모두 미준수</span><span class="when">대체 텍스트, 자막·수화, 명도 대비, 초점 4개 항목. 2023년 조사 ✔</span></div>
+      </div>
+    </div>
+    <div class="quotes q3">
+      <blockquote>“전 쓸때마다 뭔가가 불편했어요. … 오죽하면 쓰다가 창구에 가서 물어 본 적도 있어요.”<cite><a href="https://www.82cook.com/entiz/read.php?bn=15&amp;num=3850757&amp;page=1">82쿡</a> 2024-07, 신한 SOL 앱 ✔</cite></blockquote>
+      <blockquote>“부모님 모바일뱅킹을 대신 해드리려 해도 은행마다 비밀번호 설정을 다르게 해놓으셔서 자꾸 틀리고, 그러면 또 모바일뱅킹 자체가 잠겨버린다”<cite>30대 직장인, 헤럴드경제 보도(<a href="https://theqoo.net/square/3913295595">더쿠 전재</a>) 2025-09 ★</cite></blockquote>
+      <blockquote>“은행들 요즘 메인에 직관성보다 지네 팔고싶은걸 잔뜩 집어넣네요.”<cite><a href="https://www.clien.net/service/board/park/19019814">클리앙 댓글</a> 2025-07 ✔</cite></blockquote>
+    </div>
+    <p class="note">고령층 인터뷰(60~70대 10명)에서 나온 장벽: <span class="tagc">인증</span><span class="tagc">서비스 필요성</span><span class="tagc">시스템</span><span class="tagc">도움받을 곳</span> ✔ 큰 글씨 간편모드는 18개 은행이 2023년 6월까지 이미 냈다.</p>
+    <p class="src">출처: <a href="https://www.newsis.com/view/NISX20250325_0003111896">뉴시스 2025-03-25</a>(한국은행) ✔, <a href="https://www.mt.co.kr/tech/2026/03/27/2026032710093798860">머니투데이 2026-03-27</a>(과기정통부·NIA) ✔, <a href="https://ditoday.com/?p=89580">디지털인사이트 2024-01-08</a>(한국소비자원) ✔, <a href="https://bravo.etoday.co.kr/view/atc_view/20244">이투데이 브라보 2026-10-15</a>(차경욱·구윤혜 2025) ✔. 고령층 정의가 조사마다 달라(60대 이상, 만 55세 이상) 행끼리 비교하지 않는다.</p>
+  </div>
+
+  <div class="block">
+    <h3>iM 앱: 평점은 하위권, 불만은 가입과 접속에서</h3>
+    <div class="grid2">
+      <figure class="panel">
+        <h4>App Store 평점 (5점 만점, 평가 수)</h4>
+        <table class="bars rate">
+          <tbody>
+            <tr title="케이뱅크 4.79점, 181,188건"><th scope="row">케이뱅크</th><td><span class="track"><span class="bar" style="--w:.958"></span><span class="v">4.79 · 18.1만</span></span></td></tr>
+            <tr title="신한 슈퍼SOL 4.72점, 105,920건"><th scope="row">신한 슈퍼SOL</th><td><span class="track"><span class="bar" style="--w:.944"></span><span class="v">4.72 · 10.6만</span></span></td></tr>
+            <tr title="하나원큐(새 앱) 4.70점, 23,141건"><th scope="row">하나원큐(새 앱)</th><td><span class="track"><span class="bar" style="--w:.94"></span><span class="v">4.70 · 2.3만</span></span></td></tr>
+            <tr title="KB스타뱅킹 4.61점, 136,421건"><th scope="row">KB스타뱅킹</th><td><span class="track"><span class="bar" style="--w:.922"></span><span class="v">4.61 · 13.6만</span></span></td></tr>
+            <tr title="우리WON뱅킹 4.45점, 19,940건"><th scope="row">우리WON뱅킹</th><td><span class="track"><span class="bar" style="--w:.89"></span><span class="v">4.45 · 2.0만</span></span></td></tr>
+            <tr title="토스 4.23점, 91,994건"><th scope="row">토스</th><td><span class="track"><span class="bar" style="--w:.846"></span><span class="v">4.23 · 9.2만</span></span></td></tr>
+            <tr title="카카오뱅크 3.23점, 15,185건"><th scope="row">카카오뱅크</th><td><span class="track"><span class="bar" style="--w:.646"></span><span class="v">3.23 · 1.5만</span></span></td></tr>
+            <tr class="me" title="iM뱅크 3.05점, 2,042건"><th scope="row">iM뱅크</th><td><span class="track"><span class="bar hl" style="--w:.61"></span><span class="v">3.05 · 2,042</span></span></td></tr>
+            <tr title="NH올원뱅크 2.98점, 1,743건"><th scope="row">NH올원뱅크</th><td><span class="track"><span class="bar" style="--w:.596"></span><span class="v">2.98 · 1,743</span></span></td></tr>
+          </tbody>
+        </table>
+        <figcaption>iTunes Search API, 2026-11-09 조회 ✔. 앱 안 평가 요청 방식에 따라 달라질 수 있어 품질 순위로 쓰지 않는다 (추론).</figcaption>
+      </figure>
+      <div class="quotes">
+        <blockquote>“신분증인증후에 주소 이메일적고는 그 뒤에 안넘어가집니다”<cite>2026-07, 별점 2, 비대면 가입 오류</cite></blockquote>
+        <blockquote>“대구은행에서 아이엠뱅크로 바뀌고 늘어난 건 어플 오류 뿐.”<cite>2024-06, 별점 1, 접속 지연·접속 불가</cite></blockquote>
+        <blockquote>“가입중 자꾸 에러나서 첫 페이지로 돌아가는 바람에 적었던 내용 몇번이나 다시 적어내게 함.”<cite>2023-01, 별점 1, 가입 중 오류·제한계좌</cite></blockquote>
+        <p class="src">App Store에 노출된 iM 리뷰 10건 중 불만 리뷰(<a href="https://apps.apple.com/kr/app/id1067748687?see-all=reviews">App Store</a>, 2026-11-09 조회 ✔). 노출 순서 기준이 공개되지 않아 대표성은 없다. 리뷰 대량 수집은 Apple 리뷰 피드가 빈 응답을 줘 하지 못했다.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h3>불편 × 타사 대응 × 아직 빈 곳</h3>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">불편</th><th scope="col">근거</th><th scope="col">타사가 이미 한 것</th><th scope="col">아직 빈 곳 (추론)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">절차가 복잡하다</th><td>애로 1위 31.9% ✔, 한도제한계좌 하루 100만 원 ✔, 인증 수단 중복·폰 교체 재인증(커뮤니티), iM 리뷰의 비대면 가입 오류</td><td>말로 이체 4곳, 신한은 생체인증만으로 송금, 카카오뱅크 AI 이체는 일반 이체와 같은 인증 ✔</td><td>상품 가입, 한도 해제, 재인증처럼 막혔을 때를 대화로 풀어 주는 은행 사례는 조사 범위에서 확인 안 됨</td></tr>
+        <tr><th scope="row">물어볼 사람이 줄었다</th><td>4대 은행 점포 937곳 폐쇄(2020~2025-06) ✔, 2027-04 개점 9시 30분 ✔, 사람 상담사 선호 87.5% ⚠, 상담원 연결 메뉴 숨김(커뮤니티)</td><td>AI 상담 확대(토스 AI 채팅 에이전트, 우리 상담봇 재구축, 농협 AICC), 토스뱅크 대기 시 콜백, 우체국 은행대리업 추진 ✔</td><td>AI 대화 맥락을 그대로 넘겨받는 사람 연결과 콜백</td></tr>
+        <tr><th scope="row">불안하다</th><td>보이스피싱 피해 1조2,578억 원(+47.2%) ✔, 대출 안심차단 255만 명(60대 이상 54.9%) ✔, 통장묶기 때 모든 계좌 비대면 정지(커뮤니티)</td><td>안심차단 서비스(가족 대리 신청 허용), 금감원 이의신청 5영업일 표준화, KB 화상상담 얼굴·신분증 대조 ✔</td><td>고객이 거래 한도·권한·기록을 직접 정하는 장치(해외 7가지), 계좌가 묶였을 때 지금 상태를 알려 주는 안내</td></tr>
+        <tr><th scope="row">앱이 어렵고 많다</th><td>고령층 역량 56.2% ✔, 60대 금융거래 능력 3.29/5(상승 중) ★, 은행 앱 1인 3.8개 ✔, 메인의 판매 상품 과다·메뉴 숨김(커뮤니티)</td><td>18개 은행 간편모드(2023), 앱 통합(신한 슈퍼SOL, 하나 새 하나원큐), 하나 시니어 AI 전화, 농협 13개 언어 상담 ✔</td><td>앱을 열지 않고 끝내는 경로, 가족이 정해진 범위에서 함께 쓰는 권한</td></tr>
+      </tbody>
+    </table></div>
+    <p class="src">‘타사가 이미 한 것’은 1~3장 리서치 결과다. ‘아직 빈 곳’은 이번 조사 범위 안에서의 해석이다. 근거 전체는 근거카드 8장.</p>
+  </div>
+</section>
+
+<section class="appendix" aria-label="부록">
+  <details>
+    <summary>사용 금지 목록 (☆ 스니펫만 확인, 원문 미확인)</summary>
+    <ul>
+      <li>해외: OpenAI 개인재무 확대 날짜·가격, Mastercard Agent Pay 전 항목, Visa 소비자 한도, BofA 2025 연간 수치(2,060만·누적 32억), Revolut 1,300만, Robinhood 에이전트 계정 15만·Cortex 100만, Public 규칙 활성화 절차, BBVA 송금 전 확인 버튼, Gemini 은행 계좌 연결, Copilot Checkout</li>
+      <li>국내: 카카오페이 ChatGPT 결제·송금 조회, 토스 ‘ChatGPT에게 물어보기’, 네이버 쇼핑 에이전트 결제, 마이데이터 AI 금리인하 “약 16만 명”, 카카오뱅크 대화형 AI 누적 300만 명, 신한 차기 행장 보도, KB 원화 스테이블코인 협의체, 농협 생산금융 19조3,000억 원</li>
+      <li>iM뱅크: 2026-08 악성코드 감염 보도, ‘착착통장’, 호남 점포 0→3곳, 3분기 그룹 순익 “전년 대비 -3.6%”, 캄보디아 법인 수치, 쿠팡이츠·CGV 등 제휴</li>
+      <li>페인포인트: 고령층 디지털정보화 수준 71.8%, 17개 은행 점포 6,404→5,514곳, 5대 은행 3,748곳, 고령층 모바일뱅킹 이용률 ‘전체의 39%’(모두 검색 요약만), 2019년 미이용 사유 32.8%(오래됨), 금융권 AI 상담 만족 20%(조사 범위 불명)</li>
+      <li>페인포인트 심층: 은행 점포 6,427→5,523곳(−904, 검색 요약만), 보이스피싱 환급률 26.3%(검색 요약만), 증권 계좌 한도제한 확대(2024-08, 원문 미확인), 하나은행 새 앱 출시 반응(뽐뿌, 글자 깨짐)</li>
+    </ul>
+  </details>
+  <details>
+    <summary>원문 재대조 로그 (51건 + 추가 검색 3건 + 직접 조회 2건)</summary>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">항목</th><th scope="col">결과</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">iM AI 음성 송금 (SBS Biz)</th><td>일치. 같은 기사의 KB·농협 언급도 다른 보도와 맞음</td></tr>
+        <tr><th scope="row">iM 디지털 지표 (더팩트 2026-07-06)</th><td>일치. 2024 말→2025 말 증가율도 같은 기사에 있어 ★로 올림</td></tr>
+        <tr><th scope="row">강정훈 행장 (경북매일)</th><td>일치 + 취임 발언 추가</td></tr>
+        <tr><th scope="row">iM 재무상담 혁신금융 (경북매일)</th><td>일치 + “2025년 말 출시 예정”, 웰스가이드 PFM 엔진</td></tr>
+        <tr><th scope="row">마이데이터 발전방안 (메트로)</th><td><b>수정</b>: “동의 규율이 AI 제한”은 금융권 참석자 발언</td></tr>
+        <tr><th scope="row">First Internet Bank (FF News)</th><td>일치 + 대상 요금제</td></tr>
+        <tr><th scope="row">JPMorgan (The Paypers)</th><td><b>보완</b>: 막는 것은 대리 거래, Plaid 경유 조회는 가능</td></tr>
+        <tr><th scope="row">KB AI (스마트투데이)</th><td>일치. 거래 확인 절차는 기사에 없음</td></tr>
+        <tr><th scope="row">신한 슈퍼SOL AI비서 (헤럴드경제)</th><td>일치</td></tr>
+        <tr><th scope="row">카카오페이 실증 (SBS Biz)</th><td>일치. 상용화 시기 없음</td></tr>
+        <tr><th scope="row">은행권 유출 (헤럴드경제 2026-10-02)</th><td>수치 일치. AI 에이전트 관여는 기사 서술·교수 발언</td></tr>
+        <tr><th scope="row">Plaid × ChatGPT</th><td>일치. 읽기 전용 여부는 원문에 없음</td></tr>
+        <tr><th scope="row">AX추진부 (바이라인)</th><td>일치 + 블록체인·가상자산 담당, 4명</td></tr>
+        <tr><th scope="row">망분리 2차 보류 (SBS Biz)</th><td>일치</td></tr>
+        <tr><th scope="row">DBS 뉴스룸</th><td>일치</td></tr>
+        <tr><th scope="row">Stripe 블로그</th><td>일치 + 금액·통화·가맹점 범위 지정</td></tr>
+        <tr><th scope="row">iM 2030 MAU 550만 (더팩트 2025-07-30)</th><td>일치. 131만은 “올 상반기 기준” 표기</td></tr>
+        <tr><th scope="row">Robinhood (InvestmentNews)</th><td>일치</td></tr>
+        <tr><th scope="row">카카오뱅크 AI 이체 (헤럴드경제)</th><td>일치 + 실행 전 고객 확인·인증, 재질문</td></tr>
+        <tr><th scope="row">은행별 앱 MAU (더팩트 2025-06-10)</th><td>일치. iM 131만은 1분기, 다른 은행은 기준 시점 미명시</td></tr>
+        <tr><th scope="row">추가 검색 3건</th><td>iM 재무상담 출시, AI 음성 송금 출시, 마이데이터 현황 모두 확인 안 됨</td></tr>
+        <tr><th scope="row">하나금융연구소 2025 (스마트투데이)</th><td>애로 상위 3, 은행 앱 3.8개 일치. 4위 이하는 보도에 없음</td></tr>
+        <tr><th scope="row">한국소비자원 만족도 (YTN)</th><td>3.64점, 65세 이상 46.1%, 보안 강화 공감 4.51점 일치</td></tr>
+        <tr><th scope="row">한국소비자원 접근성 (디지털인사이트)</th><td>8개 은행 4개 항목 미준수 일치. 조사는 2023년</td></tr>
+        <tr><th scope="row">한국은행 2024 조사 (뉴시스)</th><td>81.3%, 60대 이상 53.8%, 안전 47.9% > 편리 37.3% 일치. 미이용 사유는 기사에 없음</td></tr>
+        <tr><th scope="row">금감원 2025 민원 (매일신문)</th><td>은행 민원 −10.2%, 보이스피싱 관련 +125.7% 일치</td></tr>
+        <tr><th scope="row">디지털정보격차 2025 (머니투데이)</th><td>역량 56.2%, AI 경험 30.2% 일치. 고령층은 만 55세 이상이며 검색 요약의 71.8%는 원문에 없음</td></tr>
+        <tr><th scope="row">AI 상담 설문 (세계일보·쿠키뉴스)</th><td>54.2%, 87.5% 일치. 만족 20%는 쿠키뉴스에만 있고 범위 불명</td></tr>
+        <tr><th scope="row">‘AI 뺑뺑이’ (뉴스토마토)</th><td>소비자 발언만 있고 수치 없음</td></tr>
+        <tr><th scope="row">고령층 인터뷰 (이투데이 브라보)</th><td>60~70대 10명 질적 연구, 장벽 4가지 일치</td></tr>
+        <tr><th scope="row">4대 은행 점포 (CEO스코어데일리)</th><td>2,826 → 2,779 → 2,685 일치. 원자료 출처는 기사에 없음</td></tr>
+        <tr><th scope="row">은행 점포·은행대리업 (경북매일)</th><td>7,313곳(2015 말) → 5,683곳(2024 말) 일치. 출처는 기사에 없음</td></tr>
+        <tr><th scope="row">직접 조회 2건</th><td>iTunes Search API 평점·앱 목록, App Store 노출 리뷰 10건. 리뷰 RSS는 빈 응답이라 대량 분석 못 함</td></tr>
+        <tr><th scope="row">보이스피싱 2025 (아이뉴스24)</th><td>1조2,578억 원, +47.2%, 2만3,360건, 기관사칭형 78.6% 일치. 경찰청 자료(권영진 의원실)</td></tr>
+        <tr><th scope="row">한도제한계좌 (SBS Biz 2024-05-01)</th><td>비대면·ATM 30만→100만 원, 창구 100만→300만 원 일치</td></tr>
+        <tr><th scope="row">지급정지 이의신청 (경북매일 2026-05-04)</th><td>5영업일 통보, 일부 지급정지, 5월 은행권 우선 시행 일치</td></tr>
+        <tr><th scope="row">개점 9시 30분 (머니투데이 2026-09-29)</th><td>2027년 4월부터, 마감 오후 4시 유지, 노사 잠정 합의 일치</td></tr>
+        <tr><th scope="row">점포 폐쇄 (아시아경제 2025-10-21)</th><td>4대 은행 937곳(26%), 67% 서울·경기, 2023년 이후 KB 98·신한 86·우리 71·하나 1 일치</td></tr>
+        <tr><th scope="row">안심차단 (금융위 2025-05-16)</th><td>255만·204만 명, 해킹 뒤 212만·188만 명, 연령 비중 일치</td></tr>
+        <tr><th scope="row">보안프로그램 (딜사이트 2026-10-22)</th><td>19곳 중 9곳 설치 의무, 취약점 발견 일치</td></tr>
+        <tr><th scope="row">외국인 (KB경영연구소 2025-09-01)</th><td>외국어 미지원·영문명 입력 제한 은행 개선 지시 일치</td></tr>
+        <tr><th scope="row">KISDI 60대 능력 (헤럴드경제, 더쿠 전재)</th><td>2.81 → 2.98 → 3.29 일치. 원 기사 페이지는 찾지 못해 ★</td></tr>
+        <tr><th scope="row">커뮤니티 원문 10건</th><td>클리앙 6, 더쿠 1, 82쿡 1, 디시 2. 작성일·문장 일치. 뽐뿌 2건은 글자 깨짐으로 인용 제외</td></tr>
+      </tbody>
+    </table></div>
+  </details>
+  <p class="foot">전체 출처·한계·인용 주의는 <a href="2026_11_09_리서치_근거카드.md">근거카드 MD</a>에 있습니다.</p>
+</section>
+
+</main>
+</body>
+</html>
