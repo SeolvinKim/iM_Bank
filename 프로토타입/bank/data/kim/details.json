@@ -1,0 +1,55 @@
+{
+  "deposit": [
+    {
+      "account_id": "acc_0002",
+      "monthly_amount": 500000,
+      "paid_count": 13,
+      "total_count": 24,
+      "base_rate": 3,
+      "pref_rate_applied": 3.4,
+      "pref_conditions": [
+        {
+          "condition_id": "pc_salary",
+          "status": "met"
+        },
+        {
+          "condition_id": "pc_card",
+          "status": "unmet"
+        },
+        {
+          "condition_id": "pc_auto",
+          "status": "met"
+        }
+      ],
+      "maturity_on": "2027-11-26",
+      "early_termination_rate": 1,
+      "tax_type": "normal"
+    },
+    {
+      "account_id": "acc_0003",
+      "base_rate": 3,
+      "pref_rate_applied": 3,
+      "pref_conditions": [],
+      "maturity_on": "2027-08-10",
+      "early_termination_rate": 1,
+      "tax_type": "normal"
+    }
+  ],
+  "loan": [
+    {
+      "account_id": "acc_0004",
+      "loan_type": "credit",
+      "rate": 6.2,
+      "rate_type": "variable",
+      "repay_type": "bullet",
+      "next_payment": {
+        "on": "2026-12-05",
+        "amount": 41333
+      },
+      "maturity_on": "2027-12-02",
+      "prepay_fee_rate": 0.7,
+      "prepay_fee_waived_from": "2027-12-02",
+      "pref_conditions": []
+    }
+  ]
+}

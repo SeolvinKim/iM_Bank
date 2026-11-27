@@ -1,0 +1,23 @@
+[
+  {
+    "policy_id": "pol_dg_youth_rent",
+    "name": "대구시 청년 전·월세 보증금 대출이자 지원",
+    "provider": "대구시",
+    "eligibility": {
+      "age_min": 19,
+      "age_max": 39,
+      "region": [
+        "대구광역시"
+      ],
+      "notes": [
+        "무주택",
+        "협약 은행: iM뱅크·농협",
+        "모집 기간 미확인"
+      ]
+    },
+    "benefit": "시가 연 최대 3.5%p 이자 지원, 본인 부담 최저 연 1.5%",
+    "windows": [],
+    "source_url": "https://www.heraldk.com/article/2026012017290008765",
+    "checked_on": "2026-01-20"
+  }
+]

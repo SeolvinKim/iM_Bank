@@ -1,0 +1,80 @@
+[
+  {
+    "order_id": "so_0001",
+    "account_id": "acc_0001",
+    "order_type": "transfer",
+    "payee": "월세(집주인)",
+    "amount": 450000,
+    "day": 1,
+    "cycle": "monthly",
+    "next_on": "2026-12-01",
+    "status": "active"
+  },
+  {
+    "order_id": "so_0002",
+    "account_id": "acc_0001",
+    "order_type": "cms",
+    "payee": "SK텔레콤 통신요금",
+    "amount": 55000,
+    "day": 2,
+    "cycle": "monthly",
+    "next_on": "2026-12-02",
+    "status": "active"
+  },
+  {
+    "order_id": "so_0003",
+    "account_id": "acc_0001",
+    "order_type": "card_recurring",
+    "payee": "넷플릭스",
+    "amount": 17000,
+    "day": 5,
+    "cycle": "monthly",
+    "next_on": "2026-12-05",
+    "status": "active"
+  },
+  {
+    "order_id": "so_0007",
+    "account_id": "acc_0001",
+    "order_type": "cms",
+    "payee": "수성아파트 관리비",
+    "amount": 120000,
+    "day": 10,
+    "cycle": "monthly",
+    "next_on": "2026-12-10",
+    "status": "active"
+  },
+  {
+    "order_id": "so_0004",
+    "account_id": "acc_0001",
+    "order_type": "cms",
+    "payee": "한빛생명 보험료",
+    "amount": 80000,
+    "day": 20,
+    "cycle": "monthly",
+    "next_on": "2026-12-20",
+    "status": "active"
+  },
+  {
+    "order_id": "so_0005",
+    "account_id": "acc_0001",
+    "order_type": "transfer",
+    "payee": "어머니 용돈",
+    "amount": 200000,
+    "day": 25,
+    "cycle": "monthly",
+    "next_on": "2026-12-25",
+    "status": "active"
+  },
+  {
+    "order_id": "so_0006",
+    "account_id": "acc_0001",
+    "to_account_id": "acc_0002",
+    "order_type": "transfer",
+    "payee": "iM 스마트적금",
+    "amount": 500000,
+    "day": 26,
+    "cycle": "monthly",
+    "next_on": "2026-12-26",
+    "status": "active"
+  }
+]

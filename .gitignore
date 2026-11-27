@@ -6,3 +6,9 @@ Thumbs.db
 # ai
 .playwright-mcp/
 .uv-cache/
+
+# 프로토타입 설치 파일
+node_modules/
+
+# 대화 보기용 임시 시각화
+.vis/

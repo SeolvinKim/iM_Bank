@@ -1,0 +1,9 @@
+{
+  "customer_id": "cus_0001",
+  "birth_date": "1997-03-14",
+  "address": {
+    "sido": "대구광역시",
+    "sigungu": "수성구"
+  },
+  "job_type": "employee"
+}

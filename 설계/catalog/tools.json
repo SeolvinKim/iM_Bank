@@ -1,0 +1,693 @@
+{
+  "$comment": "1차 도구 목록. 모양은 설계/데이터스키마.md 6장 Tool. call: model = AI에게 보여 주는 질문 단위 도구, button = 고객이 버튼을 눌렀을 때만 앱이 부름, internal = 다른 도구 안에서만 쓰는 함수(AI에게 보여 주지 않음). 금액은 *_won 정수(원). x-user-assumption = 화면에 '가정'으로 표시할 입력(G1).",
+  "tools": [
+    {
+      "id": "T1",
+      "name": "summarize_income",
+      "call": "internal",
+      "description": "거래내역에서 급여일과 월 소득을 요약한다.",
+      "reads": [
+        "R3"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "볼 기간(개월, 기본 12)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "IncomeSummary"
+    },
+    {
+      "id": "T2",
+      "name": "summarize_spending",
+      "call": "internal",
+      "description": "고정지출, 변동지출 평균, 매달 남는 돈(저축 여력)을 계산한다.",
+      "reads": [
+        "R3",
+        "R4",
+        "R5"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "평균 낼 기간(개월, 기본 3)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "SpendSummary"
+    },
+    {
+      "id": "T3",
+      "name": "list_upcoming_debits",
+      "call": "internal",
+      "description": "정해진 날까지 나갈 돈(자동이체, 카드 결제, 대출 납입)을 날짜별로 보여 준다. 못 가져온 기관도 알려 준다.",
+      "reads": [
+        "R4",
+        "R5",
+        "R7"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date",
+            "description": "이 날까지(기본 다음 급여일)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "UpcomingDebits"
+    },
+    {
+      "id": "T4",
+      "name": "check_pref_conditions",
+      "call": "model",
+      "description": "예적금·대출의 우대금리 조건을 하나씩 대조해 충족, 미충족, 자료 없음과 못 받는 금리·이자를 알려 준다.",
+      "reads": [
+        "P1",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7"
+      ],
+      "uses": [
+        "T1"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "특정 계좌만 볼 때. 비우면 전체"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "PrefCheck[]"
+    },
+    {
+      "id": "T5",
+      "name": "project_balance",
+      "call": "model",
+      "description": "하루 지출을 가정해 다음 급여일까지 날짜별 잔액을 계산한다. 잔액이 모자라는 날을 알려 준다.",
+      "reads": [
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R7"
+      ],
+      "uses": [
+        "T1",
+        "T3"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "daily_spend_won": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "하루 지출 가정(원). 비우면 최근 3개월 체크카드·ATM 하루 평균",
+            "x-user-assumption": true
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "description": "이 날까지(기본 다음 급여일)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "BalanceProjection"
+    },
+    {
+      "id": "T6",
+      "name": "find_payments",
+      "call": "model",
+      "description": "거래내역에서 가맹점 이름으로 결제 내역을 찾는다. 최근 결제일, 금액, 매달 결제되는 날을 알려 준다.",
+      "reads": [
+        "R3",
+        "R5"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "keyword"
+        ],
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "description": "가맹점 이름. 예: 넷플릭스"
+          },
+          "months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "볼 기간(개월, 기본 3)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "PaymentSearch"
+    },
+    {
+      "id": "T7",
+      "name": "plan_goal",
+      "call": "model",
+      "description": "목표 금액을 기한 안에 모으려면 매달 얼마를 저축해야 하는지 계산한다. 지금 모은 돈에서 시작하고 저축 여력과 비교한다. 결과의 product_id로 적금 가입 버튼을 붙인다.",
+      "reads": [
+        "R2",
+        "R6",
+        "P1",
+        "R3",
+        "R4",
+        "R5"
+      ],
+      "uses": [
+        "T2"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "goal_won",
+          "months"
+        ],
+        "properties": {
+          "goal_won": {
+            "type": "integer",
+            "minimum": 100000,
+            "maximum": 10000000000,
+            "description": "목표 금액(원)"
+          },
+          "months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600,
+            "description": "기한(개월)"
+          },
+          "rate_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "description": "적금 금리 가정(연 %, 기본은 수신 상품 금리표)",
+            "x-user-assumption": true
+          },
+          "withdraw_won": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000000,
+            "description": "중간에 꺼내 쓸 돈(원, 기본 0)"
+          },
+          "withdraw_month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600,
+            "description": "꺼내는 시점(개월째)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "GoalPlan"
+    },
+    {
+      "id": "T8",
+      "name": "get_quote",
+      "call": "internal",
+      "description": "적금 해지·대출 중도상환 견적을 은행에서 가져온다. T9와 W4·W5가 안에서 쓴다. AI가 직접 부르지 않는다.",
+      "reads": [
+        "R6",
+        "R7"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "account_id",
+          "kind"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "적금 또는 대출 계좌"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "early_termination",
+              "prepayment"
+            ]
+          },
+          "on": {
+            "type": "string",
+            "format": "date",
+            "description": "해지·상환 날짜(기본 오늘)"
+          },
+          "amount_won": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000000,
+            "description": "중도상환할 금액(원)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "Quote"
+    },
+    {
+      "id": "T9",
+      "name": "compare_break_vs_keep",
+      "call": "model",
+      "description": "적금을 깨서 대출을 갚을 때 잃는 이자와 아끼는 이자를 은행 견적으로 비교한다. 은행 견적은 처음 한 번만 받고, 날짜를 바꾸면 받은 견적으로 다시 계산한다.",
+      "reads": [
+        "R6",
+        "R7"
+      ],
+      "uses": [
+        "T8"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "deposit_account_id": {
+            "type": "string",
+            "description": "깰 적금 계좌. 비우면 고객의 적금"
+          },
+          "loan_account_id": {
+            "type": "string",
+            "description": "갚을 대출 계좌. 비우면 고객의 대출"
+          },
+          "on": {
+            "type": "string",
+            "format": "date",
+            "description": "해지·상환 날짜(기본 오늘)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "BreakCompare"
+    },
+    {
+      "id": "T10",
+      "name": "compare_housing",
+      "call": "model",
+      "description": "전세, 월세, 매매를 같은 기간으로 놓고 연도별 순자산을 비교한다. 집값 상승률 같은 불확실한 값은 고객이 넣는 가정이다. 은행 데이터는 처음 한 번만 읽고, 슬라이더를 움직이면 읽은 값으로 다시 계산한다.",
+      "reads": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R7",
+        "P2",
+        "P4"
+      ],
+      "uses": [
+        "T1",
+        "T2"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "years"
+        ],
+        "properties": {
+          "years": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "비교 기간(년, 기본 10)"
+          },
+          "jeonse_deposit_won": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000000,
+            "description": "전세 보증금(원)"
+          },
+          "monthly_deposit_won": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000000,
+            "description": "월세 보증금(원)"
+          },
+          "monthly_rent_won": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "월세(원)"
+          },
+          "price_won": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000000,
+            "description": "매매가(원)"
+          },
+          "loan_rate_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "description": "대출 금리 가정(연 %)",
+            "x-user-assumption": true
+          },
+          "home_price_growth_pct": {
+            "type": "number",
+            "minimum": -20,
+            "maximum": 20,
+            "description": "집값 상승률 가정(연 %). 고객 가정",
+            "x-user-assumption": true
+          },
+          "savings_rate_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "description": "남는 돈을 넣을 예금 금리 가정(연 %)",
+            "x-user-assumption": true
+          },
+          "homeless": {
+            "type": "boolean",
+            "description": "무주택 여부(고객 입력). 정책 지원 계산에만 쓰고 자격을 판정하지 않는다",
+            "x-user-assumption": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "HousingCompare"
+    },
+    {
+      "id": "T11",
+      "name": "get_prequal",
+      "call": "button",
+      "description": "대출 가심사 결과(예상 한도와 금리)를 은행에서 가져온다. 결과를 그대로 보여 주고 승인 여부를 말하지 않는다.",
+      "reads": [
+        "P2",
+        "P3"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "description": "여신 상품. 비우면 전세대출. 주거 비교 결과의 loan_product_id"
+          },
+          "income_won": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000000,
+            "description": "연 소득(원). 비우면 급여 기록으로 계산"
+          },
+          "deposit_won": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000000,
+            "description": "보증금(원)"
+          },
+          "existing_debt_won": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000000,
+            "description": "기존 대출(원). 비우면 고객의 대출 잔액 합"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "Prequal",
+      "effect": "handoff",
+      "auth": 1,
+      "risk": "loan"
+    },
+    {
+      "id": "W1",
+      "name": "preview_auto_transfer",
+      "call": "button",
+      "description": "자동이체 등록·변경을 미리 본다. 버튼을 눌렀을 때만 부른다. 결과를 확인 카드로 보여 준다.",
+      "reads": [
+        "R2",
+        "R4"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "monthly_won"
+        ],
+        "properties": {
+          "monthly_won": {
+            "type": "integer",
+            "minimum": 10000,
+            "maximum": 100000000,
+            "description": "매달 이체할 금액(원)"
+          },
+          "day": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 28,
+            "description": "이체일(기본 급여일 다음 날)"
+          },
+          "to_account_id": {
+            "type": "string",
+            "description": "받는 계좌. 비우면 새 적금"
+          },
+          "order_id": {
+            "type": "string",
+            "description": "기존 자동이체를 바꿀 때"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "Preview",
+      "effect": "execute",
+      "auth": 2,
+      "risk": "deposit"
+    },
+    {
+      "id": "W2",
+      "name": "register_alert",
+      "call": "button",
+      "description": "날짜, 잔액, 모집 시작 알림을 등록한다. 버튼을 눌렀을 때만 부른다.",
+      "reads": [],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "date",
+              "balance_below",
+              "window_open"
+            ]
+          },
+          "on": {
+            "type": "string",
+            "format": "date",
+            "description": "알릴 날짜"
+          },
+          "threshold_won": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000000,
+            "description": "이 잔액 아래로 내려가면(원)"
+          },
+          "policy_id": {
+            "type": "string",
+            "description": "모집 시작을 알릴 정책"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "Preview",
+      "effect": "notify",
+      "auth": 0,
+      "risk": "none"
+    },
+    {
+      "id": "W3",
+      "name": "preview_open_installment",
+      "call": "button",
+      "description": "적금 가입을 미리 본다. 금리와 만기 수령액을 보여 준다. 버튼을 눌렀을 때만 부른다.",
+      "reads": [
+        "P1"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "monthly_won",
+          "term_months"
+        ],
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "description": "수신 상품"
+          },
+          "monthly_won": {
+            "type": "integer",
+            "minimum": 10000,
+            "maximum": 100000000,
+            "description": "월 납입액(원)"
+          },
+          "term_months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "기간(개월)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "Preview",
+      "effect": "execute",
+      "auth": 2,
+      "risk": "deposit"
+    },
+    {
+      "id": "W4",
+      "name": "preview_terminate",
+      "call": "button",
+      "description": "적금 해지를 미리 본다. 받는 돈과 잃는 이자를 보여 준다. 버튼을 눌렀을 때만 부른다.",
+      "reads": [
+        "R6"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "account_id"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "해지할 적금 계좌"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "Preview",
+      "effect": "execute",
+      "auth": 2,
+      "risk": "deposit"
+    },
+    {
+      "id": "W5",
+      "name": "preview_prepay",
+      "call": "button",
+      "description": "대출 중도상환을 미리 본다. 수수료와 상환 뒤 잔액을 보여 준다. 버튼을 눌렀을 때만 부른다.",
+      "reads": [
+        "R7"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "account_id",
+          "amount_won"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "대출 계좌"
+          },
+          "amount_won": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000000,
+            "description": "상환 금액(원)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "Preview",
+      "effect": "execute",
+      "auth": 2,
+      "risk": "loan"
+    },
+    {
+      "id": "W6",
+      "name": "open_loan_application",
+      "call": "button",
+      "description": "대출 신청 화면으로 넘긴다. 가심사 결과를 함께 넘긴다. 버튼을 눌렀을 때만 부른다.",
+      "reads": [
+        "P5"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "product_id"
+        ],
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "description": "여신 상품"
+          },
+          "prequal_ref": {
+            "type": "string",
+            "description": "가심사 결과 id"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "Handoff",
+      "effect": "handoff",
+      "auth": 1,
+      "risk": "loan"
+    },
+    {
+      "id": "W7",
+      "name": "open_screen",
+      "call": "button",
+      "description": "앱의 기존 화면(거래내역 등)으로 넘긴다. 검색어·기간을 함께 넘긴다. 버튼을 눌렀을 때만 부른다.",
+      "reads": [
+        "P5"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "screen_id"
+        ],
+        "properties": {
+          "screen_id": {
+            "type": "string",
+            "description": "화면 id. 예: tx_history"
+          },
+          "keyword": {
+            "type": "string",
+            "description": "검색어"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "기간 시작"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "기간 끝"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "Handoff",
+      "effect": "handoff",
+      "auth": 1,
+      "risk": "none"
+    }
+  ]
+}

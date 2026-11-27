@@ -1,0 +1,34 @@
+[
+  {
+    "screen_id": "tx_history",
+    "title": "거래내역",
+    "params": [
+      {
+        "name": "keyword",
+        "type": "string"
+      },
+      {
+        "name": "from",
+        "type": "date"
+      },
+      {
+        "name": "to",
+        "type": "date"
+      }
+    ]
+  },
+  {
+    "screen_id": "loan_apply",
+    "title": "대출 신청",
+    "params": [
+      {
+        "name": "product_id",
+        "type": "string"
+      },
+      {
+        "name": "prequal_ref",
+        "type": "string"
+      }
+    ]
+  }
+]

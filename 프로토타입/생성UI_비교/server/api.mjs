@@ -1,0 +1,123 @@
+// 구독으로 로그인된 명령줄 도구(Claude Code, Codex)를 불러 글자가 오는 대로 브라우저에 넘긴다.
+// API 키는 쓰지 않는다. 이 서버는 내 PC(localhost)에서만 쓴다.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const CLAUDE = path.join(process.env.APPDATA, 'npm/node_modules/@anthropic-ai/claude-code/bin/claude.exe');
+const CODEX = path.join(process.env.LOCALAPPDATA, 'Programs/OpenAI/Codex/bin/codex.exe');
+const MODELS = {
+  haiku: { cli: 'claude', id: 'haiku', label: 'Claude Haiku' },
+  sonnet: { cli: 'claude', id: 'sonnet', label: 'Claude Sonnet' },
+  luna: { cli: 'codex', id: 'yong/gpt-6-luna', label: 'GPT Luna' },
+  // Claude Code 구독 한도에 걸렸을 때 쓰는 경로. 같은 모델을 Codex(opencodex 라우터)로 부른다. 위 haiku·sonnet 기록과 섞지 않는다
+  haiku_cx: { cli: 'codex', id: 'anthropic/claude-haiku-5-5', label: 'Claude Haiku (Codex 경유)' },
+  sonnet_cx: { cli: 'codex', id: 'anthropic/claude-sonnet-5-5', label: 'Claude Sonnet (Codex 경유)' },
+};
+const RUNS = path.resolve(import.meta.dirname, '../runs');
+const WORK = path.join(os.tmpdir(), 'im_genui_run'); // 빈 폴더에서 실행해 저장소 지침이 딸려 가지 않게 한다
+fs.mkdirSync(WORK, { recursive: true });
+
+// 개인 설정·플러그인·훅을 빼고 부른다. 넣으면 Claude는 약 9천, Codex는 약 2만 6천 토큰이 매번 딸려 간다(2026-11-27 측정).
+const CODEX_LEAN = ['plugins', 'hooks', 'apps', 'memories', 'multi_agent', 'multi_agent_v2', 'browser_use', 'computer_use',
+  'image_generation', 'shell_tool', 'unified_exec', 'view_image', 'goals', 'tool_suggest', 'skill_search']
+  .flatMap(f => ['--disable', f]).concat(['-c', 'project_doc_max_bytes=0', '-c', 'mcp_servers={}', '-c', 'model_reasoning_effort="low"']); // Claude 쪽 --effort low와 맞춘다
+
+function runClaude(id, system, user, emit, end) {
+  const sysFile = path.join(WORK, `sys_${process.pid}_${Date.now()}.txt`);
+  fs.writeFileSync(sysFile, system);
+  const env = { ...process.env }; delete env.CLAUDECODE; delete env.CLAUDE_CODE_ENTRYPOINT;
+  const p = spawn(CLAUDE, ['-p', user, '--model', id, '--output-format', 'stream-json', '--include-partial-messages', '--verbose',
+    '--system-prompt-file', sysFile, '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence',
+    // --effort low: 답을 쓰기 전 "생각"을 짧게 한다. 기본값이면 Haiku가 첫 글자까지 13~15초, low면 약 3초였다(2026-11-27 측정)
+    '--tools', '', '--setting-sources', '', '--effort', 'low'], { env, cwd: WORK, stdio: ['ignore', 'pipe', 'pipe'] });
+  let buf = '', err = '', usage = null, thought = false;
+  p.stdout.on('data', d => {
+    buf += d; let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 1);
+      let e; try { e = JSON.parse(line); } catch { continue; }
+      if (e.type === 'stream_event' && e.event?.delta?.type === 'text_delta') emit(e.event.delta.text);
+      if (e.type === 'stream_event' && e.event?.delta?.type === 'thinking_delta') thought = true;
+      if (e.type === 'result') { usage = { in: (e.usage?.input_tokens ?? 0) + (e.usage?.cache_read_input_tokens ?? 0) + (e.usage?.cache_creation_input_tokens ?? 0), out: e.usage?.output_tokens, thought }; if (e.is_error) err += String(e.result); }
+    }
+  });
+  p.stderr.on('data', d => err += d);
+  p.on('close', () => { fs.rmSync(sysFile, { force: true }); end(usage, err); });
+  return p;
+}
+
+function runCodex(id, system, user, emit, end) {
+  const p = spawn(CODEX, ['app-server', ...CODEX_LEAN], { cwd: WORK, stdio: ['pipe', 'pipe', 'pipe'] });
+  const send = o => p.stdin.write(JSON.stringify(o) + '\n');
+  let buf = '', err = '', usage = null, finished = false;
+  const finish = () => { if (!finished) { finished = true; p.kill(); end(usage, err); } };
+  p.stdout.on('data', d => {
+    buf += d; let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 1);
+      let m; try { m = JSON.parse(line); } catch { continue; }
+      if (m.error) { err += JSON.stringify(m.error); finish(); }
+      else if (m.id === 0) { send({ method: 'initialized' }); send({ id: 1, method: 'thread/start', params: { cwd: WORK, model: id, approvalPolicy: 'never', sandbox: 'read-only', baseInstructions: system } }); }
+      else if (m.id === 1) send({ id: 2, method: 'turn/start', params: { threadId: m.result.thread.id, input: [{ type: 'text', text: user }] } });
+      else if (m.method === 'item/agentMessage/delta') emit(m.params.delta || '');
+      else if (m.method === 'thread/tokenUsage/updated') { const u = m.params.tokenUsage?.last; if (u) usage = { in: u.inputTokens, out: u.outputTokens }; }
+      else if (m.method === 'turn/completed') finish();
+    }
+  });
+  p.stderr.on('data', () => {}); // 연결 재시도 로그가 길어 버린다
+  p.on('close', finish);
+  send({ id: 0, method: 'initialize', params: { clientInfo: { name: 'im_genui_compare', title: 'iM genui compare', version: '0.1.0' } } });
+  return p;
+}
+
+const readBody = req => new Promise(r => { let b = ''; req.on('data', d => b += d); req.on('end', () => r(b ? JSON.parse(b) : {})); });
+const json = (res, o, code = 200) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify(o)); };
+
+export function apiPlugin() {
+  return {
+    name: 'genui-api',
+    configureServer(server) {
+      server.middlewares.use('/api', async (req, res) => {
+        try {
+          if (req.method === 'GET' && req.url === '/models') return json(res, Object.entries(MODELS).map(([key, m]) => ({ key, label: m.label })));
+
+          if (req.method === 'POST' && req.url === '/run') {
+            const { model, system, user } = await readBody(req), m = MODELS[model];
+            if (!m || typeof system !== 'string' || typeof user !== 'string') return json(res, { error: '모델 또는 지시문이 잘못됐다' }, 400);
+            res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache');
+            const t0 = Date.now(), line = o => res.write(JSON.stringify(o) + '\n');
+            let timedOut = false;
+            const child = (m.cli === 'claude' ? runClaude : runCodex)(m.id, system, user,
+              d => d && line({ t: Date.now() - t0, d }),
+              (usage, err) => { clearTimeout(timer); line({ done: true, t: Date.now() - t0, usage, err: (timedOut ? '150초 제한으로 멈췄다. ' : '') + String(err || '').slice(0, 500) }); res.end(); });
+            const timer = setTimeout(() => { timedOut = true; child.kill(); }, 150000); // 한 번이 멈춰도 전체 측정이 서지 않게
+            res.on('close', () => child.kill()); // 브라우저가 끊으면 실행도 멈춘다
+            return;
+          }
+
+          if (req.method === 'POST' && req.url === '/save') {
+            const rec = await readBody(req);
+            const name = `${rec.stamp}_${rec.q}_${rec.way}_${rec.model}`.replace(/[^\w.-]/g, '_') + '.json';
+            fs.writeFileSync(path.join(RUNS, name), JSON.stringify(rec));
+            return json(res, { saved: name });
+          }
+
+          if (req.method === 'GET' && req.url === '/runs') { // 목록에는 글자 흐름(chunks)을 빼고 보낸다
+            const list = fs.readdirSync(RUNS).filter(f => f.endsWith('.json')).map(f => {
+              const { chunks, raw, ...meta } = JSON.parse(fs.readFileSync(path.join(RUNS, f), 'utf8'));
+              return { file: f, ...meta };
+            });
+            return json(res, list);
+          }
+
+          const one = req.method === 'GET' && req.url.match(/^\/runs\/([\w.-]+\.json)$/);
+          if (one) return json(res, JSON.parse(fs.readFileSync(path.join(RUNS, one[1]), 'utf8')));
+
+          json(res, { error: 'not found' }, 404);
+        } catch (e) { json(res, { error: String(e) }, 500); }
+      });
+    },
+  };
+}

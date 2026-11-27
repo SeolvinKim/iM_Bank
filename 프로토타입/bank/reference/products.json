@@ -1,0 +1,135 @@
+[
+  {
+    "product_id": "prd_ins",
+    "kind": "installment",
+    "name": "iM 스마트적금(가상)",
+    "risk": "deposit",
+    "rate_table": [
+      {
+        "term_months": 12,
+        "rate": 2.8
+      },
+      {
+        "term_months": 24,
+        "rate": 3
+      },
+      {
+        "term_months": 36,
+        "rate": 3.1
+      }
+    ],
+    "pref_conditions": [
+      {
+        "condition_id": "pc_salary",
+        "label": "급여이체 월 50만 원 이상 (최근 3개월 중 2개월)",
+        "rate_add": 0.3,
+        "rule": {
+          "type": "salary_transfer",
+          "threshold": 500000,
+          "window": {
+            "months": 3,
+            "required": 2
+          }
+        }
+      },
+      {
+        "condition_id": "pc_card",
+        "label": "iM카드 실적 월 30만 원 이상 (최근 3개월 중 2개월)",
+        "rate_add": 0.2,
+        "rule": {
+          "type": "card_spend",
+          "threshold": 300000,
+          "window": {
+            "months": 3,
+            "required": 2
+          }
+        }
+      },
+      {
+        "condition_id": "pc_auto",
+        "label": "자동이체 3건 이상",
+        "rate_add": 0.1,
+        "rule": {
+          "type": "standing_orders",
+          "threshold": 3
+        }
+      }
+    ],
+    "eligibility": {
+      "age_min": 19
+    },
+    "limit": {
+      "monthly_max": 1000000
+    },
+    "checked_on": "2026-11-27"
+  },
+  {
+    "product_id": "prd_dep",
+    "kind": "deposit",
+    "name": "iM 정기예금(가상)",
+    "risk": "deposit",
+    "rate_table": [
+      {
+        "term_months": 6,
+        "rate": 3
+      },
+      {
+        "term_months": 12,
+        "rate": 3.2
+      },
+      {
+        "term_months": 24,
+        "rate": 3
+      }
+    ],
+    "pref_conditions": [],
+    "eligibility": {},
+    "limit": {
+      "min": 1000000
+    },
+    "checked_on": "2026-11-27"
+  },
+  {
+    "product_id": "prd_credit",
+    "kind": "loan",
+    "loan_type": "credit",
+    "name": "iM 직장인신용대출(가상)",
+    "risk": "loan",
+    "rate_table": [
+      {
+        "term_months": 12,
+        "rate": 6.2
+      }
+    ],
+    "pref_conditions": [],
+    "eligibility": {
+      "age_min": 19
+    },
+    "limit": {
+      "max": 50000000
+    },
+    "checked_on": "2026-11-27"
+  },
+  {
+    "product_id": "prd_jeonse",
+    "kind": "loan",
+    "loan_type": "jeonse",
+    "name": "iM 청년전세대출(가상)",
+    "risk": "loan",
+    "rate_table": [
+      {
+        "term_months": 24,
+        "rate": 4.2
+      }
+    ],
+    "pref_conditions": [],
+    "eligibility": {
+      "age_min": 19,
+      "age_max": 39
+    },
+    "limit": {
+      "max": 200000000
+    },
+    "checked_on": "2026-11-27"
+  }
+]

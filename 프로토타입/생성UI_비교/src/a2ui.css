@@ -1,0 +1,5 @@
+/* A2UI 칸: 직접 등록한 그래프 부품과 iM 색 */
+.a2{padding:14px}
+.a2chart .curve{fill:none;stroke:#185bb0;stroke-width:2;stroke-linejoin:round}
+.a2chart .goal{stroke:#152a3c;stroke-width:1;stroke-dasharray:4 4}
+.a2chart text{font-size:11px;fill:#152a3c}

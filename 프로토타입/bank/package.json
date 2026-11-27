@@ -1,0 +1,14 @@
+{
+  "name": "im-bank",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node data/make.ts",
+    "test": "node --test test.ts",
+    "check": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생성 UI 오픈소스 비교 · iM뱅크 홈 대화</title>
+<style>
+:root{--paper:#fff;--ink:#152a3c;--line:#dbe2e9;--soft:#f5f7f9;--blue:#185bb0;--wash:#eef5ff;--red:#a33439;--red-wash:#fff0f0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard Variable",Pretendard,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:var(--ink);background:var(--paper);word-break:keep-all;-webkit-font-smoothing:antialiased;line-height:1.55;font-size:16px}
+.page{max-width:1120px;margin:0 auto;padding:44px 28px 70px}
+.k{font-weight:700;color:var(--blue);margin-bottom:6px}
+h1{font-size:34px;font-weight:780;letter-spacing:-.04em;line-height:1.2}
+h2{font-size:24px;font-weight:780;letter-spacing:-.03em;margin:54px 0 16px;padding-top:26px;border-top:1px solid var(--line)}
+h3{font-size:20px;font-weight:780;letter-spacing:-.03em;line-height:1.3;margin-bottom:8px}
+.lead{font-size:18px;font-weight:600;margin:14px 0;max-width:800px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+.bx{flex:1;min-width:150px;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.bx b{display:block;font-size:17px;font-weight:780;letter-spacing:-.02em}
+.bx.new{border-color:var(--blue);background:var(--wash);color:var(--blue)}
+.bx.miss{border:1.5px dashed var(--red);color:var(--red)}
+.ar{align-self:center;font-size:22px;font-weight:700;color:var(--blue)}
+
+/* 질문 바꾸기 */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:16px}
+.seg button{border:0;background:none;border-radius:999px;padding:7px 18px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+
+/* 세 방식 */
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.way{display:flex;flex-direction:column;gap:12px}
+.way>p{min-height:3.1em}
+.ph{flex:1;border:1px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--soft)}
+.me{align-self:flex-end;max-width:92%;border-radius:14px 14px 4px 14px;padding:8px 14px;background:var(--blue);color:#fff;font-weight:650;font-size:15px}
+.ai{align-self:flex-start;max-width:96%;border-radius:14px 14px 14px 4px;padding:10px 14px;background:#fff;border:1px solid var(--line);font-weight:600;font-size:15px}
+.wg{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.wg .sum span{display:block;font-weight:650;font-size:14px}
+.wg .sum b{font-size:28px;font-weight:780;letter-spacing:-.03em}
+.bar{position:relative;height:10px;border-radius:5px;background:var(--soft)}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--blue)}
+.bar em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.wg.over .bar i{background:var(--red)}
+.cap{font-size:14px;font-weight:700}
+.wg.over .cap{color:var(--red)}
+.wg label{display:grid;grid-template-columns:1fr auto;font-size:14px;font-weight:650;gap:2px 8px}
+.wg output{font-weight:780}
+.wg input{grid-column:1/-1;width:100%;accent-color:var(--blue)}
+.wg .go{border:0;border-radius:10px;padding:10px;background:var(--blue);color:#fff;font-weight:700}
+/* AI가 통째로 쓴 화면: 일부러 iM 모양과 다르게 */
+.wg.free{font-family:Georgia,"Times New Roman",serif;background:#fff7e8;border:2px solid #6b3fa0;border-radius:4px}
+.wg.free .bar i{background:#6b3fa0}
+.wg.free input{accent-color:#6b3fa0}
+.wg.free .go{background:#6b3fa0;border-radius:999px}
+.note{font-weight:700}
+.note.bad{color:var(--red)}
+.note.good{color:var(--blue)}
+
+/* 점 행렬 */
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-top:1px solid var(--line);text-align:center;font-weight:650}
+thead th{border-top:0;font-size:15px;font-weight:780;vertical-align:bottom;line-height:1.3}
+thead th small{display:block;font-size:13px;font-weight:600}
+tbody th{text-align:left;font-weight:780;white-space:nowrap}
+tbody th span{display:block;font-size:14px;font-weight:600}
+tr.grp th{background:var(--soft);font-size:14px;font-weight:780;padding:6px 10px;text-align:left}
+tr.row{cursor:pointer}
+tr.row[aria-selected=true]{background:var(--wash)}
+td button{border:0;background:none;padding:6px;border-radius:8px;line-height:0}
+.d{display:inline-block;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--blue);vertical-align:middle}
+.d2{background:var(--blue)}
+.d1{background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)}
+.d0{border-color:#8794a1}
+.legend{display:flex;gap:20px;flex-wrap:wrap;margin:6px 0 12px;font-weight:650;font-size:15px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.detail{margin-top:14px;border:1px solid var(--blue);border-radius:14px;padding:18px;display:grid;grid-template-columns:260px 1fr;gap:20px}
+.detail ul{list-style:none;display:grid;gap:8px}
+.detail li{display:grid;grid-template-columns:22px 130px 1fr;gap:8px;align-items:start}
+.detail li .d{margin-top:4px}
+.detail li b{font-weight:780}
+.tip{margin-top:12px;min-height:1.6em;font-weight:700;color:var(--blue)}
+.cnt{font-weight:780;white-space:nowrap}
+
+.verdict{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.verdict div{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.verdict span{display:block;font-weight:650}
+.verdict b{display:block;font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--blue)}
+.verdict .no b{color:var(--red)}
+.stack{display:grid;gap:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pane{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.pane.after{border-color:var(--blue)}
+.lb{align-self:flex-start;font-size:14px;font-weight:780;border-radius:999px;padding:2px 12px;background:var(--soft)}
+.after .lb{background:var(--blue);color:#fff}
+a{color:var(--blue);font-weight:700}
+
+@media (max-width:900px){
+  .ways,.verdict,.two{grid-template-columns:1fr}
+  .detail{grid-template-columns:1fr}
+  .detail li{grid-template-columns:22px 1fr}
+  .way>p{min-height:0}
+  .scroll{overflow-x:auto}
+  table{min-width:640px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="k">iM뱅크 홈 대화 · 생성 UI 오픈소스 비교</p>
+  <h1>ChatGPT 같은 맞춤 화면은 "부품 조립"으로 만든다</h1>
+  <p class="lead">AI가 화면을 통째로 그리는 것이 아니다. 앱이 정해 둔 부품을 AI가 골라 조립한다. 구글 A2UI를 포함한 오픈소스 세 개가 이 방식이다. 판정은 공식 문서를 읽고 내렸고, 직접 돌려 본 것은 아직 없다.</p>
+
+  <h2>ChatGPT는 이렇게 한다</h2>
+  <div class="flow">
+    <div class="bx"><b>질문</b>"3년 안에 5,000만 원 모으려면?"</div>
+    <span class="ar" aria-hidden="true">→</span>
+    <div class="bx new"><b>AI가 조립 지시서를 쓴다</b>부품 목록에서 골라 배치한다</div>
+    <span class="ar" aria-hidden="true">→</span>
+    <div class="bx"><b>변환기가 걸러 낸다</b>글자가 오는 대로 화면으로 바꾼다</div>
+    <span class="ar" aria-hidden="true">→</span>
+    <div class="bx"><b>앱이 자기 부품으로 그린다</b>어느 답이든 같은 디자인</div>
+  </div>
+  <p class="lead">OpenAI는 2026년 10월 7일 이 기능을 내면서 "부품 목록과 변환기를 만들었고, 부품을 어떻게 맞출지는 모델이 정한다"고 밝혔다. 대표 예시에 개인 저축 계산기가 있다.</p>
+
+  <h2>같은 질문, 세 가지 방식</h2>
+  <p class="lead">아래 화면은 방식 차이를 보여 주는 그림이다. 금액은 가상이고 이자는 뺐다. 질문을 바꿔 보면 차이가 드러난다.</p>
+  <div class="seg" role="group" aria-label="질문 고르기">
+    <button type="button" data-q="known" aria-pressed="true">준비해 둔 질문</button>
+    <button type="button" data-q="fresh" aria-pressed="false">처음 보는 질문</button>
+  </div>
+  <div class="ways">
+    <section class="way"><h3>만든 화면 부르기</h3><p>화면은 우리가 미리 만든다. AI는 어느 화면을 띄울지 고르고 값을 채운다.</p><div class="ph" data-way="call"></div><p class="note" data-note="call"></p></section>
+    <section class="way"><h3>부품 조립</h3><p>부품만 우리가 만든다. AI가 질문에 맞게 골라 배치한다.</p><div class="ph" data-way="parts"></div><p class="note" data-note="parts"></p></section>
+    <section class="way"><h3>통째로 쓰기</h3><p>AI가 화면 코드와 계산식을 직접 쓴다. 격리된 칸에서 실행한다.</p><div class="ph" data-way="free"></div><p class="note" data-note="free"></p></section>
+  </div>
+
+  <h2>후보 여섯 묶음을 다섯 기준으로</h2>
+  <div class="legend" id="legend1"></div>
+  <div class="scroll"><table id="mx" aria-describedby="legend1"></table></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+  <div class="flow" style="margin-top:16px">
+    <div class="bx miss"><b>Tambo · 뺐다</b>운영 서비스가 2026년 10월 31일 종료됐다</div>
+    <div class="bx"><b>Flutter GenUI · A2UI로 흡수</b>구글이 A2UI 패키지로 옮기라고 안내한다</div>
+    <div class="bx"><b>AG-UI · MCP Apps · 통로</b>화면을 만드는 도구가 아니라 실어 나르는 길이다</div>
+  </div>
+
+  <h2>우리 질문 여섯 개에 대 보면</h2>
+  <p class="lead">기본으로 들어 있는 부품만으로 화면이 되는지 본다. 통째로 쓰기는 여섯 개 모두 그릴 수 있지만 안전 기준에서 빠져 여기서는 뺐다. 어느 쪽이든 은행 계산 도구, 확인 카드, Face ID 버튼은 우리가 만든다.</p>
+  <div class="legend" id="legend2"></div>
+  <div class="scroll"><table id="sx" aria-describedby="legend2"></table></div>
+  <p class="tip" id="tip" aria-live="polite"></p>
+
+  <h2>추천 조합</h2>
+  <div class="stack">
+    <div class="flow">
+      <div class="bx"><b>질문</b></div><span class="ar" aria-hidden="true">→</span>
+      <div class="bx new"><b>AI가 조립 지시서를 쓴다</b>저가 모델로 시험한다</div><span class="ar" aria-hidden="true">→</span>
+      <div class="bx"><b>목록에 없는 부품은 버린다</b>목록 밖 요청은 글로 답한다</div><span class="ar" aria-hidden="true">→</span>
+      <div class="bx"><b>화면</b></div>
+    </div>
+    <div class="flow">
+      <div class="bx"><b>기본 부품</b>카드, 목록, 달력, 그래프, 슬라이더, 버튼</div><span class="ar" aria-hidden="true">+</span>
+      <div class="bx new"><b>iM 전용 부품</b>시뮬레이터 세 개(전세·월세·매매, 목표 역산, 적금 깨서 대출), 확인 카드, Face ID 버튼</div>
+    </div>
+    <div class="flow">
+      <div class="bx"><b>슬라이더를 움직인다</b></div><span class="ar" aria-hidden="true">→</span>
+      <div class="bx new"><b>은행 계산 도구</b>AI를 거치지 않는다</div><span class="ar" aria-hidden="true">→</span>
+      <div class="bx"><b>그래프가 다시 그려진다</b></div><span class="ar" aria-hidden="true">→</span>
+      <div class="bx"><b>버튼 → 확인 카드 → 승인</b></div>
+    </div>
+  </div>
+  <div class="verdict">
+    <div><span>5~6주차 웹 프로토타입</span><b>OpenUI</b><span>그래프, 슬라이더, 달력이 기본으로 있다</span></div>
+    <div><span>기획안에 쓰는 실제 앱 구조</span><b>구글 A2UI 규격</b><span>iOS와 Android에서 은행 디자인 부품으로 그린다</span></div>
+    <div class="no"><span>넣지 않는다</span><b>HTML 통째로 쓰기</b><span>AI가 쓴 계산식이 은행 숫자를 만든다</span></div>
+  </div>
+  <h3 style="margin-top:28px">저가 모델 비교 계획도 바뀐다</h3>
+  <div class="two">
+    <div class="pane"><span class="lb">지금 계획</span><p>저가 모델에게 기준 화면과 같은 HTML을 통째로 쓰게 하고 품질을 비교한다.</p><p class="note bad">✕ 모양과 계산이 매번 달라 은행 앱에 넣을 수 없는 방식을 재게 된다</p></div>
+    <div class="pane after"><span class="lb">고친 뒤</span><p>같은 부품 목록을 주고 조립 지시서를 쓰게 한다. 부품을 맞게 골랐는지, 빈 화면이 몇 번 나오는지 센다.</p><p class="note good">✓ 실제로 쓸 방식을 잰다. 결과는 예단하지 않는다</p></div>
+  </div>
+
+  <h2>다음에 할 일</h2>
+  <div class="two">
+    <div class="pane"><h3>목표 역산 한 개를 실제로 돌려 본다</h3><p>"3년 안에 5,000만 원"을 OpenUI로 만들어 슬라이더와 버튼이 문서대로 움직이는지 본다. 약 2시간 걸린다.</p></div>
+    <div class="pane"><h3>현직자에게 물을 것</h3><p>iM뱅크 앱이 무엇으로 만들어졌는지 묻는다. iOS·Android 전용인지, Flutter나 React Native인지에 따라 A2UI 판정이 달라진다.</p></div>
+  </div>
+  <p class="lead">근거와 한계는 <a href="2026_11_27_생성UI_오픈소스_근거카드.md">근거카드</a>에 있다.</p>
+</div>
+
+<script>
+/* ── 1. 세 방식 그림 ── */
+const CAP = 150; // 가상 저축 여력(만 원/월). 데모 파일의 월 150만과 같은 값
+const QS = {
+  known: {q:'3년 안에 5,000만 원 모으려면?', goal:5000, have:1200, m:[12,60,36], w:null},
+  fresh: {q:'2년 뒤 결혼 자금 3,000만 원인데, 중간에 500만 원 꺼내 써도 돼?', goal:3000, have:1200, m:[12,36,24], w:[0,1000,500]}
+};
+const monthly = (q, m, w) => (q.goal - q.have + w) / m;
+const NOTES = {
+  known: {call:['good','✓ 준비한 화면이 그대로 뜬다'], parts:['good','✓ 같은 화면을 부품으로 조립한다'], free:['bad','✕ 되기는 하지만 iM 화면과 모양이 다르다']},
+  fresh: {call:['bad','✕ 준비한 화면이 없어 글로만 답한다'], parts:['good','✓ "꺼낼 돈" 슬라이더를 더해 다시 조립한다'], free:['bad','✕ 그리기는 한다. 계산식도 AI가 써서 틀려도 걸러 낼 곳이 없다']}
+};
+function widget(q, withW, free){
+  const el = document.createElement('div');
+  el.className = 'wg' + (free ? ' free' : '');
+  const row = (key, label, r, unit, step) =>
+    `<label>${label}<output data-o="${key}"></output><input type="range" data-k="${key}" min="${r[0]}" max="${r[1]}" step="${step}" value="${r[2]}" data-u="${unit}"></label>`;
+  el.innerHTML = `<div class="sum"><span>${free ? '★ 매달 모을 돈 ★' : '매달 모을 돈'}</span><b></b></div>
+    <div class="bar"><i></i><em style="left:${CAP/2}%"></em></div><p class="cap"></p>
+    ${row('m','기간',q.m,'개월',1)}${withW ? row('w','중간에 꺼낼 돈',q.w,'만 원',50) : ''}
+    <button type="button" class="go">자동이체 설정</button>`;
+  const upd = () => {
+    const v = {m:q.m[2], w:0};
+    el.querySelectorAll('input').forEach(i => { v[i.dataset.k] = +i.value; el.querySelector(`[data-o=${i.dataset.k}]`).textContent = (+i.value).toLocaleString('ko-KR') + i.dataset.u; });
+    const x = monthly(q, v.m, v.w), over = x > CAP;
+    el.querySelector('.sum b').textContent = Math.round(x) + '만 원';
+    el.querySelector('.bar i').style.width = Math.min(x / 2, 100) + '%'; // 막대 눈금 0~200만
+    el.querySelector('.cap').textContent = over ? `✕ 저축 여력 ${CAP}만 원을 넘는다` : `저축 여력 ${CAP}만 원 안`;
+    el.classList.toggle('over', over);
+  };
+  el.addEventListener('input', upd); upd();
+  return el;
+}
+function drawWays(key){
+  const q = QS[key];
+  document.querySelectorAll('.ph').forEach(ph => {
+    const way = ph.dataset.way;
+    ph.innerHTML = `<div class="me">${q.q}</div>`;
+    if (way === 'call' && key === 'fresh') {
+      const x = Math.round(monthly(q, q.m[2], q.w[2]));
+      ph.insertAdjacentHTML('beforeend', `<div class="ai">2년 동안 매달 약 ${x}만 원을 모으면 돼요. 중간에 500만 원을 꺼내면 그만큼 더 모아야 해요.</div>`);
+    } else ph.append(widget(q, way !== 'call' && key === 'fresh', way === 'free'));
+    const [cls, txt] = NOTES[key][way], n = document.querySelector(`[data-note=${way}]`);
+    n.className = 'note ' + cls; n.textContent = txt;
+  });
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === key));
+}
+document.querySelector('.seg').addEventListener('click', e => { if (e.target.dataset.q) drawWays(e.target.dataset.q); });
+drawWays('known');
+
+/* ── 2. 후보 × 기준 ── */
+const LV = ['구조상 어렵다', '우리가 더 만들어야 한다', '문서에 방법이 있다'];
+const dot = n => `<span class="d d${n}" role="img" aria-label="${LV[n]}"></span>`;
+const legend = (id, words) => document.getElementById(id).innerHTML = [2,1,0].filter(n => words[n]).map(n => `<span>${dot(n)}${words[n]}</span>`).join('');
+const CR = ['처음 보는 질문', '슬라이더 반응', '은행 버튼', '안전', '앱에 붙이기'];
+const CRSUB = ['맞는 화면이 나오나', 'AI를 다시 안 부르나', '값이 넘어가나', '코드 실행, 숫자 출처', '모바일, 버전'];
+const CANDS = [
+  {g:'부품 조립', n:'A2UI', by:'구글', s:[2,2,2,2,2], f:'규격 1.0 · 2026-11-11 발표 · Apache-2.0',
+   w:['등록한 부품 안에서 AI가 화면을 짠다. 기본 부품 18개에 그래프와 달력은 없다','슬라이더 값은 앱 안에서만 바뀌고 AI를 다시 부르지 않는다. 계산식은 우리가 등록한다','버튼을 누를 때만 슬라이더 값이 서버로 넘어간다','AI는 코드가 아니라 조립 지시서만 보낸다. 민감한 값은 모델에 가지 않는다고 구글이 밝힌다','iOS, Flutter, 웹은 1.0이다. Android는 0.9.1이다'],
+   l:'발표한 지 16일 됐다. 금융 앱 운영 사례는 확인하지 못했다.'},
+  {g:'부품 조립', n:'json-render', by:'Vercel Labs', s:[2,2,2,2,1], f:'v0.23.2 · Apache-2.0',
+   w:['기본 부품 36개. 슬라이더는 있고 그래프와 달력은 없다','화면 안 값과 등록한 계산 함수로 다시 그린다','목록에 등록한 동작만 버튼에 건다','목록 밖 부품은 쓸 수 없다','React Native까지 있다. iOS·Android 전용 부품은 없다. 0.x 버전이다'],
+   l:'OpenUI 개발사 측정에서 구조 오류가 셋 중 가장 많았다(맞게 생성 80.2%).'},
+  {g:'부품 조립', n:'OpenUI', by:'Thesys', s:[2,2,2,2,1], f:'react-ui 0.20.1 · MIT',
+   w:['기본 부품에 선·막대 그래프, 슬라이더, 달력, 표가 있다','슬라이더가 바뀌면 우리 계산 도구를 AI 없이 다시 부른다','버튼이 우리 도구를 실행하거나 앱에 동작을 넘긴다','숫자는 우리 데이터에서 계산한다. AI가 숫자를 쓰지 않는다','웹에서 돈다. 앱에는 웹 화면으로 넣어야 한다'],
+   l:'스타트업이 주도하고 유료 서비스로 이어진다. 안정성 수치는 자사 측정이다.'},
+  {g:'만든 화면 부르기', n:'Vercel AI SDK · CopilotKit · assistant-ui', by:'지금 데모의 방식', s:[0,2,2,2,1], f:'셋 다 MIT 계열 오픈소스',
+   w:['준비한 화면이 없는 질문은 글로만 답한다','화면을 우리가 만들었으니 무엇이든 된다','화면 안 버튼을 우리가 직접 잇는다','AI는 화면을 고르고 값만 채운다','질문 유형마다 화면을 하나씩 만들어야 한다'],
+   l:'맞춤형 느낌은 준비한 화면 수만큼만 난다.'},
+  {g:'만든 화면 부르기', n:'ChatKit 위젯', by:'OpenAI', s:[1,0,2,2,1], f:'1.9.0 · 2026-07-31 · Apache-2.0',
+   w:['카드, 목록, 버튼을 조합한다. 서버가 짠 틀에 값을 채우는 용도다','문서의 부품 목록에 슬라이더와 그래프가 없다','버튼 동작을 서버로 넘긴다','정해진 부품만 그린다','웹에 끼워 넣는다. 7월 이후 새 버전이 없다'],
+   l:'ChatGPT의 새 맞춤 화면과는 다른 제품이다. 그 화면은 공개되지 않았다.'},
+  {g:'통째로 쓰기', n:'HTML 자유 생성', by:'CopilotKit Open Generative UI 등', s:[2,2,1,0,1], f:'지금 계획한 "저가 모델 HTML 생성"이 여기에 든다',
+   w:['부품 제한이 없다. 무엇이든 그린다','AI가 쓴 코드가 화면 안에서 돈다','격리된 칸 밖의 앱 기능을 부르려면 통로를 따로 연다','AI가 쓴 코드와 계산식이 그대로 실행된다. 모양도 매번 다르다','앱 안 웹 화면으로 넣는다. ChatGPT 문서는 1분 이상 걸릴 수 있다고 적는다'],
+   l:'은행 숫자를 AI가 쓴 식으로 계산하게 된다.'}
+];
+function drawMatrix(){
+  let h = `<thead><tr><th scope="col"></th>${CR.map((c,i) => `<th scope="col">${c}<small>${CRSUB[i]}</small></th>`).join('')}</tr></thead><tbody>`, g = '';
+  CANDS.forEach((c, i) => {
+    if (c.g !== g) { g = c.g; h += `<tr class="grp"><th colspan="6" scope="colgroup">${g}</th></tr>`; }
+    h += `<tr class="row" data-i="${i}"><th scope="row">${c.n}<span>${c.by}</span></th>${c.s.map((s,j) => `<td><button type="button" aria-label="${c.n}, ${CR[j]}: ${LV[s]}">${dot(s)}</button></td>`).join('')}</tr>`;
+  });
+  const t = document.getElementById('mx'); t.innerHTML = h + '</tbody>';
+  t.addEventListener('click', e => { const r = e.target.closest('tr.row'); if (r) pick(+r.dataset.i); });
+}
+function pick(i){
+  const c = CANDS[i];
+  document.querySelectorAll('#mx tr.row').forEach(r => r.setAttribute('aria-selected', +r.dataset.i === i));
+  document.getElementById('detail').innerHTML =
+    `<div><h3>${c.n}</h3><p style="font-weight:650">${c.by}</p><p>${c.f}</p><p class="note bad" style="margin-top:10px">${c.l}</p></div>
+     <ul>${c.w.map((w,j) => `<li>${dot(c.s[j])}<b>${CR[j]}</b><span>${w}</span></li>`).join('')}</ul>`;
+}
+legend('legend1', LV); drawMatrix(); pick(0);
+
+/* ── 3. 후보 × 시나리오 ── */
+const SC = [['1','넷플릭스 결제일','달력 카드'],['5','얼마까지 써도 돼','잔액 선 그래프'],['8','우대금리 다 받나','조건 체크 목록'],['10','5,000만 원 모으기','곡선과 슬라이더'],['15','적금 깨서 대출 갚기','비교 막대와 견적'],['9','전세·월세·매매','선 3개, 슬라이더 3개']];
+const NEED = {
+  chart:'그래프 부품을 등록해야 한다', cal:'달력 부품을 등록해야 한다', base:'기본 부품으로 된다',
+  sim:'그래프 부품과 계산 함수를 등록해야 한다', made:'화면을 통째로 만든다. 데모에 이미 있다', todo:'화면을 통째로 만든다. 아직 없다'
+};
+const FIT = [
+  {n:'A2UI', s:[1,1,2,1,1,1], r:['cal','chart','base','sim','chart','sim']},
+  {n:'json-render', s:[1,1,2,1,1,1], r:['cal','chart','base','sim','chart','sim']},
+  {n:'OpenUI', s:[2,2,2,2,2,2], r:['base','base','base','base','base','base']},
+  {n:'만든 화면 부르기', s:[1,1,1,1,1,1], r:['made','todo','todo','made','todo','made']}
+];
+function drawFit(){
+  const t = document.getElementById('sx'), tip = document.getElementById('tip');
+  t.innerHTML = `<thead><tr><th scope="col"></th>${SC.map(s => `<th scope="col">${s[0]}번 ${s[1]}<small>${s[2]}</small></th>`).join('')}<th scope="col">더 만들 것</th></tr></thead><tbody>` +
+    FIT.map((f,i) => `<tr><th scope="row">${f.n}</th>${f.s.map((s,j) => `<td><button type="button" data-i="${i}" data-j="${j}" aria-label="${f.n}, ${SC[j][1]}: ${NEED[f.r[j]]}">${dot(s)}</button></td>`).join('')}<td class="cnt">${f.s.filter(s => s < 2).length}개</td></tr>`).join('') + '</tbody>';
+  const show = e => { const b = e.target.closest('button[data-i]'); if (b) { const f = FIT[b.dataset.i], j = b.dataset.j; tip.textContent = `${f.n} · ${SC[j][0]}번 ${SC[j][1]}: ${NEED[f.r[j]]}`; } };
+  ['click','mouseover','focusin'].forEach(ev => t.addEventListener(ev, show));
+  tip.textContent = '점을 누르면 이유가 나온다.';
+}
+legend('legend2', {2:'기본 부품으로 된다', 1:'부품이나 화면을 우리가 더 만든다'}); drawFit();
+
+/* ── 자체 검사: 콘솔에서 window.selfTestFailures ── */
+window.selfTestFailures = [
+  [Math.round(monthly(QS.known, 36, 0)) === 106, '준비한 질문 기본값은 106만 원'],
+  [Math.round(monthly(QS.fresh, 24, 500)) === 96, '처음 보는 질문 기본값은 96만 원'],
+  [CANDS.every(c => c.s.length === CR.length && c.w.length === CR.length), '후보마다 점 5개와 이유 5개'],
+  [FIT.every(f => f.s.length === SC.length && f.r.every((r,j) => NEED[r] && (r === 'base') === (f.s[j] === 2))), '시나리오 점과 이유가 서로 맞음'],
+  [document.querySelectorAll('#mx .d').length === CANDS.length * CR.length, '후보 행렬 점 개수'],
+  [document.querySelectorAll('.ph .wg').length === 3, '준비한 질문에서는 세 방식 모두 화면이 뜸']
+].filter(t => !t[0]).map(t => t[1]);
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+[
+  {
+    "account_id": "acc_0001",
+    "customer_id": "cus_0001",
+    "origin": {
+      "institution": "IM",
+      "as_of": "2026-11-27T09:00:00+09:00"
+    },
+    "kind": "demand",
+    "product_name": "iM 주거래통장",
+    "opened_on": "2019-03-02",
+    "status": "active",
+    "balance": 1800000,
+    "masked_number": "508-****-1123"
+  },
+  {
+    "account_id": "acc_0002",
+    "customer_id": "cus_0001",
+    "origin": {
+      "institution": "IM",
+      "as_of": "2026-11-27T09:00:00+09:00"
+    },
+    "kind": "installment",
+    "product_id": "prd_ins",
+    "product_name": "iM 스마트적금(가상)",
+    "opened_on": "2025-11-26",
+    "status": "active",
+    "balance": 6500000,
+    "masked_number": "508-****-2231"
+  },
+  {
+    "account_id": "acc_0003",
+    "customer_id": "cus_0001",
+    "origin": {
+      "institution": "IM",
+      "as_of": "2026-11-27T09:00:00+09:00"
+    },
+    "kind": "deposit",
+    "product_id": "prd_dep",
+    "product_name": "iM 정기예금(가상)",
+    "opened_on": "2025-08-10",
+    "status": "active",
+    "balance": 4000000,
+    "masked_number": "508-****-3340"
+  },
+  {
+    "account_id": "acc_0004",
+    "customer_id": "cus_0001",
+    "origin": {
+      "institution": "IM",
+      "as_of": "2026-11-27T09:00:00+09:00"
+    },
+    "kind": "loan",
+    "product_id": "prd_credit",
+    "product_name": "iM 직장인신용대출(가상)",
+    "opened_on": "2024-12-02",
+    "status": "active",
+    "balance": 8000000,
+    "masked_number": "508-****-4459"
+  }
+]

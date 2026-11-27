@@ -1,0 +1,2630 @@
+[
+  {
+    "tx_id": "tx_0001",
+    "account_id": "acc_0001",
+    "at": "2025-12-01T09:00:00+09:00",
+    "direction": "out",
+    "amount": 450000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 박○○",
+    "balance_after": 877896
+  },
+  {
+    "tx_id": "tx_0002",
+    "account_id": "acc_0001",
+    "at": "2025-12-02T09:00:00+09:00",
+    "direction": "out",
+    "amount": 55000,
+    "memo": "SKT 통신요금",
+    "tx_type": "cms",
+    "counterparty": "SK텔레콤",
+    "balance_after": 822896
+  },
+  {
+    "tx_id": "tx_0003",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2025-12-04T12:00:00+09:00",
+    "direction": "out",
+    "amount": 17500,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 805396
+  },
+  {
+    "tx_id": "tx_0004",
+    "account_id": "acc_0001",
+    "at": "2025-12-05T09:00:00+09:00",
+    "direction": "out",
+    "amount": 41333,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 764063
+  },
+  {
+    "tx_id": "tx_0005",
+    "card_id": "card_0002",
+    "at": "2025-12-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "넷플릭스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "넷플릭스",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0006",
+    "card_id": "card_0002",
+    "at": "2025-12-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 202000,
+    "memo": "가전",
+    "tx_type": "card",
+    "merchant": {
+      "name": "가전",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0007",
+    "card_id": "card_0002",
+    "at": "2025-12-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 38000,
+    "memo": "무신사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "무신사",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0008",
+    "account_id": "acc_0001",
+    "at": "2025-12-10T09:00:00+09:00",
+    "direction": "out",
+    "amount": 120000,
+    "memo": "수성아파트 관리비",
+    "tx_type": "cms",
+    "counterparty": "수성아파트",
+    "balance_after": 644063
+  },
+  {
+    "tx_id": "tx_0009",
+    "account_id": "acc_0001",
+    "at": "2025-12-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 300000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 344063
+  },
+  {
+    "tx_id": "tx_0010",
+    "card_id": "card_0002",
+    "at": "2025-12-10T19:00:00+09:00",
+    "direction": "out",
+    "amount": 21500,
+    "memo": "쿠팡",
+    "tx_type": "card",
+    "merchant": {
+      "name": "쿠팡",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0011",
+    "account_id": "acc_0001",
+    "at": "2025-12-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 96000,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 248063
+  },
+  {
+    "tx_id": "tx_0012",
+    "account_id": "acc_0001",
+    "at": "2025-12-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 80000,
+    "memo": "한빛생명 보험료",
+    "tx_type": "cms",
+    "counterparty": "한빛생명",
+    "balance_after": 168063
+  },
+  {
+    "tx_id": "tx_0013",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2025-12-21T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4000,
+    "memo": "올리브영",
+    "tx_type": "card",
+    "merchant": {
+      "name": "올리브영",
+      "category": "생활"
+    },
+    "balance_after": 164063
+  },
+  {
+    "tx_id": "tx_0014",
+    "account_id": "acc_0001",
+    "at": "2025-12-25T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2100000,
+    "memo": "급여 (주)대구전자",
+    "tx_type": "transfer",
+    "counterparty": "(주)대구전자",
+    "balance_after": 2264063
+  },
+  {
+    "tx_id": "tx_0015",
+    "account_id": "acc_0001",
+    "at": "2025-12-25T09:00:00+09:00",
+    "direction": "out",
+    "amount": 200000,
+    "memo": "어머니 용돈",
+    "tx_type": "standing_order",
+    "counterparty": "어머니",
+    "balance_after": 2064063
+  },
+  {
+    "tx_id": "tx_0016",
+    "account_id": "acc_0001",
+    "at": "2025-12-26T09:00:00+09:00",
+    "direction": "out",
+    "amount": 500000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1564063
+  },
+  {
+    "tx_id": "tx_0017",
+    "account_id": "acc_0001",
+    "at": "2026-01-01T09:00:00+09:00",
+    "direction": "out",
+    "amount": 450000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 박○○",
+    "balance_after": 1114063
+  },
+  {
+    "tx_id": "tx_0018",
+    "account_id": "acc_0001",
+    "at": "2026-01-02T09:00:00+09:00",
+    "direction": "out",
+    "amount": 55000,
+    "memo": "SKT 통신요금",
+    "tx_type": "cms",
+    "counterparty": "SK텔레콤",
+    "balance_after": 1059063
+  },
+  {
+    "tx_id": "tx_0019",
+    "card_id": "card_0002",
+    "at": "2026-01-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 212000,
+    "memo": "여행·경조사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "여행·경조사",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0020",
+    "account_id": "acc_0001",
+    "at": "2026-01-05T09:00:00+09:00",
+    "direction": "out",
+    "amount": 41333,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 1017730
+  },
+  {
+    "tx_id": "tx_0021",
+    "card_id": "card_0002",
+    "at": "2026-01-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "넷플릭스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "넷플릭스",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0022",
+    "account_id": "acc_0001",
+    "at": "2026-01-10T09:00:00+09:00",
+    "direction": "out",
+    "amount": 120000,
+    "memo": "수성아파트 관리비",
+    "tx_type": "cms",
+    "counterparty": "수성아파트",
+    "balance_after": 897730
+  },
+  {
+    "tx_id": "tx_0023",
+    "account_id": "acc_0001",
+    "at": "2026-01-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 300000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 597730
+  },
+  {
+    "tx_id": "tx_0024",
+    "account_id": "acc_0001",
+    "at": "2026-01-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 278500,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 319230
+  },
+  {
+    "tx_id": "tx_0025",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-01-15T12:00:00+09:00",
+    "direction": "out",
+    "amount": 400,
+    "memo": "이마트",
+    "tx_type": "card",
+    "merchant": {
+      "name": "이마트",
+      "category": "마트"
+    },
+    "balance_after": 318830
+  },
+  {
+    "tx_id": "tx_0026",
+    "card_id": "card_0002",
+    "at": "2026-01-19T19:00:00+09:00",
+    "direction": "out",
+    "amount": 25300,
+    "memo": "무신사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "무신사",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0027",
+    "account_id": "acc_0001",
+    "at": "2026-01-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 80000,
+    "memo": "한빛생명 보험료",
+    "tx_type": "cms",
+    "counterparty": "한빛생명",
+    "balance_after": 238830
+  },
+  {
+    "tx_id": "tx_0028",
+    "account_id": "acc_0001",
+    "at": "2026-01-25T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2100000,
+    "memo": "급여 (주)대구전자",
+    "tx_type": "transfer",
+    "counterparty": "(주)대구전자",
+    "balance_after": 2338830
+  },
+  {
+    "tx_id": "tx_0029",
+    "account_id": "acc_0001",
+    "at": "2026-01-25T09:00:00+09:00",
+    "direction": "out",
+    "amount": 200000,
+    "memo": "어머니 용돈",
+    "tx_type": "standing_order",
+    "counterparty": "어머니",
+    "balance_after": 2138830
+  },
+  {
+    "tx_id": "tx_0030",
+    "account_id": "acc_0001",
+    "at": "2026-01-26T09:00:00+09:00",
+    "direction": "out",
+    "amount": 500000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1638830
+  },
+  {
+    "tx_id": "tx_0031",
+    "card_id": "card_0002",
+    "at": "2026-01-27T19:00:00+09:00",
+    "direction": "out",
+    "amount": 29300,
+    "memo": "쿠팡",
+    "tx_type": "card",
+    "merchant": {
+      "name": "쿠팡",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0032",
+    "account_id": "acc_0001",
+    "at": "2026-02-01T09:00:00+09:00",
+    "direction": "out",
+    "amount": 450000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 박○○",
+    "balance_after": 1188830
+  },
+  {
+    "tx_id": "tx_0033",
+    "card_id": "card_0002",
+    "at": "2026-02-01T19:00:00+09:00",
+    "direction": "out",
+    "amount": 37100,
+    "memo": "쿠팡",
+    "tx_type": "card",
+    "merchant": {
+      "name": "쿠팡",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0034",
+    "account_id": "acc_0001",
+    "at": "2026-02-02T09:00:00+09:00",
+    "direction": "out",
+    "amount": 55000,
+    "memo": "SKT 통신요금",
+    "tx_type": "cms",
+    "counterparty": "SK텔레콤",
+    "balance_after": 1133830
+  },
+  {
+    "tx_id": "tx_0035",
+    "card_id": "card_0002",
+    "at": "2026-02-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 23200,
+    "memo": "무신사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "무신사",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0036",
+    "account_id": "acc_0001",
+    "at": "2026-02-05T09:00:00+09:00",
+    "direction": "out",
+    "amount": 41333,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 1092497
+  },
+  {
+    "tx_id": "tx_0037",
+    "card_id": "card_0002",
+    "at": "2026-02-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "넷플릭스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "넷플릭스",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0038",
+    "account_id": "acc_0001",
+    "at": "2026-02-10T09:00:00+09:00",
+    "direction": "out",
+    "amount": 120000,
+    "memo": "수성아파트 관리비",
+    "tx_type": "cms",
+    "counterparty": "수성아파트",
+    "balance_after": 972497
+  },
+  {
+    "tx_id": "tx_0039",
+    "account_id": "acc_0001",
+    "at": "2026-02-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 300000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 672497
+  },
+  {
+    "tx_id": "tx_0040",
+    "account_id": "acc_0001",
+    "at": "2026-02-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 283600,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 388897
+  },
+  {
+    "tx_id": "tx_0041",
+    "card_id": "card_0002",
+    "at": "2026-02-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 219000,
+    "memo": "여행·경조사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "여행·경조사",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0042",
+    "account_id": "acc_0001",
+    "at": "2026-02-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 80000,
+    "memo": "한빛생명 보험료",
+    "tx_type": "cms",
+    "counterparty": "한빛생명",
+    "balance_after": 308897
+  },
+  {
+    "tx_id": "tx_0043",
+    "account_id": "acc_0001",
+    "at": "2026-02-25T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2100000,
+    "memo": "급여 (주)대구전자",
+    "tx_type": "transfer",
+    "counterparty": "(주)대구전자",
+    "balance_after": 2408897
+  },
+  {
+    "tx_id": "tx_0044",
+    "account_id": "acc_0001",
+    "at": "2026-02-25T09:00:00+09:00",
+    "direction": "out",
+    "amount": 200000,
+    "memo": "어머니 용돈",
+    "tx_type": "standing_order",
+    "counterparty": "어머니",
+    "balance_after": 2208897
+  },
+  {
+    "tx_id": "tx_0045",
+    "account_id": "acc_0001",
+    "at": "2026-02-26T09:00:00+09:00",
+    "direction": "out",
+    "amount": 500000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1708897
+  },
+  {
+    "tx_id": "tx_0046",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-02-27T12:00:00+09:00",
+    "direction": "out",
+    "amount": 31700,
+    "memo": "교보문고",
+    "tx_type": "card",
+    "merchant": {
+      "name": "교보문고",
+      "category": "도서"
+    },
+    "balance_after": 1677197
+  },
+  {
+    "tx_id": "tx_0047",
+    "account_id": "acc_0001",
+    "at": "2026-03-01T09:00:00+09:00",
+    "direction": "out",
+    "amount": 450000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 박○○",
+    "balance_after": 1227197
+  },
+  {
+    "tx_id": "tx_0048",
+    "account_id": "acc_0001",
+    "at": "2026-03-02T09:00:00+09:00",
+    "direction": "out",
+    "amount": 55000,
+    "memo": "SKT 통신요금",
+    "tx_type": "cms",
+    "counterparty": "SK텔레콤",
+    "balance_after": 1172197
+  },
+  {
+    "tx_id": "tx_0049",
+    "account_id": "acc_0001",
+    "at": "2026-03-05T09:00:00+09:00",
+    "direction": "out",
+    "amount": 41333,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 1130864
+  },
+  {
+    "tx_id": "tx_0050",
+    "card_id": "card_0002",
+    "at": "2026-03-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "넷플릭스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "넷플릭스",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0051",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-03-09T12:00:00+09:00",
+    "direction": "out",
+    "amount": 5200,
+    "memo": "스타벅스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "스타벅스",
+      "category": "카페"
+    },
+    "balance_after": 1125664
+  },
+  {
+    "tx_id": "tx_0052",
+    "account_id": "acc_0001",
+    "at": "2026-03-10T09:00:00+09:00",
+    "direction": "out",
+    "amount": 120000,
+    "memo": "수성아파트 관리비",
+    "tx_type": "cms",
+    "counterparty": "수성아파트",
+    "balance_after": 1005664
+  },
+  {
+    "tx_id": "tx_0053",
+    "account_id": "acc_0001",
+    "at": "2026-03-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 300000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 705664
+  },
+  {
+    "tx_id": "tx_0054",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-03-11T12:00:00+09:00",
+    "direction": "out",
+    "amount": 18900,
+    "memo": "이마트",
+    "tx_type": "card",
+    "merchant": {
+      "name": "이마트",
+      "category": "마트"
+    },
+    "balance_after": 686764
+  },
+  {
+    "tx_id": "tx_0055",
+    "account_id": "acc_0001",
+    "at": "2026-03-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 296300,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 390464
+  },
+  {
+    "tx_id": "tx_0056",
+    "card_id": "card_0002",
+    "at": "2026-03-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 204000,
+    "memo": "여행·경조사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "여행·경조사",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0057",
+    "account_id": "acc_0001",
+    "at": "2026-03-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 80000,
+    "memo": "한빛생명 보험료",
+    "tx_type": "cms",
+    "counterparty": "한빛생명",
+    "balance_after": 310464
+  },
+  {
+    "tx_id": "tx_0058",
+    "card_id": "card_0002",
+    "at": "2026-03-22T19:00:00+09:00",
+    "direction": "out",
+    "amount": 26600,
+    "memo": "CGV",
+    "tx_type": "card",
+    "merchant": {
+      "name": "CGV",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0059",
+    "card_id": "card_0002",
+    "at": "2026-03-24T19:00:00+09:00",
+    "direction": "out",
+    "amount": 32600,
+    "memo": "쿠팡",
+    "tx_type": "card",
+    "merchant": {
+      "name": "쿠팡",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0060",
+    "account_id": "acc_0001",
+    "at": "2026-03-25T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2100000,
+    "memo": "급여 (주)대구전자",
+    "tx_type": "transfer",
+    "counterparty": "(주)대구전자",
+    "balance_after": 2410464
+  },
+  {
+    "tx_id": "tx_0061",
+    "account_id": "acc_0001",
+    "at": "2026-03-25T09:00:00+09:00",
+    "direction": "out",
+    "amount": 200000,
+    "memo": "어머니 용돈",
+    "tx_type": "standing_order",
+    "counterparty": "어머니",
+    "balance_after": 2210464
+  },
+  {
+    "tx_id": "tx_0062",
+    "account_id": "acc_0001",
+    "at": "2026-03-26T09:00:00+09:00",
+    "direction": "out",
+    "amount": 500000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1710464
+  },
+  {
+    "tx_id": "tx_0063",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-03-26T12:00:00+09:00",
+    "direction": "out",
+    "amount": 30700,
+    "memo": "스타벅스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "스타벅스",
+      "category": "카페"
+    },
+    "balance_after": 1679764
+  },
+  {
+    "tx_id": "tx_0064",
+    "account_id": "acc_0001",
+    "at": "2026-04-01T09:00:00+09:00",
+    "direction": "out",
+    "amount": 450000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 박○○",
+    "balance_after": 1229764
+  },
+  {
+    "tx_id": "tx_0065",
+    "account_id": "acc_0001",
+    "at": "2026-04-02T09:00:00+09:00",
+    "direction": "out",
+    "amount": 55000,
+    "memo": "SKT 통신요금",
+    "tx_type": "cms",
+    "counterparty": "SK텔레콤",
+    "balance_after": 1174764
+  },
+  {
+    "tx_id": "tx_0066",
+    "account_id": "acc_0001",
+    "at": "2026-04-05T09:00:00+09:00",
+    "direction": "out",
+    "amount": 41333,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 1133431
+  },
+  {
+    "tx_id": "tx_0067",
+    "card_id": "card_0002",
+    "at": "2026-04-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "넷플릭스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "넷플릭스",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0068",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-04-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 15400,
+    "memo": "이마트",
+    "tx_type": "card",
+    "merchant": {
+      "name": "이마트",
+      "category": "마트"
+    },
+    "balance_after": 1118031
+  },
+  {
+    "tx_id": "tx_0069",
+    "account_id": "acc_0001",
+    "at": "2026-04-10T09:00:00+09:00",
+    "direction": "out",
+    "amount": 120000,
+    "memo": "수성아파트 관리비",
+    "tx_type": "cms",
+    "counterparty": "수성아파트",
+    "balance_after": 998031
+  },
+  {
+    "tx_id": "tx_0070",
+    "account_id": "acc_0001",
+    "at": "2026-04-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 300000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 698031
+  },
+  {
+    "tx_id": "tx_0071",
+    "account_id": "acc_0001",
+    "at": "2026-04-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 280200,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 417831
+  },
+  {
+    "tx_id": "tx_0072",
+    "card_id": "card_0002",
+    "at": "2026-04-18T19:00:00+09:00",
+    "direction": "out",
+    "amount": 220000,
+    "memo": "가전",
+    "tx_type": "card",
+    "merchant": {
+      "name": "가전",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0073",
+    "card_id": "card_0002",
+    "at": "2026-04-18T19:00:00+09:00",
+    "direction": "out",
+    "amount": 30000,
+    "memo": "CGV",
+    "tx_type": "card",
+    "merchant": {
+      "name": "CGV",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0074",
+    "account_id": "acc_0001",
+    "at": "2026-04-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 80000,
+    "memo": "한빛생명 보험료",
+    "tx_type": "cms",
+    "counterparty": "한빛생명",
+    "balance_after": 337831
+  },
+  {
+    "tx_id": "tx_0075",
+    "card_id": "card_0002",
+    "at": "2026-04-22T19:00:00+09:00",
+    "direction": "out",
+    "amount": 32100,
+    "memo": "CGV",
+    "tx_type": "card",
+    "merchant": {
+      "name": "CGV",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0076",
+    "account_id": "acc_0001",
+    "at": "2026-04-25T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2100000,
+    "memo": "급여 (주)대구전자",
+    "tx_type": "transfer",
+    "counterparty": "(주)대구전자",
+    "balance_after": 2437831
+  },
+  {
+    "tx_id": "tx_0077",
+    "account_id": "acc_0001",
+    "at": "2026-04-25T09:00:00+09:00",
+    "direction": "out",
+    "amount": 200000,
+    "memo": "어머니 용돈",
+    "tx_type": "standing_order",
+    "counterparty": "어머니",
+    "balance_after": 2237831
+  },
+  {
+    "tx_id": "tx_0078",
+    "account_id": "acc_0001",
+    "at": "2026-04-26T09:00:00+09:00",
+    "direction": "out",
+    "amount": 500000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1737831
+  },
+  {
+    "tx_id": "tx_0079",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-04-26T12:00:00+09:00",
+    "direction": "out",
+    "amount": 18500,
+    "memo": "올리브영",
+    "tx_type": "card",
+    "merchant": {
+      "name": "올리브영",
+      "category": "생활"
+    },
+    "balance_after": 1719331
+  },
+  {
+    "tx_id": "tx_0080",
+    "account_id": "acc_0001",
+    "at": "2026-05-01T09:00:00+09:00",
+    "direction": "out",
+    "amount": 450000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 박○○",
+    "balance_after": 1269331
+  },
+  {
+    "tx_id": "tx_0081",
+    "card_id": "card_0002",
+    "at": "2026-05-01T19:00:00+09:00",
+    "direction": "out",
+    "amount": 38200,
+    "memo": "CGV",
+    "tx_type": "card",
+    "merchant": {
+      "name": "CGV",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0082",
+    "account_id": "acc_0001",
+    "at": "2026-05-02T09:00:00+09:00",
+    "direction": "out",
+    "amount": 55000,
+    "memo": "SKT 통신요금",
+    "tx_type": "cms",
+    "counterparty": "SK텔레콤",
+    "balance_after": 1214331
+  },
+  {
+    "tx_id": "tx_0083",
+    "account_id": "acc_0001",
+    "at": "2026-05-05T09:00:00+09:00",
+    "direction": "out",
+    "amount": 41333,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 1172998
+  },
+  {
+    "tx_id": "tx_0084",
+    "card_id": "card_0002",
+    "at": "2026-05-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "넷플릭스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "넷플릭스",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0085",
+    "card_id": "card_0002",
+    "at": "2026-05-09T19:00:00+09:00",
+    "direction": "out",
+    "amount": 33500,
+    "memo": "무신사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "무신사",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0086",
+    "account_id": "acc_0001",
+    "at": "2026-05-10T09:00:00+09:00",
+    "direction": "out",
+    "amount": 120000,
+    "memo": "수성아파트 관리비",
+    "tx_type": "cms",
+    "counterparty": "수성아파트",
+    "balance_after": 1052998
+  },
+  {
+    "tx_id": "tx_0087",
+    "account_id": "acc_0001",
+    "at": "2026-05-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 300000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 752998
+  },
+  {
+    "tx_id": "tx_0088",
+    "account_id": "acc_0001",
+    "at": "2026-05-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 299100,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 453898
+  },
+  {
+    "tx_id": "tx_0089",
+    "account_id": "acc_0001",
+    "at": "2026-05-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 80000,
+    "memo": "한빛생명 보험료",
+    "tx_type": "cms",
+    "counterparty": "한빛생명",
+    "balance_after": 373898
+  },
+  {
+    "tx_id": "tx_0090",
+    "account_id": "acc_0001",
+    "at": "2026-05-25T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2100000,
+    "memo": "급여 (주)대구전자",
+    "tx_type": "transfer",
+    "counterparty": "(주)대구전자",
+    "balance_after": 2473898
+  },
+  {
+    "tx_id": "tx_0091",
+    "account_id": "acc_0001",
+    "at": "2026-05-25T09:00:00+09:00",
+    "direction": "out",
+    "amount": 200000,
+    "memo": "어머니 용돈",
+    "tx_type": "standing_order",
+    "counterparty": "어머니",
+    "balance_after": 2273898
+  },
+  {
+    "tx_id": "tx_0092",
+    "card_id": "card_0002",
+    "at": "2026-05-25T19:00:00+09:00",
+    "direction": "out",
+    "amount": 218000,
+    "memo": "여행·경조사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "여행·경조사",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0093",
+    "account_id": "acc_0001",
+    "at": "2026-05-26T09:00:00+09:00",
+    "direction": "out",
+    "amount": 500000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1773898
+  },
+  {
+    "tx_id": "tx_0094",
+    "account_id": "acc_0001",
+    "at": "2026-06-01T09:00:00+09:00",
+    "direction": "out",
+    "amount": 450000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 박○○",
+    "balance_after": 1323898
+  },
+  {
+    "tx_id": "tx_0095",
+    "account_id": "acc_0001",
+    "at": "2026-06-02T09:00:00+09:00",
+    "direction": "out",
+    "amount": 55000,
+    "memo": "SKT 통신요금",
+    "tx_type": "cms",
+    "counterparty": "SK텔레콤",
+    "balance_after": 1268898
+  },
+  {
+    "tx_id": "tx_0096",
+    "card_id": "card_0002",
+    "at": "2026-06-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 22200,
+    "memo": "쿠팡",
+    "tx_type": "card",
+    "merchant": {
+      "name": "쿠팡",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0097",
+    "account_id": "acc_0001",
+    "at": "2026-06-05T09:00:00+09:00",
+    "direction": "out",
+    "amount": 41333,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 1227565
+  },
+  {
+    "tx_id": "tx_0098",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-06-05T12:00:00+09:00",
+    "direction": "out",
+    "amount": 14200,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 1213365
+  },
+  {
+    "tx_id": "tx_0099",
+    "card_id": "card_0002",
+    "at": "2026-06-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "넷플릭스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "넷플릭스",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0100",
+    "account_id": "acc_0001",
+    "at": "2026-06-10T09:00:00+09:00",
+    "direction": "out",
+    "amount": 120000,
+    "memo": "수성아파트 관리비",
+    "tx_type": "cms",
+    "counterparty": "수성아파트",
+    "balance_after": 1093365
+  },
+  {
+    "tx_id": "tx_0101",
+    "account_id": "acc_0001",
+    "at": "2026-06-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 300000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 793365
+  },
+  {
+    "tx_id": "tx_0102",
+    "account_id": "acc_0001",
+    "at": "2026-06-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 306700,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 486665
+  },
+  {
+    "tx_id": "tx_0103",
+    "card_id": "card_0002",
+    "at": "2026-06-14T19:00:00+09:00",
+    "direction": "out",
+    "amount": 24300,
+    "memo": "CGV",
+    "tx_type": "card",
+    "merchant": {
+      "name": "CGV",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0104",
+    "account_id": "acc_0001",
+    "at": "2026-06-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 80000,
+    "memo": "한빛생명 보험료",
+    "tx_type": "cms",
+    "counterparty": "한빛생명",
+    "balance_after": 406665
+  },
+  {
+    "tx_id": "tx_0105",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-06-20T12:00:00+09:00",
+    "direction": "out",
+    "amount": 16300,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 390365
+  },
+  {
+    "tx_id": "tx_0106",
+    "card_id": "card_0002",
+    "at": "2026-06-22T19:00:00+09:00",
+    "direction": "out",
+    "amount": 224000,
+    "memo": "여행·경조사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "여행·경조사",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0107",
+    "account_id": "acc_0001",
+    "at": "2026-06-25T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2100000,
+    "memo": "급여 (주)대구전자",
+    "tx_type": "transfer",
+    "counterparty": "(주)대구전자",
+    "balance_after": 2490365
+  },
+  {
+    "tx_id": "tx_0108",
+    "account_id": "acc_0001",
+    "at": "2026-06-25T09:00:00+09:00",
+    "direction": "out",
+    "amount": 200000,
+    "memo": "어머니 용돈",
+    "tx_type": "standing_order",
+    "counterparty": "어머니",
+    "balance_after": 2290365
+  },
+  {
+    "tx_id": "tx_0109",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-06-25T12:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 2273365
+  },
+  {
+    "tx_id": "tx_0110",
+    "account_id": "acc_0001",
+    "at": "2026-06-26T09:00:00+09:00",
+    "direction": "out",
+    "amount": 500000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1773365
+  },
+  {
+    "tx_id": "tx_0111",
+    "account_id": "acc_0001",
+    "at": "2026-07-01T09:00:00+09:00",
+    "direction": "out",
+    "amount": 450000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 박○○",
+    "balance_after": 1323365
+  },
+  {
+    "tx_id": "tx_0112",
+    "account_id": "acc_0001",
+    "at": "2026-07-02T09:00:00+09:00",
+    "direction": "out",
+    "amount": 55000,
+    "memo": "SKT 통신요금",
+    "tx_type": "cms",
+    "counterparty": "SK텔레콤",
+    "balance_after": 1268365
+  },
+  {
+    "tx_id": "tx_0113",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-07-02T12:00:00+09:00",
+    "direction": "out",
+    "amount": 200,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 1268165
+  },
+  {
+    "tx_id": "tx_0114",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-07-04T12:00:00+09:00",
+    "direction": "out",
+    "amount": 24900,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 1243265
+  },
+  {
+    "tx_id": "tx_0115",
+    "account_id": "acc_0001",
+    "at": "2026-07-05T09:00:00+09:00",
+    "direction": "out",
+    "amount": 41333,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 1201932
+  },
+  {
+    "tx_id": "tx_0116",
+    "card_id": "card_0002",
+    "at": "2026-07-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "넷플릭스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "넷플릭스",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0117",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-07-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 13900,
+    "memo": "올리브영",
+    "tx_type": "card",
+    "merchant": {
+      "name": "올리브영",
+      "category": "생활"
+    },
+    "balance_after": 1188032
+  },
+  {
+    "tx_id": "tx_0118",
+    "card_id": "card_0002",
+    "at": "2026-07-07T19:00:00+09:00",
+    "direction": "out",
+    "amount": 36200,
+    "memo": "무신사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "무신사",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0119",
+    "account_id": "acc_0001",
+    "at": "2026-07-10T09:00:00+09:00",
+    "direction": "out",
+    "amount": 120000,
+    "memo": "수성아파트 관리비",
+    "tx_type": "cms",
+    "counterparty": "수성아파트",
+    "balance_after": 1068032
+  },
+  {
+    "tx_id": "tx_0120",
+    "account_id": "acc_0001",
+    "at": "2026-07-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 300000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 768032
+  },
+  {
+    "tx_id": "tx_0121",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-07-13T12:00:00+09:00",
+    "direction": "out",
+    "amount": 26400,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 741632
+  },
+  {
+    "tx_id": "tx_0122",
+    "account_id": "acc_0001",
+    "at": "2026-07-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 287500,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 454132
+  },
+  {
+    "tx_id": "tx_0123",
+    "card_id": "card_0002",
+    "at": "2026-07-16T19:00:00+09:00",
+    "direction": "out",
+    "amount": 111000,
+    "memo": "가전",
+    "tx_type": "card",
+    "merchant": {
+      "name": "가전",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0124",
+    "account_id": "acc_0001",
+    "at": "2026-07-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 80000,
+    "memo": "한빛생명 보험료",
+    "tx_type": "cms",
+    "counterparty": "한빛생명",
+    "balance_after": 374132
+  },
+  {
+    "tx_id": "tx_0125",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-07-20T12:00:00+09:00",
+    "direction": "out",
+    "amount": 43000,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 331132
+  },
+  {
+    "tx_id": "tx_0126",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-07-22T12:00:00+09:00",
+    "direction": "out",
+    "amount": 27700,
+    "memo": "올리브영",
+    "tx_type": "card",
+    "merchant": {
+      "name": "올리브영",
+      "category": "생활"
+    },
+    "balance_after": 303432
+  },
+  {
+    "tx_id": "tx_0127",
+    "card_id": "card_0002",
+    "at": "2026-07-24T19:00:00+09:00",
+    "direction": "out",
+    "amount": 38400,
+    "memo": "CGV",
+    "tx_type": "card",
+    "merchant": {
+      "name": "CGV",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0128",
+    "account_id": "acc_0001",
+    "at": "2026-07-25T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2100000,
+    "memo": "급여 (주)대구전자",
+    "tx_type": "transfer",
+    "counterparty": "(주)대구전자",
+    "balance_after": 2403432
+  },
+  {
+    "tx_id": "tx_0129",
+    "account_id": "acc_0001",
+    "at": "2026-07-25T09:00:00+09:00",
+    "direction": "out",
+    "amount": 200000,
+    "memo": "어머니 용돈",
+    "tx_type": "standing_order",
+    "counterparty": "어머니",
+    "balance_after": 2203432
+  },
+  {
+    "tx_id": "tx_0130",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-07-25T12:00:00+09:00",
+    "direction": "out",
+    "amount": 10300,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 2193132
+  },
+  {
+    "tx_id": "tx_0131",
+    "account_id": "acc_0001",
+    "at": "2026-07-26T09:00:00+09:00",
+    "direction": "out",
+    "amount": 500000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1693132
+  },
+  {
+    "tx_id": "tx_0132",
+    "account_id": "acc_0001",
+    "at": "2026-08-01T09:00:00+09:00",
+    "direction": "out",
+    "amount": 450000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 박○○",
+    "balance_after": 1243132
+  },
+  {
+    "tx_id": "tx_0133",
+    "account_id": "acc_0001",
+    "at": "2026-08-02T09:00:00+09:00",
+    "direction": "out",
+    "amount": 55000,
+    "memo": "SKT 통신요금",
+    "tx_type": "cms",
+    "counterparty": "SK텔레콤",
+    "balance_after": 1188132
+  },
+  {
+    "tx_id": "tx_0134",
+    "card_id": "card_0002",
+    "at": "2026-08-02T19:00:00+09:00",
+    "direction": "out",
+    "amount": 242000,
+    "memo": "여행·경조사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "여행·경조사",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0135",
+    "account_id": "acc_0001",
+    "at": "2026-08-05T09:00:00+09:00",
+    "direction": "out",
+    "amount": 41333,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 1146799
+  },
+  {
+    "tx_id": "tx_0136",
+    "card_id": "card_0002",
+    "at": "2026-08-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "넷플릭스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "넷플릭스",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0137",
+    "account_id": "acc_0001",
+    "at": "2026-08-10T09:00:00+09:00",
+    "direction": "out",
+    "amount": 120000,
+    "memo": "수성아파트 관리비",
+    "tx_type": "cms",
+    "counterparty": "수성아파트",
+    "balance_after": 1026799
+  },
+  {
+    "tx_id": "tx_0138",
+    "account_id": "acc_0001",
+    "at": "2026-08-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 300000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 726799
+  },
+  {
+    "tx_id": "tx_0139",
+    "card_id": "card_0002",
+    "at": "2026-08-13T19:00:00+09:00",
+    "direction": "out",
+    "amount": 32100,
+    "memo": "CGV",
+    "tx_type": "card",
+    "merchant": {
+      "name": "CGV",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0140",
+    "account_id": "acc_0001",
+    "at": "2026-08-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 202600,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 524199
+  },
+  {
+    "tx_id": "tx_0141",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-08-14T12:00:00+09:00",
+    "direction": "out",
+    "amount": 12900,
+    "memo": "교보문고",
+    "tx_type": "card",
+    "merchant": {
+      "name": "교보문고",
+      "category": "도서"
+    },
+    "balance_after": 511299
+  },
+  {
+    "tx_id": "tx_0142",
+    "account_id": "acc_0001",
+    "at": "2026-08-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 80000,
+    "memo": "한빛생명 보험료",
+    "tx_type": "cms",
+    "counterparty": "한빛생명",
+    "balance_after": 431299
+  },
+  {
+    "tx_id": "tx_0143",
+    "card_id": "card_0002",
+    "at": "2026-08-20T19:00:00+09:00",
+    "direction": "out",
+    "amount": 21000,
+    "memo": "무신사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "무신사",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0144",
+    "account_id": "acc_0001",
+    "at": "2026-08-25T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2100000,
+    "memo": "급여 (주)대구전자",
+    "tx_type": "transfer",
+    "counterparty": "(주)대구전자",
+    "balance_after": 2531299
+  },
+  {
+    "tx_id": "tx_0145",
+    "account_id": "acc_0001",
+    "at": "2026-08-25T09:00:00+09:00",
+    "direction": "out",
+    "amount": 200000,
+    "memo": "어머니 용돈",
+    "tx_type": "standing_order",
+    "counterparty": "어머니",
+    "balance_after": 2331299
+  },
+  {
+    "tx_id": "tx_0146",
+    "account_id": "acc_0001",
+    "at": "2026-08-26T09:00:00+09:00",
+    "direction": "out",
+    "amount": 500000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1831299
+  },
+  {
+    "tx_id": "tx_0147",
+    "account_id": "acc_0001",
+    "at": "2026-09-01T09:00:00+09:00",
+    "direction": "out",
+    "amount": 450000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 박○○",
+    "balance_after": 1381299
+  },
+  {
+    "tx_id": "tx_0148",
+    "account_id": "acc_0001",
+    "at": "2026-09-02T09:00:00+09:00",
+    "direction": "out",
+    "amount": 55000,
+    "memo": "SKT 통신요금",
+    "tx_type": "cms",
+    "counterparty": "SK텔레콤",
+    "balance_after": 1326299
+  },
+  {
+    "tx_id": "tx_0149",
+    "account_id": "acc_0001",
+    "at": "2026-09-05T09:00:00+09:00",
+    "direction": "out",
+    "amount": 41333,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 1284966
+  },
+  {
+    "tx_id": "tx_0150",
+    "card_id": "card_0002",
+    "at": "2026-09-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "넷플릭스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "넷플릭스",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0151",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-09-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 12700,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 1272266
+  },
+  {
+    "tx_id": "tx_0152",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-09-07T12:00:00+09:00",
+    "direction": "out",
+    "amount": 42900,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 1229366
+  },
+  {
+    "tx_id": "tx_0153",
+    "account_id": "acc_0001",
+    "at": "2026-09-10T09:00:00+09:00",
+    "direction": "out",
+    "amount": 120000,
+    "memo": "수성아파트 관리비",
+    "tx_type": "cms",
+    "counterparty": "수성아파트",
+    "balance_after": 1109366
+  },
+  {
+    "tx_id": "tx_0154",
+    "account_id": "acc_0001",
+    "at": "2026-09-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 300000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 809366
+  },
+  {
+    "tx_id": "tx_0155",
+    "card_id": "card_0002",
+    "at": "2026-09-11T19:00:00+09:00",
+    "direction": "out",
+    "amount": 28500,
+    "memo": "CGV",
+    "tx_type": "card",
+    "merchant": {
+      "name": "CGV",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0156",
+    "account_id": "acc_0001",
+    "at": "2026-09-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 312100,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 497266
+  },
+  {
+    "tx_id": "tx_0157",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-09-14T12:00:00+09:00",
+    "direction": "out",
+    "amount": 23900,
+    "memo": "올리브영",
+    "tx_type": "card",
+    "merchant": {
+      "name": "올리브영",
+      "category": "생활"
+    },
+    "balance_after": 473366
+  },
+  {
+    "tx_id": "tx_0158",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-09-15T12:00:00+09:00",
+    "direction": "out",
+    "amount": 24800,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 448566
+  },
+  {
+    "tx_id": "tx_0159",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-09-18T12:00:00+09:00",
+    "direction": "out",
+    "amount": 43200,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 405366
+  },
+  {
+    "tx_id": "tx_0160",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-09-19T12:00:00+09:00",
+    "direction": "out",
+    "amount": 42100,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 363266
+  },
+  {
+    "tx_id": "tx_0161",
+    "account_id": "acc_0001",
+    "at": "2026-09-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 80000,
+    "memo": "한빛생명 보험료",
+    "tx_type": "cms",
+    "counterparty": "한빛생명",
+    "balance_after": 283266
+  },
+  {
+    "tx_id": "tx_0162",
+    "card_id": "card_0002",
+    "at": "2026-09-21T19:00:00+09:00",
+    "direction": "out",
+    "amount": 26300,
+    "memo": "CGV",
+    "tx_type": "card",
+    "merchant": {
+      "name": "CGV",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0163",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-09-23T12:00:00+09:00",
+    "direction": "out",
+    "amount": 21200,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 262066
+  },
+  {
+    "tx_id": "tx_0164",
+    "account_id": "acc_0001",
+    "at": "2026-09-25T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2100000,
+    "memo": "급여 (주)대구전자",
+    "tx_type": "transfer",
+    "counterparty": "(주)대구전자",
+    "balance_after": 2362066
+  },
+  {
+    "tx_id": "tx_0165",
+    "account_id": "acc_0001",
+    "at": "2026-09-25T09:00:00+09:00",
+    "direction": "out",
+    "amount": 200000,
+    "memo": "어머니 용돈",
+    "tx_type": "standing_order",
+    "counterparty": "어머니",
+    "balance_after": 2162066
+  },
+  {
+    "tx_id": "tx_0166",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-09-25T12:00:00+09:00",
+    "direction": "out",
+    "amount": 31300,
+    "memo": "이마트",
+    "tx_type": "card",
+    "merchant": {
+      "name": "이마트",
+      "category": "마트"
+    },
+    "balance_after": 2130766
+  },
+  {
+    "tx_id": "tx_0167",
+    "account_id": "acc_0001",
+    "at": "2026-09-26T09:00:00+09:00",
+    "direction": "out",
+    "amount": 500000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1630766
+  },
+  {
+    "tx_id": "tx_0168",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-09-28T12:00:00+09:00",
+    "direction": "out",
+    "amount": 21100,
+    "memo": "이마트",
+    "tx_type": "card",
+    "merchant": {
+      "name": "이마트",
+      "category": "마트"
+    },
+    "balance_after": 1609666
+  },
+  {
+    "tx_id": "tx_0169",
+    "account_id": "acc_0001",
+    "at": "2026-10-01T09:00:00+09:00",
+    "direction": "out",
+    "amount": 450000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 박○○",
+    "balance_after": 1159666
+  },
+  {
+    "tx_id": "tx_0170",
+    "account_id": "acc_0001",
+    "at": "2026-10-02T09:00:00+09:00",
+    "direction": "out",
+    "amount": 55000,
+    "memo": "SKT 통신요금",
+    "tx_type": "cms",
+    "counterparty": "SK텔레콤",
+    "balance_after": 1104666
+  },
+  {
+    "tx_id": "tx_0171",
+    "account_id": "acc_0001",
+    "at": "2026-10-05T09:00:00+09:00",
+    "direction": "out",
+    "amount": 41333,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 1063333
+  },
+  {
+    "tx_id": "tx_0172",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-10-05T12:00:00+09:00",
+    "direction": "out",
+    "amount": 33700,
+    "memo": "올리브영",
+    "tx_type": "card",
+    "merchant": {
+      "name": "올리브영",
+      "category": "생활"
+    },
+    "balance_after": 1029633
+  },
+  {
+    "tx_id": "tx_0173",
+    "card_id": "card_0002",
+    "at": "2026-10-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "넷플릭스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "넷플릭스",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0174",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-10-08T12:00:00+09:00",
+    "direction": "out",
+    "amount": 36000,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 993633
+  },
+  {
+    "tx_id": "tx_0175",
+    "card_id": "card_0002",
+    "at": "2026-10-08T19:00:00+09:00",
+    "direction": "out",
+    "amount": 20900,
+    "memo": "쿠팡",
+    "tx_type": "card",
+    "merchant": {
+      "name": "쿠팡",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0176",
+    "account_id": "acc_0001",
+    "at": "2026-10-10T09:00:00+09:00",
+    "direction": "out",
+    "amount": 120000,
+    "memo": "수성아파트 관리비",
+    "tx_type": "cms",
+    "counterparty": "수성아파트",
+    "balance_after": 873633
+  },
+  {
+    "tx_id": "tx_0177",
+    "account_id": "acc_0001",
+    "at": "2026-10-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 300000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 573633
+  },
+  {
+    "tx_id": "tx_0178",
+    "card_id": "card_0002",
+    "at": "2026-10-13T19:00:00+09:00",
+    "direction": "out",
+    "amount": 24800,
+    "memo": "무신사",
+    "tx_type": "card",
+    "merchant": {
+      "name": "무신사",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0179",
+    "account_id": "acc_0001",
+    "at": "2026-10-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 71800,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 501833
+  },
+  {
+    "tx_id": "tx_0180",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-10-16T12:00:00+09:00",
+    "direction": "out",
+    "amount": 22400,
+    "memo": "올리브영",
+    "tx_type": "card",
+    "merchant": {
+      "name": "올리브영",
+      "category": "생활"
+    },
+    "balance_after": 479433
+  },
+  {
+    "tx_id": "tx_0181",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-10-17T12:00:00+09:00",
+    "direction": "out",
+    "amount": 8000,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 471433
+  },
+  {
+    "tx_id": "tx_0182",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-10-17T12:00:00+09:00",
+    "direction": "out",
+    "amount": 25700,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 445733
+  },
+  {
+    "tx_id": "tx_0183",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-10-19T12:00:00+09:00",
+    "direction": "out",
+    "amount": 42200,
+    "memo": "이마트",
+    "tx_type": "card",
+    "merchant": {
+      "name": "이마트",
+      "category": "마트"
+    },
+    "balance_after": 403533
+  },
+  {
+    "tx_id": "tx_0184",
+    "account_id": "acc_0001",
+    "at": "2026-10-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 80000,
+    "memo": "한빛생명 보험료",
+    "tx_type": "cms",
+    "counterparty": "한빛생명",
+    "balance_after": 323533
+  },
+  {
+    "tx_id": "tx_0185",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-10-21T12:00:00+09:00",
+    "direction": "out",
+    "amount": 17200,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 306333
+  },
+  {
+    "tx_id": "tx_0186",
+    "account_id": "acc_0001",
+    "at": "2026-10-25T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2100000,
+    "memo": "급여 (주)대구전자",
+    "tx_type": "transfer",
+    "counterparty": "(주)대구전자",
+    "balance_after": 2406333
+  },
+  {
+    "tx_id": "tx_0187",
+    "account_id": "acc_0001",
+    "at": "2026-10-25T09:00:00+09:00",
+    "direction": "out",
+    "amount": 200000,
+    "memo": "어머니 용돈",
+    "tx_type": "standing_order",
+    "counterparty": "어머니",
+    "balance_after": 2206333
+  },
+  {
+    "tx_id": "tx_0188",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-10-25T12:00:00+09:00",
+    "direction": "out",
+    "amount": 12000,
+    "memo": "올리브영",
+    "tx_type": "card",
+    "merchant": {
+      "name": "올리브영",
+      "category": "생활"
+    },
+    "balance_after": 2194333
+  },
+  {
+    "tx_id": "tx_0189",
+    "account_id": "acc_0001",
+    "at": "2026-10-26T09:00:00+09:00",
+    "direction": "out",
+    "amount": 500000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1694333
+  },
+  {
+    "tx_id": "tx_0190",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-10-26T12:00:00+09:00",
+    "direction": "out",
+    "amount": 10100,
+    "memo": "이마트",
+    "tx_type": "card",
+    "merchant": {
+      "name": "이마트",
+      "category": "마트"
+    },
+    "balance_after": 1684233
+  },
+  {
+    "tx_id": "tx_0191",
+    "account_id": "acc_0001",
+    "at": "2026-11-01T09:00:00+09:00",
+    "direction": "out",
+    "amount": 450000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 박○○",
+    "balance_after": 1234233
+  },
+  {
+    "tx_id": "tx_0192",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-11-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 26600,
+    "memo": "스타벅스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "스타벅스",
+      "category": "카페"
+    },
+    "balance_after": 1207633
+  },
+  {
+    "tx_id": "tx_0193",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-11-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 28300,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 1179333
+  },
+  {
+    "tx_id": "tx_0194",
+    "account_id": "acc_0001",
+    "at": "2026-11-02T09:00:00+09:00",
+    "direction": "out",
+    "amount": 55000,
+    "memo": "SKT 통신요금",
+    "tx_type": "cms",
+    "counterparty": "SK텔레콤",
+    "balance_after": 1124333
+  },
+  {
+    "tx_id": "tx_0195",
+    "card_id": "card_0002",
+    "at": "2026-11-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 20300,
+    "memo": "쿠팡",
+    "tx_type": "card",
+    "merchant": {
+      "name": "쿠팡",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0196",
+    "account_id": "acc_0001",
+    "at": "2026-11-05T09:00:00+09:00",
+    "direction": "out",
+    "amount": 41333,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 1083000
+  },
+  {
+    "tx_id": "tx_0197",
+    "card_id": "card_0002",
+    "at": "2026-11-05T19:00:00+09:00",
+    "direction": "out",
+    "amount": 17000,
+    "memo": "넷플릭스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "넷플릭스",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0198",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-11-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 9600,
+    "memo": "올리브영",
+    "tx_type": "card",
+    "merchant": {
+      "name": "올리브영",
+      "category": "생활"
+    },
+    "balance_after": 1073400
+  },
+  {
+    "tx_id": "tx_0199",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-11-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 38000,
+    "memo": "스타벅스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "스타벅스",
+      "category": "카페"
+    },
+    "balance_after": 1035400
+  },
+  {
+    "tx_id": "tx_0200",
+    "account_id": "acc_0001",
+    "at": "2026-11-10T09:00:00+09:00",
+    "direction": "out",
+    "amount": 120000,
+    "memo": "수성아파트 관리비",
+    "tx_type": "cms",
+    "counterparty": "수성아파트",
+    "balance_after": 915400
+  },
+  {
+    "tx_id": "tx_0201",
+    "account_id": "acc_0001",
+    "at": "2026-11-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 300000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 615400
+  },
+  {
+    "tx_id": "tx_0202",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-11-10T12:00:00+09:00",
+    "direction": "out",
+    "amount": 18400,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 597000
+  },
+  {
+    "tx_id": "tx_0203",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-11-12T12:00:00+09:00",
+    "direction": "out",
+    "amount": 8200,
+    "memo": "이마트",
+    "tx_type": "card",
+    "merchant": {
+      "name": "이마트",
+      "category": "마트"
+    },
+    "balance_after": 588800
+  },
+  {
+    "tx_id": "tx_0204",
+    "account_id": "acc_0001",
+    "at": "2026-11-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 62700,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 526100
+  },
+  {
+    "tx_id": "tx_0205",
+    "card_id": "card_0002",
+    "at": "2026-11-16T19:00:00+09:00",
+    "direction": "out",
+    "amount": 32500,
+    "memo": "CGV",
+    "tx_type": "card",
+    "merchant": {
+      "name": "CGV",
+      "category": "여가"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0206",
+    "account_id": "acc_0001",
+    "at": "2026-11-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 80000,
+    "memo": "한빛생명 보험료",
+    "tx_type": "cms",
+    "counterparty": "한빛생명",
+    "balance_after": 446100
+  },
+  {
+    "tx_id": "tx_0207",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-11-22T12:00:00+09:00",
+    "direction": "out",
+    "amount": 21500,
+    "memo": "스타벅스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "스타벅스",
+      "category": "카페"
+    },
+    "balance_after": 424600
+  },
+  {
+    "tx_id": "tx_0208",
+    "account_id": "acc_0001",
+    "card_id": "card_0001",
+    "at": "2026-11-22T12:00:00+09:00",
+    "direction": "out",
+    "amount": 24600,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 400000
+  },
+  {
+    "tx_id": "tx_0209",
+    "account_id": "acc_0001",
+    "at": "2026-11-25T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2100000,
+    "memo": "급여 (주)대구전자",
+    "tx_type": "transfer",
+    "counterparty": "(주)대구전자",
+    "balance_after": 2500000
+  },
+  {
+    "tx_id": "tx_0210",
+    "account_id": "acc_0001",
+    "at": "2026-11-25T09:00:00+09:00",
+    "direction": "out",
+    "amount": 200000,
+    "memo": "어머니 용돈",
+    "tx_type": "standing_order",
+    "counterparty": "어머니",
+    "balance_after": 2300000
+  },
+  {
+    "tx_id": "tx_0211",
+    "account_id": "acc_0001",
+    "at": "2026-11-26T09:00:00+09:00",
+    "direction": "out",
+    "amount": 500000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1800000
+  }
+]
