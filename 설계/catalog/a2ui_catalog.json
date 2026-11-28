@@ -1,0 +1,922 @@
+{
+  "$schema": "https://a2ui.org/specification/v1_0/catalog_definition.json",
+  "protocolVersion": "1.0",
+  "title": "iM뱅크 홈 대화 부품",
+  "description": "A2UI 기본 부품 8개 + iM 부품 4개 + 은행 함수. 설계/데이터스키마.md 6장. 손으로 고치지 않는다: 프로토타입/생성UI_비교/make_catalog.mjs에서 npm run catalog로 만든다.",
+  "catalogId": "https://imbank.example/catalogs/home-chat/v1.json",
+  "instructions": "For layout, use the Row and Column components to organize other components.\nTo put data or function results into text, use formatString(\"...${expression}...\").\n\n## iM뱅크 홈 대화 규칙\n\n- 금액, 날짜, 계산 결과는 은행 함수(check_pref_conditions, project_balance, find_payments, plan_goal, compare_break_vs_keep, compare_housing)에서만 가져온다. 숫자를 직접 쓰지 않는다. 첫 인자 pick으로 출력의 어느 값을 쓸지 고른다.\n- 금액은 원 단위다. 글자에 넣을 때는 formatWon으로 바꾼다. 그래프와 막대에는 원 값을 그대로 넣는다.\n- 날짜(YYYY-MM-DD)를 글자로 보일 때는 formatDate(value:..., format:'M월 d일')를 쓴다.\n- 함수 표기는 두 가지다. 섞으면 값이 비거나 화면이 통째로 그려지지 않는다.\n  - formatString 글자 안: ${plan_goal(pick:'monthly_needed_won', goal_won:50000000, months:${/months})}처럼 '이름:값', 경로는 ${/months}\n  - 글자 밖(부품 인자, Event의 context): plan_goal(\"monthly_needed_won\", 50000000, $/months)처럼 순서대로, 또는 이름=값. 경로는 $/months\n- root에는 부품을 직접 만든다: root = Column([...]).\n- Slider의 label에는 글자를 넣는다. 부품 이름을 넣는 곳은 Button의 child와 Column·Row·Card·List의 자식뿐이다.\n- 조건을 바꾸는 값은 Slider를 데이터 모델 경로에 묶고 같은 경로를 함수 인자에 넣는다. 처음 값을 질문에서 알 수 없으면(하루 지출, 집값 상승률 등) 경로를 비워 둔다. 앱이 은행 기본값으로 채운다.\n- 설명에 \"고객 가정 입력\"이 붙은 인자를 슬라이더로 둘 때는 이름에 \"(가정)\"을 붙인다(G1). 상승률·수익률 슬라이더는 최솟값을 0보다 작게 한다(G3).\n- 요약 문장에 결과를 만든 조건(금리, 기한, 하루 지출 등)을 함께 쓴다(G2). 예: \"연 3%라면 36개월 동안 매달 99만 원\"\n- 상품·선택지를 비교하는 화면은 비교 기준을 Notes로 보여 준다(G5).\n- 자격·심사 결과를 판정하는 문장(\"받을 수 있어요\", \"승인돼요\")을 쓰지 않는다(G6).\n- 화면 순서: 요약 한 줄 → 그래프 또는 비교 → 슬라이더 → 은행 기능 버튼. 단순 조회 질문에는 슬라이더와 그래프를 넣지 않는다.\n- 은행 기능 버튼은 Button의 action에 Event(버튼 이름, {인자})를 넣는다. 버튼을 누르면 앱이 미리 보기, 확인 카드, 인증(Face ID 등)을 띄우므로 확인 카드와 승인 버튼은 만들지 않는다. 버튼 이름과 인자(?는 생략 가능):\n  - get_prequal(product_id?: string, income_won?: number, deposit_won?: number, existing_debt_won?: number): 대출 가심사 결과(예상 한도와 금리)를 은행에서 가져온다\n  - preview_auto_transfer(monthly_won: number, day?: number, to_account_id?: string, order_id?: string): 자동이체 등록·변경을 미리 본다\n  - register_alert(kind: string, on?: string, threshold_won?: number, policy_id?: string): 날짜, 잔액, 모집 시작 알림을 등록한다\n  - preview_open_installment(product_id: string, monthly_won: number, term_months: number): 적금 가입을 미리 본다\n  - preview_terminate(account_id: string): 적금 해지를 미리 본다\n  - preview_prepay(account_id: string, amount_won: number): 대출 중도상환을 미리 본다\n  - open_loan_application(product_id: string, prequal_ref?: string): 대출 신청 화면으로 넘긴다\n  - open_screen(screen_id: string, keyword?: string, from?: string, to?: string): 앱의 기존 화면(거래내역 등)으로 넘긴다",
+  "components": {
+    "Text": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Text"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The text content to display. While simple Markdown formatting is supported (i.e. without HTML, images, or links), utilizing dedicated UI components is generally preferred for a richer and more structured presentation."
+        },
+        "variant": {
+          "type": "string",
+          "description": "A hint for the base text style.",
+          "enum": [
+            "caption",
+            "body"
+          ],
+          "default": "body"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "text"
+      ]
+    },
+    "Row": {
+      "type": "object",
+      "description": "A layout component that arranges its children horizontally. To create a grid layout, nest Columns within this Row.",
+      "properties": {
+        "component": {
+          "const": "Row"
+        },
+        "children": {
+          "description": "Defines the children. Use an array of strings for a fixed set of children, or a template object to generate children from a data list. Children cannot be defined inline, they must be referred to by ID.",
+          "$ref": "common_types.json#/$defs/ChildList"
+        },
+        "justify": {
+          "type": "string",
+          "description": "Defines the arrangement of children along the main axis (horizontally). Use 'spaceBetween' to push items to the edges, or 'start'/'end'/'center' to pack them together.",
+          "enum": [
+            "center",
+            "end",
+            "spaceAround",
+            "spaceBetween",
+            "spaceEvenly",
+            "start",
+            "stretch"
+          ],
+          "default": "start"
+        },
+        "align": {
+          "type": "string",
+          "description": "Defines the alignment of children along the cross axis (vertically). This is similar to the CSS 'align-items' property, but uses camelCase values (e.g., 'start').",
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "stretch"
+          ],
+          "default": "stretch"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Column": {
+      "type": "object",
+      "description": "A layout component that arranges its children vertically. To create a grid layout, nest Rows within this Column.",
+      "properties": {
+        "component": {
+          "const": "Column"
+        },
+        "children": {
+          "description": "Defines the children. Use an array of strings for a fixed set of children, or a template object to generate children from a data list. Children cannot be defined inline, they must be referred to by ID.",
+          "$ref": "common_types.json#/$defs/ChildList"
+        },
+        "justify": {
+          "type": "string",
+          "description": "Defines the arrangement of children along the main axis (vertically). Use 'spaceBetween' to push items to the edges (e.g. header at top, footer at bottom), or 'start'/'end'/'center' to pack them together.",
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "spaceBetween",
+            "spaceAround",
+            "spaceEvenly",
+            "stretch"
+          ],
+          "default": "start"
+        },
+        "align": {
+          "type": "string",
+          "description": "Defines the alignment of children along the cross axis (horizontally). This is similar to the CSS 'align-items' property.",
+          "enum": [
+            "center",
+            "end",
+            "start",
+            "stretch"
+          ],
+          "default": "stretch"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "List": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "List"
+        },
+        "children": {
+          "description": "Defines the children. Use an array of strings for a fixed set of children, or a template object to generate children from a data list.",
+          "$ref": "common_types.json#/$defs/ChildList"
+        },
+        "direction": {
+          "type": "string",
+          "description": "The direction in which the list items are laid out.",
+          "enum": [
+            "vertical",
+            "horizontal"
+          ],
+          "default": "vertical"
+        },
+        "align": {
+          "type": "string",
+          "description": "Defines the alignment of children along the cross axis.",
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "stretch"
+          ],
+          "default": "stretch"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Card": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Card"
+        },
+        "child": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "The ID of the single child component to be rendered inside the card. To display multiple elements, you MUST wrap them in a layout component (like Column or Row) and pass that container's ID here. Do NOT pass multiple IDs or a non-existent ID."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "child"
+      ]
+    },
+    "Divider": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Divider"
+        },
+        "axis": {
+          "type": "string",
+          "description": "The orientation of the divider.",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "Button": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "Button"
+            },
+            "child": {
+              "$ref": "common_types.json#/$defs/Child",
+              "description": "The ID of the child component. Use a 'Text' component for a labeled button. Only use an 'Icon' if the requirements explicitly ask for an icon-only button."
+            },
+            "variant": {
+              "type": "string",
+              "description": "A hint for the button style. If omitted, a default button style is used. 'primary' indicates this is the main call-to-action button. 'borderless' means the button has no visual border or background, making its child content appear like a clickable link.",
+              "enum": [
+                "default",
+                "primary",
+                "borderless"
+              ],
+              "default": "default"
+            },
+            "action": {
+              "$ref": "common_types.json#/$defs/Action"
+            },
+            "weight": {
+              "$ref": "#/$defs/Weight"
+            }
+          },
+          "required": [
+            "component",
+            "child",
+            "action"
+          ]
+        }
+      ]
+    },
+    "Slider": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "Slider"
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "The label for the slider."
+            },
+            "min": {
+              "type": "number",
+              "description": "The minimum value of the slider.",
+              "default": 0
+            },
+            "max": {
+              "type": "number",
+              "description": "The maximum value of the slider."
+            },
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "The current value of the slider."
+            },
+            "steps": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The number of discrete divisions in the slider range. If specified, the slider will snap to discrete values."
+            },
+            "weight": {
+              "$ref": "#/$defs/Weight"
+            }
+          },
+          "required": [
+            "component",
+            "value",
+            "max"
+          ]
+        }
+      ]
+    },
+    "LineChart": {
+      "type": "object",
+      "description": "선 그래프. 세로축은 원 금액이고 화면에서 만 원으로 줄여 보여 준다. 0 아래 구간은 빨갛게 칠한다.",
+      "properties": {
+        "component": {
+          "const": "LineChart"
+        },
+        "labels": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "가로축 값 목록. 개월 수, 연도, 날짜(YYYY-MM-DD) 중 하나"
+        },
+        "values": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "세로 값(원). 선 하나는 숫자 배열, 선 여러 개는 배열의 배열"
+        },
+        "names": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "선 이름. 선이 여러 개일 때 values 순서대로"
+        },
+        "labelUnit": {
+          "type": "string",
+          "enum": [
+            "개월",
+            "년",
+            "날짜"
+          ],
+          "description": "가로축 값의 단위"
+        },
+        "target": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "가로 점선으로 표시할 목표 금액(원)"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "labels",
+        "values"
+      ]
+    },
+    "Bars": {
+      "type": "object",
+      "description": "금액 2~4개를 가로 막대로 나란히 비교한다. 화면에서 만 원으로 줄여 보여 준다.",
+      "properties": {
+        "component": {
+          "const": "Bars"
+        },
+        "labels": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "막대 이름"
+        },
+        "values": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "막대 값(원) 배열. labels와 길이가 같다"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "labels",
+        "values"
+      ]
+    },
+    "Checklist": {
+      "type": "object",
+      "description": "조건 목록. 항목마다 충족(met)·미충족(unmet)·모름(unknown) 표시와 놓친 이유를 보여 준다.",
+      "properties": {
+        "component": {
+          "const": "Checklist"
+        },
+        "items": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "[{label, status, missing?}] 배열. check_pref_conditions의 items를 그대로 넣는다"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "Notes": {
+      "type": "object",
+      "description": "작은 글씨 목록. 비교 기준, 가정, 계산 기준 문장을 보여 준다.",
+      "properties": {
+        "component": {
+          "const": "Notes"
+        },
+        "items": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "문장 배열"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    }
+  },
+  "functions": {
+    "formatString": {
+      "type": "object",
+      "description": "Performs string interpolation of data model values and other functions in the catalog functions list and returns the resulting string. The value string can contain interpolated expressions in the `${expression}` format. Supported expression types include: JSON Pointer paths to the data model (e.g., `${/absolute/path}` or `${relative/path}`), and renderer-side function calls (e.g., `${now()}`). Function arguments must be named (e.g., `${formatDate(value:${/currentDate}, format:'MM-dd')}`). To include a literal `${` sequence, escape it as `\\${`.",
+      "returnType": "string",
+      "properties": {
+        "@call": {
+          "const": "formatString"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "formatNumber": {
+      "type": "object",
+      "description": "Formats a number with the specified grouping and decimal precision.",
+      "returnType": "string",
+      "properties": {
+        "@call": {
+          "const": "formatNumber"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "The number to format."
+            },
+            "decimals": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "Optional. The number of decimal places to show. Defaults to 0 or 2 depending on locale."
+            },
+            "grouping": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean",
+              "description": "Optional. If true, uses locale-specific grouping separators (e.g. '1,000'). If false, returns raw digits (e.g. '1000'). Defaults to true."
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "formatDate": {
+      "type": "object",
+      "description": "Formats a timestamp into a string using a pattern.",
+      "returnType": "string",
+      "properties": {
+        "@call": {
+          "const": "formatDate"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicValue",
+              "description": "The date to format."
+            },
+            "format": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "A Unicode TR35 date pattern string.\n\nToken Reference:\n- Year: 'yy' (26), 'yyyy' (2026)\n- Month: 'M' (1), 'MM' (01), 'MMM' (Jan), 'MMMM' (January)\n- Day: 'd' (1), 'dd' (01), 'E' (Tue), 'EEEE' (Tuesday)\n- Hour (12h): 'h' (1-12), 'hh' (01-12) - requires 'a' for AM/PM\n- Hour (24h): 'H' (0-23), 'HH' (00-23) - Military Time\n- Minute: 'mm' (00-59)\n- Second: 'ss' (00-59)\n- Period: 'a' (AM/PM)\n\nExamples:\n- 'MMM dd, yyyy' -> 'Jan 16, 2026'\n- 'HH:mm' -> '14:30' (Military)\n- 'h:mm a' -> '2:30 PM'\n- 'EEEE, d MMMM' -> 'Friday, 16 January'"
+            }
+          },
+          "required": [
+            "format",
+            "value"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "formatWon": {
+      "type": "object",
+      "description": "원 금액을 화면 표기로 바꾼다. 1만 원 이상은 \"1,212만 원\", 미만은 \"17,000원\".",
+      "returnType": "string",
+      "properties": {
+        "@call": {
+          "const": "formatWon"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "원 금액"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "check_pref_conditions": {
+      "type": "object",
+      "description": "예적금·대출의 우대금리 조건을 하나씩 대조해 충족, 미충족, 자료 없음과 못 받는 금리·이자를 알려 준다.\n출력(PrefCheck[]): 계좌별 배열. [0].account_id, [0].items[] {condition_id, label, status, months_met, missing, rate_add}, [0].missed_rate(연 %p), [0].missed_interest_won\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "check_pref_conditions"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            },
+            "account_id": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "특정 계좌만 볼 때. 비우면 전체"
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "project_balance": {
+      "type": "object",
+      "description": "하루 지출을 가정해 다음 급여일까지 날짜별 잔액을 계산한다. 잔액이 모자라는 날을 알려 준다.\n출력(BalanceProjection): daily_spend_won, until, points[] {on, balance_won}, min_balance_won, short_on(잔액이 0 아래로 가는 첫날, 없으면 비어 있음)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "project_balance"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            },
+            "daily_spend_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "하루 지출 가정(원). 비우면 최근 3개월 체크카드·ATM 하루 평균 (min 0, max 1000000) 고객 가정 입력"
+            },
+            "until": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "이 날까지(기본 다음 급여일)"
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "find_payments": {
+      "type": "object",
+      "description": "거래내역에서 가맹점 이름으로 결제 내역을 찾는다. 최근 결제일, 금액, 매달 결제되는 날을 알려 준다.\n출력(PaymentSearch): keyword, count, rows[] {on, merchant, amount_won}, last_on, last_amount_won, pay_day, next_expected_on\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "find_payments"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            },
+            "keyword": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "가맹점 이름. 예: 넷플릭스"
+            },
+            "months": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "볼 기간(개월, 기본 3) (min 1, max 12)"
+            }
+          },
+          "required": [
+            "pick",
+            "keyword"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "plan_goal": {
+      "type": "object",
+      "description": "목표 금액을 기한 안에 모으려면 매달 얼마를 저축해야 하는지 계산한다. 지금 모은 돈에서 시작하고 저축 여력과 비교한다. 결과의 product_id로 적금 가입 버튼을 붙인다.\n출력(GoalPlan): goal_won, months, rate_pct, product_id, start_won, monthly_needed_won, capacity_won, within_capacity, over_capacity_won, interest_won, final_balance_won, curve[] {month, balance_won}\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "plan_goal"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            },
+            "goal_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "목표 금액(원) (min 100000, max 10000000000)"
+            },
+            "months": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "기한(개월) (min 1, max 600)"
+            },
+            "rate_pct": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "적금 금리 가정(연 %, 기본은 수신 상품 금리표) (min 0, max 20) 고객 가정 입력"
+            },
+            "withdraw_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "중간에 꺼내 쓸 돈(원, 기본 0) (min 0, max 10000000000)"
+            },
+            "withdraw_month": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "꺼내는 시점(개월째) (min 1, max 600)"
+            }
+          },
+          "required": [
+            "pick",
+            "goal_won",
+            "months"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "compare_break_vs_keep": {
+      "type": "object",
+      "description": "적금을 깨서 대출을 갚을 때 잃는 이자와 아끼는 이자를 은행 견적으로 비교한다. 은행 견적은 처음 한 번만 받고, 날짜를 바꾸면 받은 견적으로 다시 계산한다.\n출력(BreakCompare): on, termination {account_id, input {on}, output {payout, payout_at_maturity}, valid_until}, prepayment {account_id, input {on, amount}, output {fee, interest_saved}, valid_until}, lost_interest_won, saved_interest_won, fee_won, net_won\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "compare_break_vs_keep"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            },
+            "deposit_account_id": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "깰 적금 계좌. 비우면 고객의 적금"
+            },
+            "loan_account_id": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "갚을 대출 계좌. 비우면 고객의 대출"
+            },
+            "on": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "해지·상환 날짜(기본 오늘)"
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "compare_housing": {
+      "type": "object",
+      "description": "전세, 월세, 매매를 같은 기간으로 놓고 연도별 순자산을 비교한다. 집값 상승률 같은 불확실한 값은 고객이 넣는 가정이다. 은행 데이터는 처음 한 번만 읽고, 슬라이더를 움직이면 읽은 값으로 다시 계산한다.\n출력(HousingCompare): years, options[] {option(jeonse·monthly·buy 순서), points[] {year, net_worth_won}, final_won}, assumptions[] {key, value}, basis[](비교 기준 문장), policies_applied[], loan_product_id\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "compare_housing"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            },
+            "years": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "비교 기간(년, 기본 10) (min 1, max 30)"
+            },
+            "jeonse_deposit_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "전세 보증금(원) (min 0, max 10000000000)"
+            },
+            "monthly_deposit_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "월세 보증금(원) (min 0, max 10000000000)"
+            },
+            "monthly_rent_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "월세(원) (min 0, max 100000000)"
+            },
+            "price_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "매매가(원) (min 0, max 100000000000)"
+            },
+            "loan_rate_pct": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "대출 금리 가정(연 %) (min 0, max 20) 고객 가정 입력"
+            },
+            "home_price_growth_pct": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "집값 상승률 가정(연 %). 고객 가정 (min -20, max 20) 고객 가정 입력"
+            },
+            "savings_rate_pct": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "남는 돈을 넣을 예금 금리 가정(연 %) (min 0, max 20) 고객 가정 입력"
+            },
+            "homeless": {
+              "$ref": "common_types.json#/$defs/DynamicBoolean",
+              "description": "무주택 여부(고객 입력). 정책 지원 계산에만 쓰고 자격을 판정하지 않는다 고객 가정 입력"
+            }
+          },
+          "required": [
+            "pick",
+            "years"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    }
+  },
+  "$defs": {
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column. This is similar to the CSS 'flex-grow' property. Note: this may ONLY be set when the component is a direct descendant of a Row or Column."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Text"
+        },
+        {
+          "$ref": "#/components/Row"
+        },
+        {
+          "$ref": "#/components/Column"
+        },
+        {
+          "$ref": "#/components/List"
+        },
+        {
+          "$ref": "#/components/Card"
+        },
+        {
+          "$ref": "#/components/Divider"
+        },
+        {
+          "$ref": "#/components/Button"
+        },
+        {
+          "$ref": "#/components/Slider"
+        },
+        {
+          "$ref": "#/components/LineChart"
+        },
+        {
+          "$ref": "#/components/Bars"
+        },
+        {
+          "$ref": "#/components/Checklist"
+        },
+        {
+          "$ref": "#/components/Notes"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "oneOf": [
+        {
+          "$ref": "#/functions/formatString"
+        },
+        {
+          "$ref": "#/functions/formatNumber"
+        },
+        {
+          "$ref": "#/functions/formatDate"
+        },
+        {
+          "$ref": "#/functions/formatWon"
+        },
+        {
+          "$ref": "#/functions/check_pref_conditions"
+        },
+        {
+          "$ref": "#/functions/project_balance"
+        },
+        {
+          "$ref": "#/functions/find_payments"
+        },
+        {
+          "$ref": "#/functions/plan_goal"
+        },
+        {
+          "$ref": "#/functions/compare_break_vs_keep"
+        },
+        {
+          "$ref": "#/functions/compare_housing"
+        }
+      ]
+    }
+  }
+}
