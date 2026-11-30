@@ -12,3 +12,6 @@ node_modules/
 
 # 대화 보기용 임시 시각화
 .vis/
+
+# 기록을 묶어 만든 파일 (프로토타입/생성UI_비교에서 npm run dashboard)
+대시보드.html

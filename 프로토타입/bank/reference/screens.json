@@ -30,5 +30,25 @@
         "type": "string"
       }
     ]
+  },
+  {
+    "screen_id": "account_detail",
+    "title": "계좌 상세",
+    "params": [
+      {
+        "name": "account_id",
+        "type": "string"
+      }
+    ]
+  },
+  {
+    "screen_id": "card_bill",
+    "title": "카드 청구서",
+    "params": []
+  },
+  {
+    "screen_id": "standing_orders",
+    "title": "자동이체 관리",
+    "params": []
   }
 ]

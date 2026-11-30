@@ -150,17 +150,32 @@ export type IncomeSummary = { salary_day?: number; monthly_income_won: Won; by_m
 export type SpendSummary = { fixed_won: Won; variable_avg_won: Won; surplus_won: Won; fixed_items: { label: string; amount_won: Won; source: 'standing_order' | 'card' | 'pattern' }[] };
 export type UpcomingDebits = { until: DateStr; items: { on: DateStr; label: string; amount_won: Won; from_account_id: Id }[] };
 export type PaymentSearch = { keyword: string; count: number; rows: { on: DateStr; merchant: string; amount_won: Won }[]; last_on?: DateStr; last_amount_won?: Won; pay_day?: number; next_expected_on?: DateStr };
-export type BalanceProjection = { daily_spend_won: Won; until: DateStr; points: { on: DateStr; balance_won: Won }[]; min_balance_won: Won; short_on?: DateStr };
-export type PrefCheck = { account_id: Id; items: { condition_id: Id; label: string; status: PrefStatus; months_met?: number; missing?: string; rate_add: RatePct }[]; missed_rate: RatePct; missed_interest_won: Won };
-export type GoalPlan = { goal_won: Won; months: number; rate_pct: RatePct; product_id: Id; start_won: Won; monthly_needed_won: Won; capacity_won: Won; within_capacity: boolean; over_capacity_won: Won; interest_won: Won; final_balance_won: Won; curve: { month: number; balance_won: Won }[] };
-export type BreakCompare = { on: DateStr; termination: Quote; prepayment: Quote; lost_interest_won: Won; saved_interest_won: Won; fee_won: Won; net_won: Won };
-export type HousingCompare = {
-  years: number;
-  options: { option: 'jeonse' | 'monthly' | 'buy'; points: { year: number; net_worth_won: Won }[]; final_won: Won }[];
-  assumptions: { key: string; value: number | boolean }[];
-  basis: string[];
-  policies_applied: Id[];
-  loan_product_id: Id;
+export type BalanceProjection = {
+  balance_won: Won; until: DateStr; days: number;
+  debits: { on: DateStr; label: string; amount_won: Won }[]; debits_total_won: Won;
+  spendable_won: Won; safe_daily_won: Won;
+  daily_spend_won: Won; points: { on: DateStr; balance_won: Won }[]; min_balance_won: Won; short_on?: DateStr;
+};
+export type PrefCheck = { account_id: Id; items: { condition_id: Id; label: string; status: PrefStatus; months_met?: number; missing?: string; rate_add: RatePct }[]; conditions_total: number; conditions_met: number; conditions_unmet: number; missed_rate: RatePct; missed_interest_won: Won; deadline_on: DateStr };
+export type GoalPlan = { goal_won: Won; months: number; rate_pct: RatePct; product_id: Id; start_won: Won; monthly_needed_won: Won; capacity_won: Won; within_capacity: boolean; over_capacity_won: Won; months_within_capacity?: number; interest_won: Won; final_balance_won: Won; curve: { month: number; balance_won: Won }[] };
+export type BreakCompare = { on: DateStr; termination: Quote; prepayment: Quote; lost_interest_won: Won; saved_interest_won: Won; fee_won: Won; net_won: Won; basis: string[] };
+export type RentVsJeonse = {
+  deposit_won: Won; max_deposit_won: Won; cash_won: Won; loan_won: Won; loan_limit_won: Won; over_limit_won: Won; loan_rate_pct: RatePct;
+  current_rent_won: Won; jeonse_monthly_won: Won; saving_monthly_won: Won;
+  policy?: { policy_id: Id; name: string; rate_pct: RatePct; jeonse_monthly_won: Won; saving_monthly_won: Won };
+  loan_product_id: Id; basis: string[];
+};
+export type SalarySplit = {
+  salary_day?: number; income_won: Won; fixed_won: Won; fixed_items: { label: string; amount_won: Won }[]; living_won: Won;
+  saving_now_won: Won; max_save_won: Won; save_won: Won; left_won: Won; parts: { label: string; amount_won: Won }[];
+};
+export type Overview = {
+  as_of: DateStr;
+  card_bill?: { card_id: Id; due_on: DateStr; amount_won: Won };
+  loans: { account_id: Id; name: string; balance_won: Won; rate_pct: RatePct; next_on: DateStr; next_amount_won: Won; maturity_on: DateStr }[];
+  savings: { account_id: Id; name: string; balance_won: Won; monthly_won?: Won; paid_count?: number; total_count?: number; maturity_on: DateStr }[];
+  standing_orders: { payee: string; amount_won?: Won; day: number; next_on: DateStr }[]; standing_total_won: Won;
+  salary?: { day: number; last_on: DateStr; last_amount_won: Won; next_on: DateStr };
 };
 export type Preview = {
   tool: string;

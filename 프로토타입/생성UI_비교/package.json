@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --port 5214 --strictPort",
+    "dev": "vite --port 5214 --strictPort --open /a2ui-test.html",
+    "dashboard": "vite build",
     "catalog": "node make_catalog.mjs && node check_catalog.mjs"
   },
   "dependencies": {

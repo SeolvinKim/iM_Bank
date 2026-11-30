@@ -7,15 +7,16 @@ import path from 'node:path';
 
 const CLAUDE = path.join(process.env.APPDATA, 'npm/node_modules/@anthropic-ai/claude-code/bin/claude.exe');
 const CODEX = path.join(process.env.LOCALAPPDATA, 'Programs/OpenAI/Codex/bin/codex.exe');
-const MODELS = {
+export const MODELS = {
   haiku: { cli: 'claude', id: 'haiku', label: 'Claude Haiku' },
   sonnet: { cli: 'claude', id: 'sonnet', label: 'Claude Sonnet' },
+  sonnet_think: { cli: 'claude', id: 'sonnet', label: 'Claude Sonnet (생각 보통)', effort: 'medium' }, // 기본은 생각을 짧게(low) 돌린다. 화면 구성이 달라지는지 보려고 둔 것
   luna: { cli: 'codex', id: 'yong/gpt-6-luna', label: 'GPT Luna' },
   // Claude Code 구독 한도에 걸렸을 때 쓰는 경로. 같은 모델을 Codex(opencodex 라우터)로 부른다. 위 haiku·sonnet 기록과 섞지 않는다
   haiku_cx: { cli: 'codex', id: 'anthropic/claude-haiku-5-5', label: 'Claude Haiku (Codex 경유)' },
   sonnet_cx: { cli: 'codex', id: 'anthropic/claude-sonnet-5-5', label: 'Claude Sonnet (Codex 경유)' },
 };
-const RUNS = path.resolve(import.meta.dirname, '../runs');
+export const RUNS = path.resolve(import.meta.dirname, '../runs');
 const WORK = path.join(os.tmpdir(), 'im_genui_run'); // 빈 폴더에서 실행해 저장소 지침이 딸려 가지 않게 한다
 fs.mkdirSync(WORK, { recursive: true });
 
@@ -24,14 +25,14 @@ const CODEX_LEAN = ['plugins', 'hooks', 'apps', 'memories', 'multi_agent', 'mult
   'image_generation', 'shell_tool', 'unified_exec', 'view_image', 'goals', 'tool_suggest', 'skill_search']
   .flatMap(f => ['--disable', f]).concat(['-c', 'project_doc_max_bytes=0', '-c', 'mcp_servers={}', '-c', 'model_reasoning_effort="low"']); // Claude 쪽 --effort low와 맞춘다
 
-function runClaude(id, system, user, emit, end) {
+function runClaude(id, system, user, emit, end, effort = 'low') {
   const sysFile = path.join(WORK, `sys_${process.pid}_${Date.now()}.txt`);
   fs.writeFileSync(sysFile, system);
   const env = { ...process.env }; delete env.CLAUDECODE; delete env.CLAUDE_CODE_ENTRYPOINT;
   const p = spawn(CLAUDE, ['-p', user, '--model', id, '--output-format', 'stream-json', '--include-partial-messages', '--verbose',
     '--system-prompt-file', sysFile, '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence',
     // --effort low: 답을 쓰기 전 "생각"을 짧게 한다. 기본값이면 Haiku가 첫 글자까지 13~15초, low면 약 3초였다(2026-11-27 측정)
-    '--tools', '', '--setting-sources', '', '--effort', 'low'], { env, cwd: WORK, stdio: ['ignore', 'pipe', 'pipe'] });
+    '--tools', '', '--setting-sources', '', '--effort', effort], { env, cwd: WORK, stdio: ['ignore', 'pipe', 'pipe'] });
   let buf = '', err = '', usage = null, thought = false;
   p.stdout.on('data', d => {
     buf += d; let i;
@@ -91,7 +92,7 @@ export function apiPlugin() {
             let timedOut = false;
             const child = (m.cli === 'claude' ? runClaude : runCodex)(m.id, system, user,
               d => d && line({ t: Date.now() - t0, d }),
-              (usage, err) => { clearTimeout(timer); line({ done: true, t: Date.now() - t0, usage, err: (timedOut ? '150초 제한으로 멈췄다. ' : '') + String(err || '').slice(0, 500) }); res.end(); });
+              (usage, err) => { clearTimeout(timer); line({ done: true, t: Date.now() - t0, usage, err: (timedOut ? '150초 제한으로 멈췄다. ' : '') + String(err || '').slice(0, 500) }); res.end(); }, m.effort);
             const timer = setTimeout(() => { timedOut = true; child.kill(); }, 150000); // 한 번이 멈춰도 전체 측정이 서지 않게
             res.on('close', () => child.kill()); // 브라우저가 끊으면 실행도 멈춘다
             return;

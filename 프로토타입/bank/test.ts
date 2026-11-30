@@ -1,12 +1,12 @@
 // 실행: node --test test.ts
-// 시나리오 6개의 정답(expect)을 가짜 은행으로 돌려 보고, 문서·카탈로그·코드가 서로 맞는지 본다.
+// 시나리오 12개의 정답(expect)을 가짜 은행으로 돌려 보고, 문서·카탈로그·코드가 서로 맞는지 본다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createSession, modelTools, type ToolResult } from './tools.ts';
 import { KIM, RULES, SCENARIOS, TOOLS } from './load.ts';
-import type { BalanceProjection, BreakCompare, HousingCompare, PaymentSearch, PrefCheck, GoalPlan } from './types.ts';
+import type { BalanceProjection, BreakCompare, Overview, PaymentSearch, PrefCheck, GoalPlan, RentVsJeonse, SalarySplit } from './types.ts';
 
 type Obj = Record<string, unknown>;
 const ok = (r: ToolResult): unknown => { assert.equal(r.ok, true, JSON.stringify(r)); return (r as { result: unknown }).result; };
@@ -20,12 +20,12 @@ function at(outs: Obj, path: string): unknown {     // 'T9.prepayment.account_id
 const spec = (id: string) => { const t = TOOLS.find(x => x.id === id); assert.ok(t, id); return t; };
 const props = (id: string) => (spec(id).inputSchema as { properties: Record<string, { minimum?: number; maximum?: number; type?: string }> }).properties;
 
-test('카탈로그 도구 18개가 모두 구현돼 있다', () => {
+test('카탈로그 도구 20개가 모두 구현돼 있다', () => {
   assert.deepEqual([...createSession().ids].sort(), TOOLS.map(t => t.id).sort());
 });
 
-test('AI에게는 질문 단위 도구 6개만 보이고, 내부 함수는 밖에서 못 부른다', () => {
-  assert.equal(modelTools().length, 6);
+test('AI에게는 질문 단위 도구 8개만 보이고, 내부 함수는 밖에서 못 부른다', () => {
+  assert.equal(modelTools().length, 8);
   const s = createSession();
   for (const t of TOOLS.filter(x => x.call === 'internal')) assert.equal((s.call(t.id) as { error?: string }).error, 'not_callable');
 });
@@ -84,21 +84,39 @@ test('가상 고객의 이야기가 데이터와 맞다', () => {
   assert.ok(safe.min_balance_won > 0 && !safe.short_on, '평소대로 쓰면 버틴다');
   const tight = ok(s.call('project_balance', { daily_spend_won: 40_000 })) as BalanceProjection;
   assert.ok(tight.short_on, '하루 4만 원이면 모자라는 날이 생긴다');
+  assert.equal(safe.spendable_won, safe.balance_won - safe.debits_total_won);
+  assert.ok(safe.safe_daily_won > safe.daily_spend_won && safe.safe_daily_won < 40_000, '쓸 수 있는 하루 금액은 평소 지출보다 크고 4만 원보다 작다');
 
   const goal = ok(s.call('plan_goal', { goal_won: 50_000_000, months: 36 })) as GoalPlan;
   assert.ok(goal.final_balance_won >= 50_000_000);
   assert.equal(goal.monthly_needed_won % 10_000, 0);
+  assert.equal(goal.within_capacity, false, '3년 5,000만 원은 저축 여력을 넘는다');
+  const fit = goal.months_within_capacity ?? 0;
+  assert.ok(fit > 36 && (ok(s.call('plan_goal', { goal_won: 50_000_000, months: fit })) as GoalPlan).within_capacity, '여력대로 모으는 기한은 36개월보다 길고, 그 기한이면 여력 안이다');
 
   const br = ok(s.call('compare_break_vs_keep')) as BreakCompare;
   assert.equal(br.net_won, br.saved_interest_won - br.lost_interest_won - br.fee_won);
   assert.ok(br.fee_won > 0);
+  assert.ok(br.basis.length >= 3);
 
-  const h = ok(s.call('compare_housing', { years: 10 })) as HousingCompare;
-  assert.deepEqual(h.options.map(o => o.option), ['jeonse', 'monthly', 'buy']);
-  assert.deepEqual(h.policies_applied, []);
-  const h2 = ok(s.call('compare_housing', { years: 10, homeless: true })) as HousingCompare;
-  assert.deepEqual(h2.policies_applied, ['pol_dg_youth_rent']);
-  assert.ok(h2.options[0].final_won > h.options[0].final_won, '이자 지원을 넣으면 전세 쪽이 나아진다');
+  const mv = ok(s.call('compare_rent_vs_jeonse')) as RentVsJeonse;
+  assert.equal(mv.deposit_won, mv.max_deposit_won);
+  assert.equal(mv.over_limit_won, 0, '닿을 수 있는 보증금은 대출 한도 안이다');
+  assert.ok(mv.jeonse_monthly_won < mv.current_rent_won, '그 보증금이면 지금 월세보다 덜 든다');
+  assert.equal(mv.policy?.policy_id, 'pol_dg_youth_rent');
+  assert.ok((mv.policy?.jeonse_monthly_won ?? Infinity) < mv.jeonse_monthly_won, '이자 지원을 받으면 더 줄어든다');
+  assert.ok((ok(s.call('compare_rent_vs_jeonse', { deposit_won: 150_000_000 })) as RentVsJeonse).over_limit_won > 0, '보증금을 크게 잡으면 한도를 넘는다');
+
+  const sp = ok(s.call('split_salary')) as SalarySplit;
+  assert.equal(sp.parts.reduce((x, y) => x + y.amount_won, 0), sp.income_won, '네 조각을 더하면 월급이다');
+  assert.equal(sp.save_won, 500_000);
+
+  const ov = ok(s.call('get_overview')) as Overview;
+  assert.deepEqual(ov.card_bill, { card_id: 'card_0002', due_on: '2026-12-14', amount_won: 69_800 });
+  assert.equal(ov.loans[0].next_on, '2026-12-05');
+  assert.equal(ov.savings[0].maturity_on, '2027-11-26', '적금이 예금보다 앞에 온다');
+  assert.equal(ov.standing_orders.length, 7);
+  assert.deepEqual(ov.salary, { day: 25, last_on: '2026-11-25', last_amount_won: 2_100_000, next_on: '2026-12-25' });
 });
 
 test('G4: 투자성 상품을 바로 실행하는 버튼 도구가 없다', () => {

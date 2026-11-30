@@ -152,6 +152,9 @@ const policies: Policy[] = [
 const screens: Screen[] = [
   { screen_id: 'tx_history', title: '거래내역', params: [{ name: 'keyword', type: 'string' }, { name: 'from', type: 'date' }, { name: 'to', type: 'date' }] },
   { screen_id: 'loan_apply', title: '대출 신청', params: [{ name: 'product_id', type: 'string' }, { name: 'prequal_ref', type: 'string' }] },
+  { screen_id: 'account_detail', title: '계좌 상세', params: [{ name: 'account_id', type: 'string' }] },
+  { screen_id: 'card_bill', title: '카드 청구서', params: [] },
+  { screen_id: 'standing_orders', title: '자동이체 관리', params: [] },
 ];
 const reference: Reference = { products, policies, screens };
 

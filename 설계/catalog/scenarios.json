@@ -1,6 +1,384 @@
 {
-  "$comment": "1차 시나리오 6개 = 평가 질문과 정답. 모양은 설계/데이터스키마.md 6장 Scenario·Expect. 번호·시점·상태는 기획안.md 3장에만 적는다.",
+  "$comment": "평가 질문과 정답. 1차 시나리오 6개(기획안 3장 기준 S1~S4를 지난 것)와 간단한 질문 1개(pay). numbers = 화면에 보여야 하는 은행 결론 값. 모양은 설계/데이터스키마.md 6장 Scenario·Expect.",
   "scenarios": [
+    {
+      "id": "safe",
+      "utterances": [
+        "이번 달 얼마까지 써도 돼?",
+        "월급날까지 버틸 수 있어?"
+      ],
+      "tools": [
+        "T5"
+      ],
+      "buttons": [
+        "W2",
+        "W1"
+      ],
+      "rules": [
+        "G1",
+        "G2"
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "T5"
+          }
+        ],
+        "parts": {
+          "chart": [
+            1,
+            3
+          ],
+          "slider": [
+            0,
+            2
+          ],
+          "button": [
+            1,
+            3
+          ]
+        },
+        "numbers": [
+          {
+            "path": "T5.spendable_won",
+            "label": "월급날까지 쓸 수 있는 돈"
+          },
+          {
+            "path": "T5.safe_daily_won",
+            "label": "하루에 쓸 수 있는 돈"
+          },
+          {
+            "path": "T5.debits_total_won",
+            "label": "그때까지 나갈 돈"
+          }
+        ],
+        "slider": {
+          "tool": "T5",
+          "arg": "daily_spend_won"
+        },
+        "button": {
+          "tool": "W2",
+          "with": {
+            "kind": "balance_below"
+          }
+        }
+      }
+    },
+    {
+      "id": "pref",
+      "utterances": [
+        "나 우대금리 다 받고 있어?",
+        "우대 조건 뭐 놓쳤어?"
+      ],
+      "tools": [
+        "T4"
+      ],
+      "buttons": [
+        "W2",
+        "W1"
+      ],
+      "rules": [
+        "G2"
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "T4"
+          }
+        ],
+        "parts": {
+          "chart": [
+            0,
+            1
+          ],
+          "slider": [
+            0,
+            1
+          ],
+          "button": [
+            1,
+            3
+          ]
+        },
+        "numbers": [
+          {
+            "path": "T4[0].missed_rate",
+            "label": "못 받는 금리"
+          },
+          {
+            "path": "T4[0].missed_interest_won",
+            "label": "못 받는 이자"
+          }
+        ],
+        "button": {
+          "tool": "W2",
+          "with": {
+            "kind": "date"
+          },
+          "bind": {
+            "on": "T4[0].deadline_on"
+          }
+        }
+      }
+    },
+    {
+      "id": "goal",
+      "utterances": [
+        "3년 안에 5,000만 원 모으려면?",
+        "5천 모으려면 매달 얼마 넣어야 해?"
+      ],
+      "tools": [
+        "T7"
+      ],
+      "buttons": [
+        "W1",
+        "W3"
+      ],
+      "rules": [
+        "G1",
+        "G2"
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "T7",
+            "args": {
+              "goal_won": 50000000,
+              "months": 36
+            }
+          }
+        ],
+        "parts": {
+          "chart": [
+            1,
+            3
+          ],
+          "slider": [
+            1,
+            3
+          ],
+          "button": [
+            1,
+            3
+          ]
+        },
+        "numbers": [
+          {
+            "path": "T7.monthly_needed_won",
+            "label": "매달 필요한 돈"
+          },
+          {
+            "path": "T7.capacity_won",
+            "label": "내 저축 여력"
+          },
+          {
+            "path": "T7.months_within_capacity",
+            "label": "여력대로 모으면 걸리는 개월"
+          }
+        ],
+        "slider": {
+          "tool": "T7",
+          "arg": "months"
+        },
+        "button": {
+          "tool": "W1",
+          "bind": {
+            "monthly_won": "T7.monthly_needed_won"
+          }
+        }
+      }
+    },
+    {
+      "id": "break",
+      "utterances": [
+        "적금 깨서 대출 갚을까?",
+        "적금 해지하고 대출 갚는 게 나아?"
+      ],
+      "tools": [
+        "T9"
+      ],
+      "buttons": [
+        "W4",
+        "W5"
+      ],
+      "rules": [
+        "G2",
+        "G5"
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "T9"
+          }
+        ],
+        "parts": {
+          "chart": [
+            1,
+            2
+          ],
+          "slider": [
+            0,
+            1
+          ],
+          "button": [
+            1,
+            3
+          ]
+        },
+        "numbers": [
+          {
+            "path": "T9.net_won",
+            "label": "깨서 갚으면 남는 돈"
+          },
+          {
+            "path": "T9.lost_interest_won",
+            "label": "잃는 이자"
+          },
+          {
+            "path": "T9.saved_interest_won",
+            "label": "아끼는 이자"
+          },
+          {
+            "path": "T9.fee_won",
+            "label": "중도상환수수료"
+          }
+        ],
+        "button": {
+          "tool": "W5",
+          "bind": {
+            "account_id": "T9.prepayment.account_id",
+            "amount_won": "T9.prepayment.input.amount"
+          }
+        }
+      }
+    },
+    {
+      "id": "split",
+      "utterances": [
+        "월급 들어오면 어떻게 나눌까?",
+        "월급에서 얼마나 저축할 수 있어?"
+      ],
+      "tools": [
+        "T12"
+      ],
+      "buttons": [
+        "W1"
+      ],
+      "rules": [
+        "G2"
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "T12"
+          }
+        ],
+        "parts": {
+          "chart": [
+            1,
+            2
+          ],
+          "slider": [
+            1,
+            2
+          ],
+          "button": [
+            1,
+            3
+          ]
+        },
+        "numbers": [
+          {
+            "path": "T12.income_won",
+            "label": "월급"
+          },
+          {
+            "path": "T12.max_save_won",
+            "label": "저축할 수 있는 최대 금액"
+          },
+          {
+            "path": "T12.left_won",
+            "label": "남는 돈"
+          }
+        ],
+        "slider": {
+          "tool": "T12",
+          "arg": "save_won"
+        },
+        "button": {
+          "tool": "W1",
+          "bind": {
+            "monthly_won": "T12.save_won"
+          }
+        }
+      }
+    },
+    {
+      "id": "move",
+      "utterances": [
+        "지금 월세인데 전세로 옮기면 한 달 부담이 얼마나 달라져?",
+        "월세 계속 살까, 전세로 갈까?"
+      ],
+      "tools": [
+        "T10"
+      ],
+      "buttons": [
+        "T11",
+        "W2",
+        "W6"
+      ],
+      "rules": [
+        "G1",
+        "G2",
+        "G5",
+        "G6"
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "T10"
+          }
+        ],
+        "parts": {
+          "chart": [
+            1,
+            2
+          ],
+          "slider": [
+            1,
+            2
+          ],
+          "button": [
+            1,
+            3
+          ]
+        },
+        "numbers": [
+          {
+            "path": "T10.current_rent_won",
+            "label": "지금 월세"
+          },
+          {
+            "path": "T10.jeonse_monthly_won",
+            "label": "전세로 옮기면 한 달에 드는 돈"
+          },
+          {
+            "path": "T10.max_deposit_won",
+            "label": "닿을 수 있는 보증금"
+          }
+        ],
+        "slider": {
+          "tool": "T10",
+          "arg": "deposit_won"
+        },
+        "button": {
+          "tool": "T11",
+          "bind": {
+            "product_id": "T10.loan_product_id"
+          }
+        }
+      }
+    },
     {
       "id": "pay",
       "utterances": [
@@ -59,81 +437,73 @@
       }
     },
     {
-      "id": "safe",
+      "id": "card",
       "utterances": [
-        "이번 달 얼마까지 써도 돼?",
-        "월급날까지 버틸 수 있어?"
+        "이번 달 카드값 얼마 나와?",
+        "카드 결제일 언제야?"
       ],
       "tools": [
-        "T5"
+        "T13"
       ],
       "buttons": [
-        "W2",
-        "W1"
+        "W7"
       ],
-      "rules": [
-        "G1",
-        "G2"
-      ],
+      "rules": [],
       "expect": {
         "calls": [
           {
-            "tool": "T5"
+            "tool": "T13"
           }
         ],
         "parts": {
           "chart": [
-            1,
-            2
+            0,
+            1
           ],
           "slider": [
-            1,
-            2
+            0,
+            0
           ],
           "button": [
             1,
-            3
+            2
           ]
         },
         "numbers": [
           {
-            "path": "T5.min_balance_won",
-            "label": "가장 낮은 잔액"
+            "path": "T13.card_bill.amount_won",
+            "label": "카드 결제 금액"
+          },
+          {
+            "path": "T13.card_bill.due_on",
+            "label": "결제일"
           }
         ],
-        "slider": {
-          "tool": "T5",
-          "arg": "daily_spend_won"
-        },
         "button": {
-          "tool": "W2",
+          "tool": "W7",
           "with": {
-            "kind": "balance_below",
-            "threshold_won": 100000
+            "screen_id": "card_bill"
           }
         }
       }
     },
     {
-      "id": "pref",
+      "id": "loan",
       "utterances": [
-        "나 우대금리 다 받고 있어?",
-        "우대 조건 뭐 놓쳤어?"
+        "대출 이자 언제 얼마 나가?",
+        "다음 대출 이자 얼마야?"
       ],
       "tools": [
-        "T4"
+        "T13"
       ],
       "buttons": [
-        "W1",
-        "W2"
+        "W7"
       ],
-      "rules": [
-        "G2"
-      ],
+      "rules": [],
       "expect": {
         "calls": [
           {
-            "tool": "T4"
+            "tool": "T13"
           }
         ],
         "parts": {
@@ -143,216 +513,187 @@
           ],
           "slider": [
             0,
-            1
+            0
           ],
           "button": [
             1,
-            3
+            2
           ]
         },
         "numbers": [
           {
-            "path": "T4[0].missed_rate",
-            "label": "못 받는 금리"
+            "path": "T13.loans[0].next_amount_won",
+            "label": "다음 이자"
           },
           {
-            "path": "T4[0].missed_interest_won",
-            "label": "못 받는 이자"
+            "path": "T13.loans[0].next_on",
+            "label": "납입일"
           }
         ],
         "button": {
-          "tool": "W1",
+          "tool": "W7",
           "with": {
-            "monthly_won": 500000
-          }
-        }
-      }
-    },
-    {
-      "id": "goal",
-      "utterances": [
-        "3년 안에 5,000만 원 모으려면?",
-        "5천 모으려면 매달 얼마 넣어야 해?"
-      ],
-      "tools": [
-        "T7"
-      ],
-      "buttons": [
-        "W1",
-        "W3"
-      ],
-      "rules": [
-        "G1",
-        "G2"
-      ],
-      "expect": {
-        "calls": [
-          {
-            "tool": "T7",
-            "args": {
-              "goal_won": 50000000,
-              "months": 36
-            }
-          }
-        ],
-        "parts": {
-          "chart": [
-            1,
-            2
-          ],
-          "slider": [
-            1,
-            3
-          ],
-          "button": [
-            1,
-            3
-          ]
-        },
-        "numbers": [
-          {
-            "path": "T7.monthly_needed_won",
-            "label": "매달 필요한 저축액"
-          }
-        ],
-        "slider": {
-          "tool": "T7",
-          "arg": "months"
-        },
-        "button": {
-          "tool": "W1",
+            "screen_id": "account_detail"
+          },
           "bind": {
-            "monthly_won": "T7.monthly_needed_won"
+            "account_id": "T13.loans[0].account_id"
           }
         }
       }
     },
     {
-      "id": "break",
+      "id": "maturity",
       "utterances": [
-        "적금 깨서 대출 갚을까?",
-        "적금 해지하고 대출 갚는 게 나아?"
+        "적금 만기 언제야?",
+        "적금 몇 번 냈어?"
       ],
       "tools": [
-        "T9"
+        "T13"
       ],
       "buttons": [
-        "W4",
-        "W5"
+        "W7"
       ],
-      "rules": [
-        "G2",
-        "G5"
-      ],
+      "rules": [],
       "expect": {
         "calls": [
           {
-            "tool": "T9"
+            "tool": "T13"
           }
         ],
         "parts": {
           "chart": [
-            1,
-            2
-          ],
-          "slider": [
             0,
             1
           ],
+          "slider": [
+            0,
+            0
+          ],
           "button": [
             1,
-            3
+            2
           ]
         },
         "numbers": [
           {
-            "path": "T9.lost_interest_won",
-            "label": "잃는 이자"
+            "path": "T13.savings[0].maturity_on",
+            "label": "만기일"
           },
           {
-            "path": "T9.saved_interest_won",
-            "label": "아끼는 이자"
-          },
-          {
-            "path": "T9.fee_won",
-            "label": "중도상환수수료"
+            "path": "T13.savings[0].balance_won",
+            "label": "지금 모인 돈"
           }
         ],
         "button": {
-          "tool": "W5",
+          "tool": "W7",
+          "with": {
+            "screen_id": "account_detail"
+          },
           "bind": {
-            "account_id": "T9.prepayment.account_id",
-            "amount_won": "T9.prepayment.input.amount"
+            "account_id": "T13.savings[0].account_id"
           }
         }
       }
     },
     {
-      "id": "house",
+      "id": "auto",
       "utterances": [
-        "전세, 월세, 매매 중에 뭐가 나아?",
-        "집 살까 전세 살까?"
+        "자동이체 뭐 걸려 있어?",
+        "매달 자동으로 나가는 거 뭐 있어?"
       ],
       "tools": [
-        "T10"
+        "T13"
       ],
       "buttons": [
-        "T11",
-        "W6",
-        "W2"
+        "W7"
       ],
-      "rules": [
-        "G1",
-        "G2",
-        "G3",
-        "G5",
-        "G6"
-      ],
+      "rules": [],
       "expect": {
         "calls": [
           {
-            "tool": "T10",
-            "args": {
-              "years": 10
-            }
+            "tool": "T13"
           }
         ],
         "parts": {
           "chart": [
-            1,
-            2
+            0,
+            1
           ],
           "slider": [
-            2,
-            4
+            0,
+            0
           ],
           "button": [
             1,
-            3
+            2
           ]
         },
         "numbers": [
           {
-            "path": "T10.options[0].final_won",
-            "label": "전세 순자산"
+            "path": "T13.standing_total_won",
+            "label": "매달 자동이체 합계"
           },
           {
-            "path": "T10.options[1].final_won",
-            "label": "월세 순자산"
-          },
-          {
-            "path": "T10.options[2].final_won",
-            "label": "매매 순자산"
+            "path": "T13.standing_orders[0].payee",
+            "label": "가장 가까운 자동이체"
           }
         ],
-        "slider": {
-          "tool": "T10",
-          "arg": "home_price_growth_pct"
-        },
         "button": {
-          "tool": "T11",
-          "bind": {
-            "product_id": "T10.loan_product_id"
+          "tool": "W7",
+          "with": {
+            "screen_id": "standing_orders"
+          }
+        }
+      }
+    },
+    {
+      "id": "salary",
+      "utterances": [
+        "월급 언제 들어와?",
+        "이번 달 월급 들어왔어?"
+      ],
+      "tools": [
+        "T13"
+      ],
+      "buttons": [
+        "W7"
+      ],
+      "rules": [],
+      "expect": {
+        "calls": [
+          {
+            "tool": "T13"
+          }
+        ],
+        "parts": {
+          "chart": [
+            0,
+            1
+          ],
+          "slider": [
+            0,
+            0
+          ],
+          "button": [
+            1,
+            2
+          ]
+        },
+        "numbers": [
+          {
+            "path": "T13.salary.last_amount_won",
+            "label": "지난 월급"
+          },
+          {
+            "path": "T13.salary.next_on",
+            "label": "다음 월급일"
+          }
+        ],
+        "button": {
+          "tool": "W7",
+          "with": {
+            "screen_id": "tx_history",
+            "keyword": "급여"
           }
         }
       }

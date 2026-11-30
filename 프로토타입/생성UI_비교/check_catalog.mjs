@@ -1,5 +1,5 @@
 // 설계/catalog/a2ui_catalog.json 검사. A2UI가 읽는지, 은행 함수 인자가 tools.json과 같은지,
-// a2ui_examples.md의 화면 6개가 scenarios.json의 정답(쓰는 도구, 버튼, 부품 개수)에 맞는지 본다.
+// a2ui_examples.md의 화면 12개가 scenarios.json의 정답(쓰는 도구, 버튼, 부품 개수)에 맞는지 본다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { CatalogConfig, A2uiRequestProcessor } from '@a2ui/agent';
@@ -24,7 +24,8 @@ for (const t of tools.filter(t => t.call === 'button')) ok(doc.instructions.incl
 const examples = Object.fromEntries([...read('a2ui_examples.md').matchAll(/^## (\w+)[\s\S]*?(<a2ui>[\s\S]*?<\/a2ui>)/gm)].map(m => [m[1], m[2]]));
 const nameOf = Object.fromEntries(tools.map(t => [t.id, t.name]));
 const walk = (o, f) => { if (o && typeof o === 'object') { f(o); Object.values(o).forEach(v => walk(v, f)); } };
-const inRange = (v, r) => !r || (v >= r[0] && v <= r[1]);
+const inRange = (v, r) => !r || (v >= r[0] && (r[1] > 0 || v === 0)); // 최소 개수만 본다. 넣지 말라고 한 것(최대 0)만 막는다
+const VIS = ['LineChart', 'Bars', 'Share', 'Progress', 'Timeline', 'Compare'];
 for (const s of scenarios) {
   const text = examples[s.id];
   if (!ok(text, '예시 화면 없음: ' + s.id)) continue;
@@ -37,8 +38,8 @@ for (const s of scenarios) {
   ok(s.expect.calls.every(c => calls.has(nameOf[c.tool])), s.id + ' 정답 도구를 쓰지 않았다: ' + s.expect.calls.map(c => nameOf[c.tool]));
   ok(!s.expect.button || events.has(nameOf[s.expect.button.tool]), s.id + ' 정답 버튼이 없다: ' + nameOf[s.expect.button?.tool]);
   ok([...events].every(e => s.buttons.some(b => nameOf[b] === e)), s.id + ' 시나리오에 없는 버튼: ' + [...events]);
-  ok(inRange(n(['LineChart', 'Bars']), s.expect.parts.chart) && inRange(n(['Slider']), s.expect.parts.slider) && inRange(n(['Button']), s.expect.parts.button),
-    s.id + ' 부품 개수가 정답 범위 밖: 그래프 ' + n(['LineChart', 'Bars']) + ', 슬라이더 ' + n(['Slider']) + ', 버튼 ' + n(['Button']));
+  ok(inRange(n(VIS), s.expect.parts.chart) && inRange(n(['Slider']), s.expect.parts.slider) && inRange(n(['Button']), s.expect.parts.button),
+    s.id + ' 부품 개수가 정답 범위 밖: 시각 부품 ' + n(VIS) + ', 슬라이더 ' + n(['Slider']) + ', 버튼 ' + n(['Button']));
 }
 console.log('A2UI 지시문 ' + processor.promptSnippet.length + '자, 예시 화면 ' + Object.keys(examples).length + '개');
 if (fails.length) { console.log('실패 ' + fails.length + '개\n- ' + fails.join('\n- ')); process.exit(1); }

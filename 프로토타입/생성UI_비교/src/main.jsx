@@ -96,7 +96,7 @@ function App() {
   async function replayAll() {
     setBusy('다시 보는 중');
     await Promise.all(WAY_KEYS.map(async w => {
-      const last = runs.filter(r => r.q === q && r.model === model && r.way === w).sort((a, b) => a.stamp.localeCompare(b.stamp)).at(-1);
+      const last = mine.filter(r => r.model === model && r.way === w).sort((a, b) => a.stamp.localeCompare(b.stamp)).at(-1);
       if (!last) return patch(w, blank());
       return runOne(w, q, model, await fetch('/api/runs/' + last.file).then(r => r.json()));
     }));
