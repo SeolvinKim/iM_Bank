@@ -608,11 +608,11 @@
     "at": "2026-03-09T12:00:00+09:00",
     "direction": "out",
     "amount": 5200,
-    "memo": "스타벅스",
+    "memo": "맘스터치",
     "tx_type": "card",
     "merchant": {
-      "name": "스타벅스",
-      "category": "카페"
+      "name": "맘스터치",
+      "category": "외식"
     },
     "balance_after": 1125664
   },
@@ -756,11 +756,11 @@
     "at": "2026-03-26T12:00:00+09:00",
     "direction": "out",
     "amount": 30700,
-    "memo": "스타벅스",
+    "memo": "맘스터치",
     "tx_type": "card",
     "merchant": {
-      "name": "스타벅스",
-      "category": "카페"
+      "name": "맘스터치",
+      "category": "외식"
     },
     "balance_after": 1679764
   },
@@ -2374,11 +2374,11 @@
     "at": "2026-11-01T12:00:00+09:00",
     "direction": "out",
     "amount": 26600,
-    "memo": "스타벅스",
+    "memo": "맘스터치",
     "tx_type": "card",
     "merchant": {
-      "name": "스타벅스",
-      "category": "카페"
+      "name": "맘스터치",
+      "category": "외식"
     },
     "balance_after": 1207633
   },
@@ -2469,11 +2469,11 @@
     "at": "2026-11-06T12:00:00+09:00",
     "direction": "out",
     "amount": 38000,
-    "memo": "스타벅스",
+    "memo": "맘스터치",
     "tx_type": "card",
     "merchant": {
-      "name": "스타벅스",
-      "category": "카페"
+      "name": "맘스터치",
+      "category": "외식"
     },
     "balance_after": 1035400
   },
@@ -2571,11 +2571,11 @@
     "at": "2026-11-22T12:00:00+09:00",
     "direction": "out",
     "amount": 21500,
-    "memo": "스타벅스",
+    "memo": "맘스터치",
     "tx_type": "card",
     "merchant": {
-      "name": "스타벅스",
-      "category": "카페"
+      "name": "맘스터치",
+      "category": "외식"
     },
     "balance_after": 424600
   },

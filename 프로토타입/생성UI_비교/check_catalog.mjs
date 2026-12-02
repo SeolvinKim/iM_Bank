@@ -25,7 +25,7 @@ const examples = Object.fromEntries([...read('a2ui_examples.md').matchAll(/^## (
 const nameOf = Object.fromEntries(tools.map(t => [t.id, t.name]));
 const walk = (o, f) => { if (o && typeof o === 'object') { f(o); Object.values(o).forEach(v => walk(v, f)); } };
 const inRange = (v, r) => !r || (v >= r[0] && (r[1] > 0 || v === 0)); // 최소 개수만 본다. 넣지 말라고 한 것(최대 0)만 막는다
-const VIS = ['LineChart', 'Bars', 'Share', 'Progress', 'Timeline', 'Compare'];
+const VIS = ['LineChart', 'Bars', 'Share', 'Progress', 'Timeline', 'Compare', 'Waterfall'];
 for (const s of scenarios) {
   const text = examples[s.id];
   if (!ok(text, '예시 화면 없음: ' + s.id)) continue;

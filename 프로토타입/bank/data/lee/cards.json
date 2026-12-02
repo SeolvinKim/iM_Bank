@@ -1,0 +1,19 @@
+[
+  {
+    "card_id": "card_2001",
+    "customer_id": "cus_0003",
+    "card_type": "check",
+    "linked_account_id": "acc_2001",
+    "month_spend": 97500
+  },
+  {
+    "card_id": "card_2002",
+    "customer_id": "cus_0003",
+    "card_type": "credit",
+    "linked_account_id": "acc_2001",
+    "due_on": "2026-12-14",
+    "due_amount": 52500,
+    "month_spend": 52500,
+    "installment_fee_rate": 14.9
+  }
+]

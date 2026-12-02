@@ -1,0 +1,9 @@
+{
+  "customer_id": "cus_0003",
+  "birth_date": "2000-09-15",
+  "address": {
+    "sido": "경상북도",
+    "sigungu": "경산시"
+  },
+  "job_type": "employee"
+}

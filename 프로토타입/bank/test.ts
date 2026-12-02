@@ -1,12 +1,13 @@
 // 실행: node --test test.ts
-// 시나리오 12개의 정답(expect)을 가짜 은행으로 돌려 보고, 문서·카탈로그·코드가 서로 맞는지 본다.
+// 시나리오 26개의 정답(expect)을 시나리오마다 정한 가상 고객(personas)으로 돌려 보고, 문서·카탈로그·코드가 서로 맞는지 본다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createSession, modelTools, type ToolResult } from './tools.ts';
-import { KIM, RULES, SCENARIOS, TOOLS } from './load.ts';
-import type { BalanceProjection, BreakCompare, Overview, PaymentSearch, PrefCheck, GoalPlan, RentVsJeonse, SalarySplit } from './types.ts';
+import { situationOf } from './situation.ts';
+import { KIM, PERSONAS, RULES, SCENARIOS, TOOLS } from './load.ts';
+import type { BalanceProjection, BonusPlan, BreakCompare, CardTarget, InstallmentVsSave, DebitDayMove, EmergencyFund, MaturityPayoff, Overview, PaymentSearch, PrefCheck, GoalPlan, RentVsJeonse, SalarySplit } from './types.ts';
 
 type Obj = Record<string, unknown>;
 const ok = (r: ToolResult): unknown => { assert.equal(r.ok, true, JSON.stringify(r)); return (r as { result: unknown }).result; };
@@ -20,12 +21,12 @@ function at(outs: Obj, path: string): unknown {     // 'T9.prepayment.account_id
 const spec = (id: string) => { const t = TOOLS.find(x => x.id === id); assert.ok(t, id); return t; };
 const props = (id: string) => (spec(id).inputSchema as { properties: Record<string, { minimum?: number; maximum?: number; type?: string }> }).properties;
 
-test('카탈로그 도구 20개가 모두 구현돼 있다', () => {
+test('카탈로그 도구 31개가 모두 구현돼 있다', () => {
   assert.deepEqual([...createSession().ids].sort(), TOOLS.map(t => t.id).sort());
 });
 
-test('AI에게는 질문 단위 도구 8개만 보이고, 내부 함수는 밖에서 못 부른다', () => {
-  assert.equal(modelTools().length, 8);
+test('AI에게는 질문 단위 도구 18개만 보이고, 내부 함수는 밖에서 못 부른다', () => {
+  assert.equal(modelTools().length, 18);
   const s = createSession();
   for (const t of TOOLS.filter(x => x.call === 'internal')) assert.equal((s.call(t.id) as { error?: string }).error, 'not_callable');
 });
@@ -39,9 +40,10 @@ test('입력이 범위를 넘거나 모르는 항목이면 되묻는다', () => 
   assert.equal(s.call('preview_terminate', { account_id: 'acc_9999' }).ok, false);
 });
 
-for (const sc of SCENARIOS) {
-  test('시나리오 ' + sc.id + ': 정답대로 계산되고 슬라이더·버튼이 이어진다', () => {
-    const s = createSession(), outs: Obj = {}, e = sc.expect;
+for (const sc of SCENARIOS) for (const who of sc.personas) {
+  test('시나리오 ' + sc.id + ' · ' + who + ': 정답대로 계산되고 슬라이더·버튼이 이어진다', () => {
+    assert.ok(PERSONAS[who], '없는 고객 ' + who);
+    const s = createSession(PERSONAS[who].data), outs: Obj = {}, e = sc.expect;
     for (const c of e.calls) outs[c.tool] = ok(s.call(c.tool, c.args ?? {}));
     for (const n of e.numbers) assert.notEqual(at(outs, n.path), undefined, n.label + ' ' + n.path);
 
@@ -90,9 +92,19 @@ test('가상 고객의 이야기가 데이터와 맞다', () => {
   const goal = ok(s.call('plan_goal', { goal_won: 50_000_000, months: 36 })) as GoalPlan;
   assert.ok(goal.final_balance_won >= 50_000_000);
   assert.equal(goal.monthly_needed_won % 10_000, 0);
+  assert.equal(goal.curve.at(-1)!.paid_won + goal.interest_won, goal.final_balance_won, '넣은 돈 + 이자 = 만기 잔액');
   assert.equal(goal.within_capacity, false, '3년 5,000만 원은 저축 여력을 넘는다');
   const fit = goal.months_within_capacity ?? 0;
   assert.ok(fit > 36 && (ok(s.call('plan_goal', { goal_won: 50_000_000, months: fit })) as GoalPlan).within_capacity, '여력대로 모으는 기한은 36개월보다 길고, 그 기한이면 여력 안이다');
+  assert.ok(goal.capacity_message.includes(fit + '개월'), '여력대로 걸리는 개월을 문장으로도 알린다');
+
+  const ph = ok(s.call('compare_installment_vs_save')) as InstallmentVsSave;
+  assert.ok(ph.capacity_won > ph.installment_monthly_won && ph.save_fast!.months < ph.save_months, '저축 여력이 할부금보다 크면 여력대로 모으는 쪽이 더 빠르다');
+  assert.equal((ok(s.call('compare_installment_vs_save', { price_won: 20_000_000, months: 6 })) as InstallmentVsSave).save_fast, undefined, '할부금이 저축 여력보다 크면 더 빠른 길이 없다');
+
+  const bn = ok(s.call('split_bonus', { bonus_won: 3_000_000, prepay_won: 1_200_000, emergency_won: 800_000 })) as BonusPlan;
+  assert.equal(bn.allocation!.year_gain_won, bn.allocation!.year_prepay_net_won + bn.deposit.interest_won, '1년 동안 생기는 돈 = 아끼는 대출 이자 + 예금 이자');
+  assert.ok(Math.abs(bn.allocation!.year_prepay_net_won - bn.yearly_per_million_won.prepay! * 1.2) <= 1, '120만 원 상환의 1년 이득은 100만 원당 값의 1.2배다');
 
   const br = ok(s.call('compare_break_vs_keep')) as BreakCompare;
   assert.equal(br.net_won, br.saved_interest_won - br.lost_interest_won - br.fee_won);
@@ -119,13 +131,27 @@ test('가상 고객의 이야기가 데이터와 맞다', () => {
   assert.deepEqual(ov.salary, { day: 25, last_on: '2026-11-25', last_amount_won: 2_100_000, next_on: '2026-12-25' });
 });
 
+test('고객 셋은 같은 질문에 다른 결론이 나오도록 데이터가 다르다', () => {
+  const run = (who: string, name: string) => ok(createSession(PERSONAS[who].data).call(name, {}));
+  assert.equal((run('park', 'check_maturity_payoff') as MaturityPayoff).enough, false, '박은 적금 만기 돈으로 대출을 다 못 갚는다');
+  assert.equal((run('kim', 'check_maturity_payoff') as MaturityPayoff).enough, true);
+  assert.equal((run('lee', 'check_emergency_fund') as EmergencyFund).short_won, 0, '이는 비상금 목표를 넘었다');
+  assert.ok((run('park', 'check_emergency_fund') as EmergencyFund).months_liquid < 2);
+  assert.equal((run('lee', 'simulate_debit_day') as DebitDayMove).gain_won, 0, '이는 월세가 이미 월급 뒤라 옮겨도 같다');
+  assert.ok((run('park', 'simulate_debit_day') as DebitDayMove).gain_won > 0);
+  const card = (who: string) => run(who, 'check_card_target') as CardTarget;
+  assert.deepEqual([card('kim').counts, card('park').met_now, card('lee').counts], [true, true, false], '김은 이번 달에 채우면 되고, 박은 이미 채웠고, 이는 채워도 모자란다');
+  assert.equal((run('lee', 'compare_rent_vs_jeonse') as RentVsJeonse).policy, undefined, '이는 대구시 정책 지역 밖이다');
+  assert.equal((run('park', 'check_pref_conditions') as PrefCheck[])[0].conditions_unmet, 0);
+});
+
 test('G4: 투자성 상품을 바로 실행하는 버튼 도구가 없다', () => {
   assert.ok(!TOOLS.some(t => t.risk === 'invest' && t.effect === 'execute'));
 });
 
-test('통장 거래 잔액이 끊기지 않고, 마지막 잔액이 계좌 잔액과 같다', () => {
-  for (const a of KIM.accounts.filter(x => x.kind === 'demand')) {
-    const txs = KIM.transactions.filter(t => t.account_id === a.account_id);
+test('고객마다 통장 거래 잔액이 끊기지 않고, 마지막 잔액이 계좌 잔액과 같다', () => {
+  for (const { data } of Object.values(PERSONAS)) for (const a of data.accounts.filter(x => x.kind === 'demand')) {
+    const txs = data.transactions.filter(t => t.account_id === a.account_id);
     for (let i = 1; i < txs.length; i++) {
       const t = txs[i], prev = txs[i - 1].balance_after ?? 0;
       assert.equal(t.balance_after, prev + (t.direction === 'in' ? t.amount : -t.amount), t.tx_id);
@@ -146,3 +172,15 @@ test('스키마 문서(1~6장)와 types.ts의 타입 이름이 같고, 도구 �
   for (const t of TOOLS) assert.ok(tsNames.has(t.output.replace('[]', '')), t.id + ' 출력 ' + t.output);
 });
 
+
+test('상황 요약에는 숫자가 없고, 고객에 따라 달라진다', () => {
+  const calls: [string, Record<string, unknown>][] = [['plan_goal', { goal_won: 50_000_000, months: 36 }], ['split_bonus', { bonus_won: 3_000_000 }], ['compare_rent_vs_jeonse', {}], ['simulate_debit_day', {}],
+    ['compare_installment_vs_save', {}], ['project_balance', {}], ['compare_break_vs_keep', {}], ['split_salary', {}]];
+  const of = (p: string, tool: string, args: Record<string, unknown>) => situationOf(tool, ok(createSession((PERSONAS as Record<string, { data: Parameters<typeof createSession>[0] }>)[p].data).call(tool, args)));
+  for (const p of Object.keys(PERSONAS)) for (const [tool, args] of calls) {
+    const s = of(p, tool, args);
+    assert.ok(s.length > 0, `${p} ${tool}: 상황이 비었다`);
+    assert.ok(!/\d/.test(s.join('')), `${p} ${tool}: 모델로 가는 상황에 숫자가 있다 (${s.join(', ')})`);
+  }
+  assert.notDeepEqual(of('kim', 'split_bonus', { bonus_won: 3_000_000 }), of('lee', 'split_bonus', { bonus_won: 3_000_000 }), '비상금이 얇은 김과 넉넉한 이는 상황이 달라야 한다');
+});

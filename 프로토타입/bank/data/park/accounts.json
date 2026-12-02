@@ -1,0 +1,46 @@
+[
+  {
+    "account_id": "acc_1001",
+    "customer_id": "cus_0002",
+    "origin": {
+      "institution": "IM",
+      "as_of": "2026-11-27T09:00:00+09:00"
+    },
+    "kind": "demand",
+    "product_name": "iM 주거래통장",
+    "opened_on": "2018-05-14",
+    "status": "active",
+    "balance": 2630000,
+    "masked_number": "508-****-7781"
+  },
+  {
+    "account_id": "acc_1002",
+    "customer_id": "cus_0002",
+    "origin": {
+      "institution": "IM",
+      "as_of": "2026-11-27T09:00:00+09:00"
+    },
+    "kind": "installment",
+    "product_id": "prd_ins",
+    "product_name": "iM 스마트적금(가상)",
+    "opened_on": "2025-11-26",
+    "status": "active",
+    "balance": 3900000,
+    "masked_number": "508-****-7792"
+  },
+  {
+    "account_id": "acc_1004",
+    "customer_id": "cus_0002",
+    "origin": {
+      "institution": "IM",
+      "as_of": "2026-11-27T09:00:00+09:00"
+    },
+    "kind": "loan",
+    "product_id": "prd_credit",
+    "product_name": "iM 직장인신용대출(가상)",
+    "opened_on": "2025-03-10",
+    "status": "active",
+    "balance": 20000000,
+    "masked_number": "508-****-7814"
+  }
+]

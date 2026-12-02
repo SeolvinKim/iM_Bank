@@ -1,0 +1,3808 @@
+[
+  {
+    "tx_id": "tx_0001",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3700,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 4140800
+  },
+  {
+    "tx_id": "tx_0002",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3700,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 4137100
+  },
+  {
+    "tx_id": "tx_0003",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 1300,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 4135800
+  },
+  {
+    "tx_id": "tx_0004",
+    "card_id": "card_2002",
+    "at": "2025-12-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 14900,
+    "memo": "유튜브 프리미엄",
+    "tx_type": "card",
+    "merchant": {
+      "name": "유튜브 프리미엄",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0005",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-07T12:00:00+09:00",
+    "direction": "out",
+    "amount": 8700,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 4127100
+  },
+  {
+    "tx_id": "tx_0006",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-09T12:00:00+09:00",
+    "direction": "out",
+    "amount": 23200,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 4103900
+  },
+  {
+    "tx_id": "tx_0007",
+    "account_id": "acc_2001",
+    "at": "2025-12-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 100000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 4003900
+  },
+  {
+    "tx_id": "tx_0008",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-10T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3900,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 4000000
+  },
+  {
+    "tx_id": "tx_0009",
+    "account_id": "acc_2001",
+    "at": "2025-12-12T09:00:00+09:00",
+    "direction": "out",
+    "amount": 350000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 정○○",
+    "balance_after": 3650000
+  },
+  {
+    "tx_id": "tx_0010",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-12T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3700,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 3646300
+  },
+  {
+    "tx_id": "tx_0011",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-13T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2800,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 3643500
+  },
+  {
+    "tx_id": "tx_0012",
+    "account_id": "acc_2001",
+    "at": "2025-12-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 25000,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 3618500
+  },
+  {
+    "tx_id": "tx_0013",
+    "account_id": "acc_2001",
+    "at": "2025-12-15T09:00:00+09:00",
+    "direction": "out",
+    "amount": 45000,
+    "memo": "LG U+ 통신요금",
+    "tx_type": "cms",
+    "counterparty": "LG유플러스",
+    "balance_after": 3573500
+  },
+  {
+    "tx_id": "tx_0014",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-17T12:00:00+09:00",
+    "direction": "out",
+    "amount": 6600,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 3566900
+  },
+  {
+    "tx_id": "tx_0015",
+    "card_id": "card_2002",
+    "at": "2025-12-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "밀리의서재",
+    "tx_type": "card",
+    "merchant": {
+      "name": "밀리의서재",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0016",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-18T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3300,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 3563600
+  },
+  {
+    "tx_id": "tx_0017",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-19T12:00:00+09:00",
+    "direction": "out",
+    "amount": 22200,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 3541400
+  },
+  {
+    "tx_id": "tx_0018",
+    "account_id": "acc_2001",
+    "at": "2025-12-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 12750,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 3528650
+  },
+  {
+    "tx_id": "tx_0019",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-23T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3700,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 3524950
+  },
+  {
+    "tx_id": "tx_0020",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-24T12:00:00+09:00",
+    "direction": "out",
+    "amount": 23700,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 3501250
+  },
+  {
+    "tx_id": "tx_0021",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-24T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3200,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 3498050
+  },
+  {
+    "tx_id": "tx_0022",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-25T12:00:00+09:00",
+    "direction": "out",
+    "amount": 28900,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 3469150
+  },
+  {
+    "tx_id": "tx_0023",
+    "card_id": "card_2002",
+    "at": "2025-12-25T19:00:00+09:00",
+    "direction": "out",
+    "amount": 25700,
+    "memo": "교보문고",
+    "tx_type": "card",
+    "merchant": {
+      "name": "교보문고",
+      "category": "도서"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0024",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2025-12-27T12:00:00+09:00",
+    "direction": "out",
+    "amount": 20900,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 3448250
+  },
+  {
+    "tx_id": "tx_0025",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-01-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 27100,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 3421150
+  },
+  {
+    "tx_id": "tx_0026",
+    "card_id": "card_2002",
+    "at": "2026-01-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 14900,
+    "memo": "유튜브 프리미엄",
+    "tx_type": "card",
+    "merchant": {
+      "name": "유튜브 프리미엄",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0027",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-01-07T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2100,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 3419050
+  },
+  {
+    "tx_id": "tx_0028",
+    "account_id": "acc_2001",
+    "at": "2026-01-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 100000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 3319050
+  },
+  {
+    "tx_id": "tx_0029",
+    "account_id": "acc_2001",
+    "at": "2026-01-12T09:00:00+09:00",
+    "direction": "out",
+    "amount": 350000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 정○○",
+    "balance_after": 2969050
+  },
+  {
+    "tx_id": "tx_0030",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-01-12T12:00:00+09:00",
+    "direction": "out",
+    "amount": 41300,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 2927750
+  },
+  {
+    "tx_id": "tx_0031",
+    "account_id": "acc_2001",
+    "at": "2026-01-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 50500,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 2877250
+  },
+  {
+    "tx_id": "tx_0032",
+    "account_id": "acc_2001",
+    "at": "2026-01-15T09:00:00+09:00",
+    "direction": "out",
+    "amount": 45000,
+    "memo": "LG U+ 통신요금",
+    "tx_type": "cms",
+    "counterparty": "LG유플러스",
+    "balance_after": 2832250
+  },
+  {
+    "tx_id": "tx_0033",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-01-17T12:00:00+09:00",
+    "direction": "out",
+    "amount": 55200,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 2777050
+  },
+  {
+    "tx_id": "tx_0034",
+    "card_id": "card_2002",
+    "at": "2026-01-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "밀리의서재",
+    "tx_type": "card",
+    "merchant": {
+      "name": "밀리의서재",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0035",
+    "account_id": "acc_2001",
+    "at": "2026-01-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 12750,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 2764300
+  },
+  {
+    "tx_id": "tx_0036",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-01-20T12:00:00+09:00",
+    "direction": "out",
+    "amount": 800,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2763500
+  },
+  {
+    "tx_id": "tx_0037",
+    "card_id": "card_2002",
+    "at": "2026-01-25T19:00:00+09:00",
+    "direction": "out",
+    "amount": 21800,
+    "memo": "교보문고",
+    "tx_type": "card",
+    "merchant": {
+      "name": "교보문고",
+      "category": "도서"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0038",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-01-28T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2900,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2760600
+  },
+  {
+    "tx_id": "tx_0039",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3800,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 2756800
+  },
+  {
+    "tx_id": "tx_0040",
+    "card_id": "card_2002",
+    "at": "2026-02-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 14900,
+    "memo": "유튜브 프리미엄",
+    "tx_type": "card",
+    "merchant": {
+      "name": "유튜브 프리미엄",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0041",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-05T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2200,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2754600
+  },
+  {
+    "tx_id": "tx_0042",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-05T12:00:00+09:00",
+    "direction": "out",
+    "amount": 15400,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 2739200
+  },
+  {
+    "tx_id": "tx_0043",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-07T12:00:00+09:00",
+    "direction": "out",
+    "amount": 43900,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 2695300
+  },
+  {
+    "tx_id": "tx_0044",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-08T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2400,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 2692900
+  },
+  {
+    "tx_id": "tx_0045",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-09T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3000,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2689900
+  },
+  {
+    "tx_id": "tx_0046",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-09T12:00:00+09:00",
+    "direction": "out",
+    "amount": 24400,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 2665500
+  },
+  {
+    "tx_id": "tx_0047",
+    "card_id": "card_2002",
+    "at": "2026-02-09T19:00:00+09:00",
+    "direction": "out",
+    "amount": 12500,
+    "memo": "교보문고",
+    "tx_type": "card",
+    "merchant": {
+      "name": "교보문고",
+      "category": "도서"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0048",
+    "account_id": "acc_2001",
+    "at": "2026-02-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 100000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 2565500
+  },
+  {
+    "tx_id": "tx_0049",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-10T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2700,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2562800
+  },
+  {
+    "tx_id": "tx_0050",
+    "account_id": "acc_2001",
+    "at": "2026-02-12T09:00:00+09:00",
+    "direction": "out",
+    "amount": 350000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 정○○",
+    "balance_after": 2212800
+  },
+  {
+    "tx_id": "tx_0051",
+    "account_id": "acc_2001",
+    "at": "2026-02-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 46600,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 2166200
+  },
+  {
+    "tx_id": "tx_0052",
+    "account_id": "acc_2001",
+    "at": "2026-02-15T09:00:00+09:00",
+    "direction": "out",
+    "amount": 45000,
+    "memo": "LG U+ 통신요금",
+    "tx_type": "cms",
+    "counterparty": "LG유플러스",
+    "balance_after": 2121200
+  },
+  {
+    "tx_id": "tx_0053",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-15T12:00:00+09:00",
+    "direction": "out",
+    "amount": 19500,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 2101700
+  },
+  {
+    "tx_id": "tx_0054",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-15T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3600,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 2098100
+  },
+  {
+    "tx_id": "tx_0055",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-17T12:00:00+09:00",
+    "direction": "out",
+    "amount": 45300,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 2052800
+  },
+  {
+    "tx_id": "tx_0056",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-17T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3900,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2048900
+  },
+  {
+    "tx_id": "tx_0057",
+    "card_id": "card_2002",
+    "at": "2026-02-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "밀리의서재",
+    "tx_type": "card",
+    "merchant": {
+      "name": "밀리의서재",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0058",
+    "account_id": "acc_2001",
+    "at": "2026-02-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 12750,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 2036150
+  },
+  {
+    "tx_id": "tx_0059",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-22T12:00:00+09:00",
+    "direction": "out",
+    "amount": 7000,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 2029150
+  },
+  {
+    "tx_id": "tx_0060",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-02-26T12:00:00+09:00",
+    "direction": "out",
+    "amount": 23600,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 2005550
+  },
+  {
+    "tx_id": "tx_0061",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 6900,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 1998650
+  },
+  {
+    "tx_id": "tx_0062",
+    "card_id": "card_2002",
+    "at": "2026-03-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 14900,
+    "memo": "유튜브 프리미엄",
+    "tx_type": "card",
+    "merchant": {
+      "name": "유튜브 프리미엄",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0063",
+    "card_id": "card_2002",
+    "at": "2026-03-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 28000,
+    "memo": "쿠팡",
+    "tx_type": "card",
+    "merchant": {
+      "name": "쿠팡",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0064",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-04T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2200,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 1996450
+  },
+  {
+    "tx_id": "tx_0065",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3700,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 1992750
+  },
+  {
+    "tx_id": "tx_0066",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-07T12:00:00+09:00",
+    "direction": "out",
+    "amount": 21300,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 1971450
+  },
+  {
+    "tx_id": "tx_0067",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-08T12:00:00+09:00",
+    "direction": "out",
+    "amount": 6000,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 1965450
+  },
+  {
+    "tx_id": "tx_0068",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-08T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4200,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 1961250
+  },
+  {
+    "tx_id": "tx_0069",
+    "account_id": "acc_2001",
+    "at": "2026-03-10T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2500000,
+    "memo": "급여 (주)경산바이오",
+    "tx_type": "transfer",
+    "counterparty": "(주)경산바이오",
+    "balance_after": 4461250
+  },
+  {
+    "tx_id": "tx_0070",
+    "account_id": "acc_2001",
+    "at": "2026-03-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 100000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 4361250
+  },
+  {
+    "tx_id": "tx_0071",
+    "account_id": "acc_2001",
+    "at": "2026-03-11T09:00:00+09:00",
+    "direction": "out",
+    "amount": 800000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 3561250
+  },
+  {
+    "tx_id": "tx_0072",
+    "account_id": "acc_2001",
+    "at": "2026-03-12T09:00:00+09:00",
+    "direction": "out",
+    "amount": 350000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 정○○",
+    "balance_after": 3211250
+  },
+  {
+    "tx_id": "tx_0073",
+    "account_id": "acc_2001",
+    "at": "2026-03-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 37300,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 3173950
+  },
+  {
+    "tx_id": "tx_0074",
+    "account_id": "acc_2001",
+    "at": "2026-03-15T09:00:00+09:00",
+    "direction": "out",
+    "amount": 45000,
+    "memo": "LG U+ 통신요금",
+    "tx_type": "cms",
+    "counterparty": "LG유플러스",
+    "balance_after": 3128950
+  },
+  {
+    "tx_id": "tx_0075",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-16T12:00:00+09:00",
+    "direction": "out",
+    "amount": 21500,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 3107450
+  },
+  {
+    "tx_id": "tx_0076",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-16T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3500,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 3103950
+  },
+  {
+    "tx_id": "tx_0077",
+    "card_id": "card_2002",
+    "at": "2026-03-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "밀리의서재",
+    "tx_type": "card",
+    "merchant": {
+      "name": "밀리의서재",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0078",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-18T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2100,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 3101850
+  },
+  {
+    "tx_id": "tx_0079",
+    "account_id": "acc_2001",
+    "at": "2026-03-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 12750,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 3089100
+  },
+  {
+    "tx_id": "tx_0080",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-20T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2100,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 3087000
+  },
+  {
+    "tx_id": "tx_0081",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-20T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2400,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 3084600
+  },
+  {
+    "tx_id": "tx_0082",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-22T12:00:00+09:00",
+    "direction": "out",
+    "amount": 17400,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 3067200
+  },
+  {
+    "tx_id": "tx_0083",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-24T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4400,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 3062800
+  },
+  {
+    "tx_id": "tx_0084",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-24T12:00:00+09:00",
+    "direction": "out",
+    "amount": 15300,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 3047500
+  },
+  {
+    "tx_id": "tx_0085",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-25T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2200,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 3045300
+  },
+  {
+    "tx_id": "tx_0086",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-03-28T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4000,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 3041300
+  },
+  {
+    "tx_id": "tx_0087",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-04-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4300,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 3037000
+  },
+  {
+    "tx_id": "tx_0088",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-04-03T12:00:00+09:00",
+    "direction": "out",
+    "amount": 21400,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 3015600
+  },
+  {
+    "tx_id": "tx_0089",
+    "card_id": "card_2002",
+    "at": "2026-04-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 14900,
+    "memo": "유튜브 프리미엄",
+    "tx_type": "card",
+    "merchant": {
+      "name": "유튜브 프리미엄",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0090",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-04-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 6800,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 3008800
+  },
+  {
+    "tx_id": "tx_0091",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-04-09T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4200,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 3004600
+  },
+  {
+    "tx_id": "tx_0092",
+    "account_id": "acc_2001",
+    "at": "2026-04-10T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2500000,
+    "memo": "급여 (주)경산바이오",
+    "tx_type": "transfer",
+    "counterparty": "(주)경산바이오",
+    "balance_after": 5504600
+  },
+  {
+    "tx_id": "tx_0093",
+    "account_id": "acc_2001",
+    "at": "2026-04-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 100000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 5404600
+  },
+  {
+    "tx_id": "tx_0094",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-04-10T12:00:00+09:00",
+    "direction": "out",
+    "amount": 22100,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 5382500
+  },
+  {
+    "tx_id": "tx_0095",
+    "account_id": "acc_2001",
+    "at": "2026-04-11T09:00:00+09:00",
+    "direction": "out",
+    "amount": 800000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 4582500
+  },
+  {
+    "tx_id": "tx_0096",
+    "account_id": "acc_2001",
+    "at": "2026-04-12T09:00:00+09:00",
+    "direction": "out",
+    "amount": 350000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 정○○",
+    "balance_after": 4232500
+  },
+  {
+    "tx_id": "tx_0097",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-04-12T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2200,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 4230300
+  },
+  {
+    "tx_id": "tx_0098",
+    "account_id": "acc_2001",
+    "at": "2026-04-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 52800,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 4177500
+  },
+  {
+    "tx_id": "tx_0099",
+    "account_id": "acc_2001",
+    "at": "2026-04-15T09:00:00+09:00",
+    "direction": "out",
+    "amount": 45000,
+    "memo": "LG U+ 통신요금",
+    "tx_type": "cms",
+    "counterparty": "LG유플러스",
+    "balance_after": 4132500
+  },
+  {
+    "tx_id": "tx_0100",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-04-15T12:00:00+09:00",
+    "direction": "out",
+    "amount": 24100,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 4108400
+  },
+  {
+    "tx_id": "tx_0101",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-04-16T12:00:00+09:00",
+    "direction": "out",
+    "amount": 6700,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 4101700
+  },
+  {
+    "tx_id": "tx_0102",
+    "card_id": "card_2002",
+    "at": "2026-04-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "밀리의서재",
+    "tx_type": "card",
+    "merchant": {
+      "name": "밀리의서재",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0103",
+    "account_id": "acc_2001",
+    "at": "2026-04-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 12750,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 4088950
+  },
+  {
+    "tx_id": "tx_0104",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-04-20T12:00:00+09:00",
+    "direction": "out",
+    "amount": 32300,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 4056650
+  },
+  {
+    "tx_id": "tx_0105",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-04-26T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3100,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 4053550
+  },
+  {
+    "tx_id": "tx_0106",
+    "card_id": "card_2002",
+    "at": "2026-04-27T19:00:00+09:00",
+    "direction": "out",
+    "amount": 18000,
+    "memo": "교보문고",
+    "tx_type": "card",
+    "merchant": {
+      "name": "교보문고",
+      "category": "도서"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0107",
+    "card_id": "card_2002",
+    "at": "2026-05-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 14900,
+    "memo": "유튜브 프리미엄",
+    "tx_type": "card",
+    "merchant": {
+      "name": "유튜브 프리미엄",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0108",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-05-04T12:00:00+09:00",
+    "direction": "out",
+    "amount": 23000,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 4030550
+  },
+  {
+    "tx_id": "tx_0109",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-05-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 20000,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 4010550
+  },
+  {
+    "tx_id": "tx_0110",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-05-07T12:00:00+09:00",
+    "direction": "out",
+    "amount": 5500,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 4005050
+  },
+  {
+    "tx_id": "tx_0111",
+    "account_id": "acc_2001",
+    "at": "2026-05-10T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2500000,
+    "memo": "급여 (주)경산바이오",
+    "tx_type": "transfer",
+    "counterparty": "(주)경산바이오",
+    "balance_after": 6505050
+  },
+  {
+    "tx_id": "tx_0112",
+    "account_id": "acc_2001",
+    "at": "2026-05-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 100000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 6405050
+  },
+  {
+    "tx_id": "tx_0113",
+    "account_id": "acc_2001",
+    "at": "2026-05-11T09:00:00+09:00",
+    "direction": "out",
+    "amount": 800000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 5605050
+  },
+  {
+    "tx_id": "tx_0114",
+    "account_id": "acc_2001",
+    "at": "2026-05-12T09:00:00+09:00",
+    "direction": "out",
+    "amount": 350000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 정○○",
+    "balance_after": 5255050
+  },
+  {
+    "tx_id": "tx_0115",
+    "account_id": "acc_2001",
+    "at": "2026-05-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 42800,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 5212250
+  },
+  {
+    "tx_id": "tx_0116",
+    "card_id": "card_2002",
+    "at": "2026-05-14T19:00:00+09:00",
+    "direction": "out",
+    "amount": 43300,
+    "memo": "쿠팡",
+    "tx_type": "card",
+    "merchant": {
+      "name": "쿠팡",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0117",
+    "account_id": "acc_2001",
+    "at": "2026-05-15T09:00:00+09:00",
+    "direction": "out",
+    "amount": 45000,
+    "memo": "LG U+ 통신요금",
+    "tx_type": "cms",
+    "counterparty": "LG유플러스",
+    "balance_after": 5167250
+  },
+  {
+    "tx_id": "tx_0118",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-05-17T12:00:00+09:00",
+    "direction": "out",
+    "amount": 19000,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 5148250
+  },
+  {
+    "tx_id": "tx_0119",
+    "card_id": "card_2002",
+    "at": "2026-05-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "밀리의서재",
+    "tx_type": "card",
+    "merchant": {
+      "name": "밀리의서재",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0120",
+    "account_id": "acc_2001",
+    "at": "2026-05-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 12750,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 5135500
+  },
+  {
+    "tx_id": "tx_0121",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-05-21T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4300,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 5131200
+  },
+  {
+    "tx_id": "tx_0122",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-05-23T12:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 5121300
+  },
+  {
+    "tx_id": "tx_0123",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-05-27T12:00:00+09:00",
+    "direction": "out",
+    "amount": 22500,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 5098800
+  },
+  {
+    "tx_id": "tx_0124",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-05-27T12:00:00+09:00",
+    "direction": "out",
+    "amount": 14700,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 5084100
+  },
+  {
+    "tx_id": "tx_0125",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-05-28T12:00:00+09:00",
+    "direction": "out",
+    "amount": 10000,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 5074100
+  },
+  {
+    "tx_id": "tx_0126",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-06-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 15200,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 5058900
+  },
+  {
+    "tx_id": "tx_0127",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-06-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 9000,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 5049900
+  },
+  {
+    "tx_id": "tx_0128",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-06-02T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4200,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 5045700
+  },
+  {
+    "tx_id": "tx_0129",
+    "card_id": "card_2002",
+    "at": "2026-06-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 14900,
+    "memo": "유튜브 프리미엄",
+    "tx_type": "card",
+    "merchant": {
+      "name": "유튜브 프리미엄",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0130",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-06-04T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3900,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 5041800
+  },
+  {
+    "tx_id": "tx_0131",
+    "card_id": "card_2002",
+    "at": "2026-06-04T19:00:00+09:00",
+    "direction": "out",
+    "amount": 15700,
+    "memo": "교보문고",
+    "tx_type": "card",
+    "merchant": {
+      "name": "교보문고",
+      "category": "도서"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0132",
+    "account_id": "acc_2001",
+    "at": "2026-06-10T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2500000,
+    "memo": "급여 (주)경산바이오",
+    "tx_type": "transfer",
+    "counterparty": "(주)경산바이오",
+    "balance_after": 7541800
+  },
+  {
+    "tx_id": "tx_0133",
+    "account_id": "acc_2001",
+    "at": "2026-06-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 100000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 7441800
+  },
+  {
+    "tx_id": "tx_0134",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-06-10T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2900,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 7438900
+  },
+  {
+    "tx_id": "tx_0135",
+    "account_id": "acc_2001",
+    "at": "2026-06-10T13:00:00+09:00",
+    "direction": "out",
+    "amount": 6000000,
+    "memo": "iM 정기예금 가입",
+    "tx_type": "transfer",
+    "counterparty": "iM 정기예금",
+    "balance_after": 1438900
+  },
+  {
+    "tx_id": "tx_0136",
+    "account_id": "acc_2001",
+    "at": "2026-06-11T09:00:00+09:00",
+    "direction": "out",
+    "amount": 800000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 638900
+  },
+  {
+    "tx_id": "tx_0137",
+    "account_id": "acc_2001",
+    "at": "2026-06-12T09:00:00+09:00",
+    "direction": "out",
+    "amount": 350000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 정○○",
+    "balance_after": 288900
+  },
+  {
+    "tx_id": "tx_0138",
+    "account_id": "acc_2001",
+    "at": "2026-06-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 68100,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 220800
+  },
+  {
+    "tx_id": "tx_0139",
+    "account_id": "acc_2001",
+    "at": "2026-06-15T09:00:00+09:00",
+    "direction": "out",
+    "amount": 45000,
+    "memo": "LG U+ 통신요금",
+    "tx_type": "cms",
+    "counterparty": "LG유플러스",
+    "balance_after": 175800
+  },
+  {
+    "tx_id": "tx_0140",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-06-16T12:00:00+09:00",
+    "direction": "out",
+    "amount": 12200,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 163600
+  },
+  {
+    "tx_id": "tx_0141",
+    "card_id": "card_2002",
+    "at": "2026-06-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "밀리의서재",
+    "tx_type": "card",
+    "merchant": {
+      "name": "밀리의서재",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0142",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-06-19T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2300,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 161300
+  },
+  {
+    "tx_id": "tx_0143",
+    "account_id": "acc_2001",
+    "at": "2026-06-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 12750,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 148550
+  },
+  {
+    "tx_id": "tx_0144",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-06-21T12:00:00+09:00",
+    "direction": "out",
+    "amount": 51500,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 97050
+  },
+  {
+    "tx_id": "tx_0145",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-06-24T12:00:00+09:00",
+    "direction": "out",
+    "amount": 7000,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 90050
+  },
+  {
+    "tx_id": "tx_0146",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-06-26T12:00:00+09:00",
+    "direction": "out",
+    "amount": 8100,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 81950
+  },
+  {
+    "tx_id": "tx_0147",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-06-26T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3300,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 78650
+  },
+  {
+    "tx_id": "tx_0148",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-06-28T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2900,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 75750
+  },
+  {
+    "tx_id": "tx_0149",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3700,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 72050
+  },
+  {
+    "tx_id": "tx_0150",
+    "card_id": "card_2002",
+    "at": "2026-07-01T19:00:00+09:00",
+    "direction": "out",
+    "amount": 27400,
+    "memo": "교보문고",
+    "tx_type": "card",
+    "merchant": {
+      "name": "교보문고",
+      "category": "도서"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0151",
+    "card_id": "card_2002",
+    "at": "2026-07-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 14900,
+    "memo": "유튜브 프리미엄",
+    "tx_type": "card",
+    "merchant": {
+      "name": "유튜브 프리미엄",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0152",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-04T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3200,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 68850
+  },
+  {
+    "tx_id": "tx_0153",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-05T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2700,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 66150
+  },
+  {
+    "tx_id": "tx_0154",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-05T12:00:00+09:00",
+    "direction": "out",
+    "amount": 1700,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 64450
+  },
+  {
+    "tx_id": "tx_0155",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 7000,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 57450
+  },
+  {
+    "tx_id": "tx_0156",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4100,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 53350
+  },
+  {
+    "tx_id": "tx_0157",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-09T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4300,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 49050
+  },
+  {
+    "tx_id": "tx_0158",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-09T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2300,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 46750
+  },
+  {
+    "tx_id": "tx_0159",
+    "account_id": "acc_2001",
+    "at": "2026-07-10T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2500000,
+    "memo": "급여 (주)경산바이오",
+    "tx_type": "transfer",
+    "counterparty": "(주)경산바이오",
+    "balance_after": 2546750
+  },
+  {
+    "tx_id": "tx_0160",
+    "account_id": "acc_2001",
+    "at": "2026-07-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 100000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 2446750
+  },
+  {
+    "tx_id": "tx_0161",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-10T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2500,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2444250
+  },
+  {
+    "tx_id": "tx_0162",
+    "account_id": "acc_2001",
+    "at": "2026-07-11T09:00:00+09:00",
+    "direction": "out",
+    "amount": 800000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 1644250
+  },
+  {
+    "tx_id": "tx_0163",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-11T12:00:00+09:00",
+    "direction": "out",
+    "amount": 18200,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 1626050
+  },
+  {
+    "tx_id": "tx_0164",
+    "account_id": "acc_2001",
+    "at": "2026-07-12T09:00:00+09:00",
+    "direction": "out",
+    "amount": 350000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 정○○",
+    "balance_after": 1276050
+  },
+  {
+    "tx_id": "tx_0165",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-12T12:00:00+09:00",
+    "direction": "out",
+    "amount": 49200,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 1226850
+  },
+  {
+    "tx_id": "tx_0166",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-12T12:00:00+09:00",
+    "direction": "out",
+    "amount": 7100,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 1219750
+  },
+  {
+    "tx_id": "tx_0167",
+    "account_id": "acc_2001",
+    "at": "2026-07-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 40500,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 1179250
+  },
+  {
+    "tx_id": "tx_0168",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-14T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2900,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 1176350
+  },
+  {
+    "tx_id": "tx_0169",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-14T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3200,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 1173150
+  },
+  {
+    "tx_id": "tx_0170",
+    "account_id": "acc_2001",
+    "at": "2026-07-15T09:00:00+09:00",
+    "direction": "out",
+    "amount": 45000,
+    "memo": "LG U+ 통신요금",
+    "tx_type": "cms",
+    "counterparty": "LG유플러스",
+    "balance_after": 1128150
+  },
+  {
+    "tx_id": "tx_0171",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-15T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3600,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 1124550
+  },
+  {
+    "tx_id": "tx_0172",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-15T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3400,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 1121150
+  },
+  {
+    "tx_id": "tx_0173",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-16T12:00:00+09:00",
+    "direction": "out",
+    "amount": 24400,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 1096750
+  },
+  {
+    "tx_id": "tx_0174",
+    "card_id": "card_2002",
+    "at": "2026-07-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "밀리의서재",
+    "tx_type": "card",
+    "merchant": {
+      "name": "밀리의서재",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0175",
+    "account_id": "acc_2001",
+    "at": "2026-07-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 12750,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 1084000
+  },
+  {
+    "tx_id": "tx_0176",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-23T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2700,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 1081300
+  },
+  {
+    "tx_id": "tx_0177",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-24T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2900,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 1078400
+  },
+  {
+    "tx_id": "tx_0178",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-26T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3900,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 1074500
+  },
+  {
+    "tx_id": "tx_0179",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-28T12:00:00+09:00",
+    "direction": "out",
+    "amount": 19800,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 1054700
+  },
+  {
+    "tx_id": "tx_0180",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-07-28T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4000,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 1050700
+  },
+  {
+    "tx_id": "tx_0181",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4000,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 1046700
+  },
+  {
+    "tx_id": "tx_0182",
+    "card_id": "card_2002",
+    "at": "2026-08-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 14900,
+    "memo": "유튜브 프리미엄",
+    "tx_type": "card",
+    "merchant": {
+      "name": "유튜브 프리미엄",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0183",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-04T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2300,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 1044400
+  },
+  {
+    "tx_id": "tx_0184",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-05T12:00:00+09:00",
+    "direction": "out",
+    "amount": 5500,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 1038900
+  },
+  {
+    "tx_id": "tx_0185",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-05T12:00:00+09:00",
+    "direction": "out",
+    "amount": 5900,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 1033000
+  },
+  {
+    "tx_id": "tx_0186",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2500,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 1030500
+  },
+  {
+    "tx_id": "tx_0187",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 6700,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 1023800
+  },
+  {
+    "tx_id": "tx_0188",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-07T12:00:00+09:00",
+    "direction": "out",
+    "amount": 6000,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 1017800
+  },
+  {
+    "tx_id": "tx_0189",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-08T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3300,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 1014500
+  },
+  {
+    "tx_id": "tx_0190",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-09T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2700,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 1011800
+  },
+  {
+    "tx_id": "tx_0191",
+    "account_id": "acc_2001",
+    "at": "2026-08-10T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2500000,
+    "memo": "급여 (주)경산바이오",
+    "tx_type": "transfer",
+    "counterparty": "(주)경산바이오",
+    "balance_after": 3511800
+  },
+  {
+    "tx_id": "tx_0192",
+    "account_id": "acc_2001",
+    "at": "2026-08-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 100000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 3411800
+  },
+  {
+    "tx_id": "tx_0193",
+    "account_id": "acc_2001",
+    "at": "2026-08-11T09:00:00+09:00",
+    "direction": "out",
+    "amount": 800000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 2611800
+  },
+  {
+    "tx_id": "tx_0194",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-11T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4200,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2607600
+  },
+  {
+    "tx_id": "tx_0195",
+    "account_id": "acc_2001",
+    "at": "2026-08-12T09:00:00+09:00",
+    "direction": "out",
+    "amount": 350000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 정○○",
+    "balance_after": 2257600
+  },
+  {
+    "tx_id": "tx_0196",
+    "account_id": "acc_2001",
+    "at": "2026-08-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 52200,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 2205400
+  },
+  {
+    "tx_id": "tx_0197",
+    "account_id": "acc_2001",
+    "at": "2026-08-15T09:00:00+09:00",
+    "direction": "out",
+    "amount": 45000,
+    "memo": "LG U+ 통신요금",
+    "tx_type": "cms",
+    "counterparty": "LG유플러스",
+    "balance_after": 2160400
+  },
+  {
+    "tx_id": "tx_0198",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-16T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2500,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 2157900
+  },
+  {
+    "tx_id": "tx_0199",
+    "card_id": "card_2002",
+    "at": "2026-08-16T19:00:00+09:00",
+    "direction": "out",
+    "amount": 29800,
+    "memo": "교보문고",
+    "tx_type": "card",
+    "merchant": {
+      "name": "교보문고",
+      "category": "도서"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0200",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-17T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3000,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2154900
+  },
+  {
+    "tx_id": "tx_0201",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-17T12:00:00+09:00",
+    "direction": "out",
+    "amount": 7600,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 2147300
+  },
+  {
+    "tx_id": "tx_0202",
+    "card_id": "card_2002",
+    "at": "2026-08-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "밀리의서재",
+    "tx_type": "card",
+    "merchant": {
+      "name": "밀리의서재",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0203",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-18T12:00:00+09:00",
+    "direction": "out",
+    "amount": 9400,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 2137900
+  },
+  {
+    "tx_id": "tx_0204",
+    "account_id": "acc_2001",
+    "at": "2026-08-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 12750,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 2125150
+  },
+  {
+    "tx_id": "tx_0205",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-21T12:00:00+09:00",
+    "direction": "out",
+    "amount": 49200,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 2075950
+  },
+  {
+    "tx_id": "tx_0206",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-23T12:00:00+09:00",
+    "direction": "out",
+    "amount": 20000,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 2055950
+  },
+  {
+    "tx_id": "tx_0207",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-08-27T12:00:00+09:00",
+    "direction": "out",
+    "amount": 20600,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 2035350
+  },
+  {
+    "tx_id": "tx_0208",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3200,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2032150
+  },
+  {
+    "tx_id": "tx_0209",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-02T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2800,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2029350
+  },
+  {
+    "tx_id": "tx_0210",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-02T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3700,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2025650
+  },
+  {
+    "tx_id": "tx_0211",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-03T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2700,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 2022950
+  },
+  {
+    "tx_id": "tx_0212",
+    "card_id": "card_2002",
+    "at": "2026-09-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 14900,
+    "memo": "유튜브 프리미엄",
+    "tx_type": "card",
+    "merchant": {
+      "name": "유튜브 프리미엄",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0213",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-04T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2100,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2020850
+  },
+  {
+    "tx_id": "tx_0214",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-04T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2700,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2018150
+  },
+  {
+    "tx_id": "tx_0215",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-07T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4000,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 2014150
+  },
+  {
+    "tx_id": "tx_0216",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-08T12:00:00+09:00",
+    "direction": "out",
+    "amount": 49000,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 1965150
+  },
+  {
+    "tx_id": "tx_0217",
+    "account_id": "acc_2001",
+    "at": "2026-09-10T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2500000,
+    "memo": "급여 (주)경산바이오",
+    "tx_type": "transfer",
+    "counterparty": "(주)경산바이오",
+    "balance_after": 4465150
+  },
+  {
+    "tx_id": "tx_0218",
+    "account_id": "acc_2001",
+    "at": "2026-09-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 100000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 4365150
+  },
+  {
+    "tx_id": "tx_0219",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-10T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3200,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 4361950
+  },
+  {
+    "tx_id": "tx_0220",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-10T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3200,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 4358750
+  },
+  {
+    "tx_id": "tx_0221",
+    "card_id": "card_2002",
+    "at": "2026-09-10T19:00:00+09:00",
+    "direction": "out",
+    "amount": 18500,
+    "memo": "교보문고",
+    "tx_type": "card",
+    "merchant": {
+      "name": "교보문고",
+      "category": "도서"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0222",
+    "account_id": "acc_2001",
+    "at": "2026-09-11T09:00:00+09:00",
+    "direction": "out",
+    "amount": 800000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 3558750
+  },
+  {
+    "tx_id": "tx_0223",
+    "account_id": "acc_2001",
+    "at": "2026-09-12T09:00:00+09:00",
+    "direction": "out",
+    "amount": 350000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 정○○",
+    "balance_after": 3208750
+  },
+  {
+    "tx_id": "tx_0224",
+    "account_id": "acc_2001",
+    "at": "2026-09-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 54600,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 3154150
+  },
+  {
+    "tx_id": "tx_0225",
+    "account_id": "acc_2001",
+    "at": "2026-09-15T09:00:00+09:00",
+    "direction": "out",
+    "amount": 45000,
+    "memo": "LG U+ 통신요금",
+    "tx_type": "cms",
+    "counterparty": "LG유플러스",
+    "balance_after": 3109150
+  },
+  {
+    "tx_id": "tx_0226",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-15T12:00:00+09:00",
+    "direction": "out",
+    "amount": 9200,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 3099950
+  },
+  {
+    "tx_id": "tx_0227",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-17T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2300,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 3097650
+  },
+  {
+    "tx_id": "tx_0228",
+    "card_id": "card_2002",
+    "at": "2026-09-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "밀리의서재",
+    "tx_type": "card",
+    "merchant": {
+      "name": "밀리의서재",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0229",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-18T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3100,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 3094550
+  },
+  {
+    "tx_id": "tx_0230",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-19T12:00:00+09:00",
+    "direction": "out",
+    "amount": 23400,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 3071150
+  },
+  {
+    "tx_id": "tx_0231",
+    "account_id": "acc_2001",
+    "at": "2026-09-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 12750,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 3058400
+  },
+  {
+    "tx_id": "tx_0232",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-25T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4100,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 3054300
+  },
+  {
+    "tx_id": "tx_0233",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-26T12:00:00+09:00",
+    "direction": "out",
+    "amount": 11300,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 3043000
+  },
+  {
+    "tx_id": "tx_0234",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-27T12:00:00+09:00",
+    "direction": "out",
+    "amount": 8200,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 3034800
+  },
+  {
+    "tx_id": "tx_0235",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-28T12:00:00+09:00",
+    "direction": "out",
+    "amount": 38000,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 2996800
+  },
+  {
+    "tx_id": "tx_0236",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-09-28T12:00:00+09:00",
+    "direction": "out",
+    "amount": 10500,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 2986300
+  },
+  {
+    "tx_id": "tx_0237",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2300,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 2984000
+  },
+  {
+    "tx_id": "tx_0238",
+    "card_id": "card_2002",
+    "at": "2026-10-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 14900,
+    "memo": "유튜브 프리미엄",
+    "tx_type": "card",
+    "merchant": {
+      "name": "유튜브 프리미엄",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0239",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2900,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 2981100
+  },
+  {
+    "tx_id": "tx_0240",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-08T12:00:00+09:00",
+    "direction": "out",
+    "amount": 22800,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 2958300
+  },
+  {
+    "tx_id": "tx_0241",
+    "account_id": "acc_2001",
+    "at": "2026-10-10T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2500000,
+    "memo": "급여 (주)경산바이오",
+    "tx_type": "transfer",
+    "counterparty": "(주)경산바이오",
+    "balance_after": 5458300
+  },
+  {
+    "tx_id": "tx_0242",
+    "account_id": "acc_2001",
+    "at": "2026-10-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 100000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 5358300
+  },
+  {
+    "tx_id": "tx_0243",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-10T12:00:00+09:00",
+    "direction": "out",
+    "amount": 7500,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 5350800
+  },
+  {
+    "tx_id": "tx_0244",
+    "account_id": "acc_2001",
+    "at": "2026-10-11T09:00:00+09:00",
+    "direction": "out",
+    "amount": 800000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 4550800
+  },
+  {
+    "tx_id": "tx_0245",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-11T12:00:00+09:00",
+    "direction": "out",
+    "amount": 7500,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 4543300
+  },
+  {
+    "tx_id": "tx_0246",
+    "account_id": "acc_2001",
+    "at": "2026-10-12T09:00:00+09:00",
+    "direction": "out",
+    "amount": 350000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 정○○",
+    "balance_after": 4193300
+  },
+  {
+    "tx_id": "tx_0247",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-12T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2100,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 4191200
+  },
+  {
+    "tx_id": "tx_0248",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-13T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3200,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 4188000
+  },
+  {
+    "tx_id": "tx_0249",
+    "account_id": "acc_2001",
+    "at": "2026-10-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 43300,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 4144700
+  },
+  {
+    "tx_id": "tx_0250",
+    "account_id": "acc_2001",
+    "at": "2026-10-15T09:00:00+09:00",
+    "direction": "out",
+    "amount": 45000,
+    "memo": "LG U+ 통신요금",
+    "tx_type": "cms",
+    "counterparty": "LG유플러스",
+    "balance_after": 4099700
+  },
+  {
+    "tx_id": "tx_0251",
+    "card_id": "card_2002",
+    "at": "2026-10-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "밀리의서재",
+    "tx_type": "card",
+    "merchant": {
+      "name": "밀리의서재",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0252",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-18T12:00:00+09:00",
+    "direction": "out",
+    "amount": 21400,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 4078300
+  },
+  {
+    "tx_id": "tx_0253",
+    "account_id": "acc_2001",
+    "at": "2026-10-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 12750,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 4065550
+  },
+  {
+    "tx_id": "tx_0254",
+    "card_id": "card_2002",
+    "at": "2026-10-21T19:00:00+09:00",
+    "direction": "out",
+    "amount": 15900,
+    "memo": "쿠팡",
+    "tx_type": "card",
+    "merchant": {
+      "name": "쿠팡",
+      "category": "쇼핑"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0255",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-23T12:00:00+09:00",
+    "direction": "out",
+    "amount": 8200,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 4057350
+  },
+  {
+    "tx_id": "tx_0256",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-27T12:00:00+09:00",
+    "direction": "out",
+    "amount": 2900,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 4054450
+  },
+  {
+    "tx_id": "tx_0257",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-28T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3700,
+    "memo": "컴포즈커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "컴포즈커피",
+      "category": "카페"
+    },
+    "balance_after": 4050750
+  },
+  {
+    "tx_id": "tx_0258",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-28T12:00:00+09:00",
+    "direction": "out",
+    "amount": 18700,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 4032050
+  },
+  {
+    "tx_id": "tx_0259",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-10-28T12:00:00+09:00",
+    "direction": "out",
+    "amount": 46100,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 3985950
+  },
+  {
+    "tx_id": "tx_0260",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-11-01T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3000,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 3982950
+  },
+  {
+    "tx_id": "tx_0261",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-11-02T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4900,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 3978050
+  },
+  {
+    "tx_id": "tx_0262",
+    "card_id": "card_2002",
+    "at": "2026-11-03T19:00:00+09:00",
+    "direction": "out",
+    "amount": 14900,
+    "memo": "유튜브 프리미엄",
+    "tx_type": "card",
+    "merchant": {
+      "name": "유튜브 프리미엄",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0263",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-11-06T12:00:00+09:00",
+    "direction": "out",
+    "amount": 22700,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 3955350
+  },
+  {
+    "tx_id": "tx_0264",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-11-07T12:00:00+09:00",
+    "direction": "out",
+    "amount": 11300,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 3944050
+  },
+  {
+    "tx_id": "tx_0265",
+    "card_id": "card_2002",
+    "at": "2026-11-07T19:00:00+09:00",
+    "direction": "out",
+    "amount": 27700,
+    "memo": "교보문고",
+    "tx_type": "card",
+    "merchant": {
+      "name": "교보문고",
+      "category": "도서"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0266",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-11-08T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3700,
+    "memo": "다이소",
+    "tx_type": "card",
+    "merchant": {
+      "name": "다이소",
+      "category": "생활"
+    },
+    "balance_after": 3940350
+  },
+  {
+    "tx_id": "tx_0267",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-11-09T12:00:00+09:00",
+    "direction": "out",
+    "amount": 16100,
+    "memo": "배달의민족",
+    "tx_type": "card",
+    "merchant": {
+      "name": "배달의민족",
+      "category": "배달"
+    },
+    "balance_after": 3924250
+  },
+  {
+    "tx_id": "tx_0268",
+    "account_id": "acc_2001",
+    "at": "2026-11-10T08:00:00+09:00",
+    "direction": "in",
+    "amount": 2500000,
+    "memo": "급여 (주)경산바이오",
+    "tx_type": "transfer",
+    "counterparty": "(주)경산바이오",
+    "balance_after": 6424250
+  },
+  {
+    "tx_id": "tx_0269",
+    "account_id": "acc_2001",
+    "at": "2026-11-10T11:00:00+09:00",
+    "direction": "out",
+    "amount": 100000,
+    "memo": "ATM 출금",
+    "tx_type": "atm",
+    "balance_after": 6324250
+  },
+  {
+    "tx_id": "tx_0270",
+    "account_id": "acc_2001",
+    "at": "2026-11-11T09:00:00+09:00",
+    "direction": "out",
+    "amount": 800000,
+    "memo": "iM 스마트적금",
+    "tx_type": "standing_order",
+    "counterparty": "iM 스마트적금",
+    "balance_after": 5524250
+  },
+  {
+    "tx_id": "tx_0271",
+    "account_id": "acc_2001",
+    "at": "2026-11-12T09:00:00+09:00",
+    "direction": "out",
+    "amount": 350000,
+    "memo": "월세",
+    "tx_type": "standing_order",
+    "counterparty": "집주인 정○○",
+    "balance_after": 5174250
+  },
+  {
+    "tx_id": "tx_0272",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-11-12T12:00:00+09:00",
+    "direction": "out",
+    "amount": 4100,
+    "memo": "메가커피",
+    "tx_type": "card",
+    "merchant": {
+      "name": "메가커피",
+      "category": "카페"
+    },
+    "balance_after": 5170150
+  },
+  {
+    "tx_id": "tx_0273",
+    "account_id": "acc_2001",
+    "at": "2026-11-14T07:00:00+09:00",
+    "direction": "out",
+    "amount": 40700,
+    "memo": "iM신용카드 결제",
+    "tx_type": "transfer",
+    "counterparty": "iM카드",
+    "balance_after": 5129450
+  },
+  {
+    "tx_id": "tx_0274",
+    "account_id": "acc_2001",
+    "at": "2026-11-15T09:00:00+09:00",
+    "direction": "out",
+    "amount": 45000,
+    "memo": "LG U+ 통신요금",
+    "tx_type": "cms",
+    "counterparty": "LG유플러스",
+    "balance_after": 5084450
+  },
+  {
+    "tx_id": "tx_0275",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-11-17T12:00:00+09:00",
+    "direction": "out",
+    "amount": 3000,
+    "memo": "GS25",
+    "tx_type": "card",
+    "merchant": {
+      "name": "GS25",
+      "category": "편의점"
+    },
+    "balance_after": 5081450
+  },
+  {
+    "tx_id": "tx_0276",
+    "card_id": "card_2002",
+    "at": "2026-11-17T19:00:00+09:00",
+    "direction": "out",
+    "amount": 9900,
+    "memo": "밀리의서재",
+    "tx_type": "card",
+    "merchant": {
+      "name": "밀리의서재",
+      "category": "구독"
+    },
+    "installment_months": 0
+  },
+  {
+    "tx_id": "tx_0277",
+    "account_id": "acc_2001",
+    "at": "2026-11-20T09:00:00+09:00",
+    "direction": "out",
+    "amount": 12750,
+    "memo": "대출이자 iM직장인신용",
+    "tx_type": "transfer",
+    "counterparty": "iM 직장인신용대출",
+    "balance_after": 5068700
+  },
+  {
+    "tx_id": "tx_0278",
+    "account_id": "acc_2001",
+    "card_id": "card_2001",
+    "at": "2026-11-23T12:00:00+09:00",
+    "direction": "out",
+    "amount": 28700,
+    "memo": "홈플러스",
+    "tx_type": "card",
+    "merchant": {
+      "name": "홈플러스",
+      "category": "마트"
+    },
+    "balance_after": 5040000
+  }
+]

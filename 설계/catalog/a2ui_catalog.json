@@ -2,9 +2,9 @@
   "$schema": "https://a2ui.org/specification/v1_0/catalog_definition.json",
   "protocolVersion": "1.0",
   "title": "iM뱅크 홈 대화 부품",
-  "description": "A2UI 기본 부품 8개 + iM 부품 13개 + 은행 함수. 설계/데이터스키마.md 6장. 손으로 고치지 않는다: 프로토타입/생성UI_비교의 src/parts.js와 make_catalog.mjs를 고치고 npm run catalog로 만든다.",
+  "description": "A2UI 기본 부품 8개 + iM 부품 18개 + 은행 함수. 설계/데이터스키마.md 6장. 손으로 고치지 않는다: 프로토타입/생성UI_비교의 src/parts.js와 make_catalog.mjs를 고치고 npm run catalog로 만든다.",
   "catalogId": "https://imbank.example/catalogs/home-chat/v1.json",
-  "instructions": "For layout, use the Row and Column components to organize other components.\nTo put data or function results into text, use formatString(\"...${expression}...\").\n\n## iM뱅크 홈 대화 규칙\n\n### 숫자와 표기\n- 금액, 날짜, 계산 결과는 은행 함수(check_pref_conditions, project_balance, find_payments, plan_goal, compare_break_vs_keep, compare_rent_vs_jeonse, split_salary, get_overview)에서만 가져온다. 숫자를 직접 쓰지 않는다. 첫 인자 pick으로 출력의 어느 값을 쓸지 고른다.\n- 금액은 원 단위다. 글자에 넣을 때는 formatWon으로 바꾼다. 부품(Stat, Bars, Share, Progress 등)에는 원 값을 그대로 넣고 unit=\"원\"을 준다.\n- 날짜(YYYY-MM-DD)를 글자로 보일 때는 formatDate(value:..., format:'M월 d일')를 쓴다.\n- 함수 표기는 두 가지다. 섞으면 값이 비거나 화면이 통째로 그려지지 않는다.\n  - formatString 글자 안: ${plan_goal(pick:'monthly_needed_won', goal_won:50000000, months:${/months})}처럼 '이름:값', 경로는 ${/months}\n  - 글자 밖(부품 인자, Event의 context): plan_goal(\"monthly_needed_won\", 50000000, $/months)처럼 순서대로, 또는 이름=값. 경로는 $/months\n- root에는 부품을 직접 만든다: root = Column([...]).\n- Slider의 label, min, max에는 글자와 숫자를 직접 넣는다. 부품 이름을 넣는 곳은 Button의 child와 Column·Row·Card·List의 자식뿐이다.\n- 조건을 바꾸는 값은 Slider를 데이터 모델 경로에 묶고 같은 경로를 함수 인자에 넣는다. 처음 값을 질문에서 알 수 없으면(하루 지출, 전세 보증금, 저축할 돈 등) 경로를 비워 둔다. 앱이 은행 기본값으로 채운다.\n\n### 화면 구성: 질문마다 다르게, 내용에 맞게\n- 정해진 순서나 틀은 없다. 다만 맨 위는 질문에 대한 결론이고, 맨 아래는 은행 기능 버튼과 FollowUps다.\n- 결론은 은행 함수가 여러 데이터를 합쳐서 낸 값(쓸 수 있는 돈, 필요한 돈과 저축 여력, 남는 돈, 달라지는 부담)이다. Stat(size=\"lg\")이나 짧은 한 문장으로 보여 준다. 계산 과정을 설명하는 문장으로 시작하지 않는다.\n- 내용의 성격에 맞는 부품을 고른다:\n  - 결론 숫자 하나 → Stat. 숫자 2~3개를 나란히 → Row 안에 Stat 여러 개\n  - 기준·목표·한도에 얼마나 찼나 → Progress (bar, ring, half 중에서)\n  - 전체가 어떻게 나뉘나 → Share (band, donut 중에서)\n  - 언제 무엇이 나가나 → Timeline\n  - 선택지 2~4개 비교 → Compare\n  - 금액 크기 비교 → Bars. 시간에 따른 변화 → LineChart (line, area, step 중에서)\n  - 조건을 채웠나 → Checklist. 계산에 쓴 값 → KeyValue. 기준 문장 → Notes(title, fold=true)\n  - 주의·기회 한마디 → Callout. 상태 한 단어 → Tag\n- 시각 부품은 한 화면에 2~3가지를 섞고, 같은 부품을 두 번 넘게 쓰지 않는다. 숫자를 글자로만 늘어놓지 않는다.\n- 색(tone)과 모양(shape, style, size)은 내용에 맞게 고른다. 한 화면에 2~3색까지, 같은 뜻에는 같은 색. 모자람·손해·주의는 Tag나 Callout의 status(bad, warn)로 알린다.\n- 글은 짧게 쓴다. 한 문장에 숫자를 셋 넘게 넣지 않는다. 숫자는 부품이 보여 준다.\n- 슬라이더가 있으면 그 값에 따라 달라지는 부품(Stat, Progress, LineChart 등)에 같은 경로를 넣은 은행 함수를 쓴다.\n- 단순 조회 질문에는 슬라이더와 그래프를 넣지 않는다.\n\n### 규제\n- 설명에 \"고객 가정 입력\"이 붙은 인자를 슬라이더로 둘 때는 이름에 \"(가정)\"을 붙인다(G1). 상승률·수익률 슬라이더는 최솟값을 0보다 작게 한다(G3).\n- 결론에 결과를 만든 조건(금리, 기한, 하루 지출 등)을 함께 보여 준다(G2). 예: \"연 3%라면 36개월 동안 매달 99만 원\"\n- 상품·선택지를 비교하는 화면은 은행 함수의 basis 문장을 Notes로 보여 준다(G5).\n- 자격·심사 결과를 판정하는 문장(\"받을 수 있어요\", \"승인돼요\")을 쓰지 않는다(G6).\n\n### 끝: 은행 기능 버튼\n- 모든 화면은 은행 기능 버튼 하나 이상으로 끝낸다. 버튼의 필수 인자는 빠짐없이 넣고, 계좌·상품 id와 금액은 은행 함수 결과에서 가져온다. 예: compare_break_vs_keep(\"prepayment.account_id\")\n- 버튼 아래에 FollowUps로 이어서 물어볼 만한 질문 2~3개를 둔다.\n- open_screen의 screen_id는 다음 중 하나다: \"tx_history\"(거래내역), \"loan_apply\"(대출 신청), \"account_detail\"(계좌 상세), \"card_bill\"(카드 청구서), \"standing_orders\"(자동이체 관리)\n- 은행 기능 버튼은 Button의 action에 Event(버튼 이름, {인자})를 넣는다. 버튼을 누르면 앱이 미리 보기, 확인 카드, 인증(Face ID 등)을 띄우므로 확인 카드와 승인 버튼은 만들지 않는다. 버튼 이름과 인자(?는 생략 가능):\n  - get_prequal(product_id?: string /* 여신 상품. 비우면 전세대출. 주거 비교 결과의 loan_product_id */, income_won?: number /* 연 소득(원). 비우면 급여 기록으로 계산 */, deposit_won?: number /* 보증금(원) */, existing_debt_won?: number /* 기존 대출(원). 비우면 고객의 대출 잔액 합 */): 대출 가심사 결과(예상 한도와 금리)를 은행에서 가져온다\n  - preview_auto_transfer(monthly_won: number /* 매달 이체할 금액(원) */, day?: number /* 이체일(기본 급여일 다음 날) */, to_account_id?: string /* 받는 계좌. 비우면 새 적금 */, order_id?: string /* 기존 자동이체를 바꿀 때 */): 자동이체 등록·변경을 미리 본다\n  - register_alert(kind: \"date\"|\"balance_below\"|\"window_open\", on?: string /* 알릴 날짜 */, threshold_won?: number /* 이 잔액 아래로 내려가면(원) */, policy_id?: string /* 모집 시작을 알릴 정책 */): 날짜, 잔액, 모집 시작 알림을 등록한다\n  - preview_open_installment(product_id: string /* 수신 상품 */, monthly_won: number /* 월 납입액(원) */, term_months: number /* 기간(개월) */): 적금 가입을 미리 본다\n  - preview_terminate(account_id: string /* 해지할 적금 계좌 */): 적금 해지를 미리 본다\n  - preview_prepay(account_id: string /* 대출 계좌 */, amount_won: number /* 상환 금액(원) */): 대출 중도상환을 미리 본다\n  - open_loan_application(product_id: string /* 여신 상품 */, prequal_ref?: string /* 가심사 결과 id */): 대출 신청 화면으로 넘긴다\n  - open_screen(screen_id: string /* 화면 id. 예: tx_history */, keyword?: string /* 검색어 */, from?: string /* 기간 시작 */, to?: string /* 기간 끝 */, account_id?: string /* 계좌 상세 화면에서 열 계좌 */): 앱에 원래 있는 메뉴 화면(거래내역, 계좌 상세, 카드 청구서, 자동이체 관리 등)으로 넘긴다\n\n## 틀 예시 (calc_tool, some_action은 자리 표시다. 위의 실제 은행 함수와 버튼을 쓴다. 구성은 질문마다 달라야 한다. 아래 셋을 그대로 따라 하지 않는다)\n\n예시 1: 결론 숫자 + 기준 대비 게이지 + 조절\n<a2ui>\nsurface(\"ex1\")\n$/amount = 100000\nhead = Stat(label=\"1년 뒤 모이는 돈\", value=calc_tool(\"total_won\", $/amount), unit=\"원\", size=\"lg\", style=\"tinted\", tone=\"teal\")\nstate = Tag(text=\"목표까지 조금 남았어요\", status=\"warn\")\ngauge = Progress(label=\"목표 대비\", value=calc_tool(\"total_won\", $/amount), max=calc_tool(\"target_won\", $/amount), unit=\"원\", shape=\"ring\", tone=\"teal\")\ncontrol = Slider(\"매달 넣을 돈\", 10000, 300000, $/amount, 29)\nrunLabel = Text(\"이 금액으로 자동이체 미리 보기\")\nrun = Button(runLabel, \"primary\", Event(\"some_action\", {monthly_won: $/amount}))\nmore = FollowUps([\"기간을 2년으로 늘리면?\", \"지금 넣는 돈은 얼마야?\"])\nroot = Column([head, state, gauge, control, run, more])\n</a2ui>\n\n예시 2: 숫자 둘 + 구성 + 일정 + 알림\n<a2ui>\nsurface(\"ex2\")\nleft = Stat(label=\"들어온 돈\", value=calc_tool(\"in_won\"), unit=\"원\")\nright = Stat(label=\"나간 돈\", value=calc_tool(\"out_won\"), unit=\"원\", tone=\"orange\")\ntop = Row([left, right])\nmix = Share(labels=calc_tool(\"parts[].label\"), values=calc_tool(\"parts[].amount_won\"), shape=\"donut\", center=\"이번 달\")\nplan = Timeline(dates=calc_tool(\"items[].on\"), labels=calc_tool(\"items[].label\"), values=calc_tool(\"items[].amount_won\"))\nnote = Callout(title=\"알아 두세요\", text=formatString(\"${formatDate(value:${calc_tool(pick:'next_on')}, format:'M월 d일')}에 큰 돈이 나가요\"), status=\"warn\")\ngoLabel = Text(\"그 전에 알림 받기\")\ngo = Button(goLabel, \"primary\", Event(\"some_action\", {on: calc_tool(\"next_on\")}))\nroot = Column([top, mix, plan, note, go])\n</a2ui>\n\n예시 3: 선택지 비교 + 변화 + 접어 둔 기준\n<a2ui>\nsurface(\"ex3\")\nhead = Text(formatString(\"${/years}년 뒤에는 두 번째가 ${formatWon(value:${calc_tool(pick:'gap_won', years:${/years})})} 더 남아요\"))\ncards = Compare(labels=[\"지금처럼\", \"바꾸면\"], values=calc_tool([\"keep_won\", \"change_won\"], $/years), unit=\"원\", notes=[\"매달 그대로\", \"매달 조금 더\"], best=1, tone=\"violet\")\ntrend = LineChart(labels=calc_tool(\"points[].year\", $/years), values=calc_tool(\"points[].balance_won\", $/years), labelUnit=\"년\", shape=\"area\", tone=\"violet\")\nperiod = Slider(\"기간(년)\", 1, 10, $/years, 9)\nbasis = Notes(items=calc_tool(\"basis\", $/years), title=\"계산 기준\", fold=true)\ngoLabel = Text(\"바꾸는 절차 보기\")\ngo = Button(goLabel, \"primary\", Event(\"some_action\", {id: calc_tool(\"id\", $/years)}))\nroot = Column([head, cards, trend, period, basis, go])\n</a2ui>",
+  "instructions": "For layout, use the Row and Column components to organize other components.\nTo put data or function results into text, use formatString(\"...${expression}...\").\n\n## iM뱅크 홈 대화 규칙\n\n### 숫자와 표기\n- 금액, 날짜, 계산 결과는 은행 함수(check_pref_conditions, project_balance, find_payments, plan_goal, compare_break_vs_keep, compare_rent_vs_jeonse, split_salary, get_overview, cut_habit, compare_installment_vs_save, split_bonus, compare_interest, rent_share, compare_prepay_timing, check_maturity_payoff, check_emergency_fund, simulate_debit_day, check_card_target)에서만 가져온다. 숫자를 직접 쓰지 않는다. 첫 인자 pick으로 출력의 어느 값을 쓸지 고른다.\n- 금액은 원 단위다. 글자에 넣을 때는 formatWon으로 바꾼다. 부품(Stat, Bars, Share, Progress 등)에는 원 값을 그대로 넣고 unit=\"원\"을 준다.\n- 날짜(YYYY-MM-DD)를 글자로 보일 때는 formatDate(value:..., format:'M월 d일')를 쓴다.\n- 함수 표기는 두 가지다. 섞으면 값이 비거나 화면이 통째로 그려지지 않는다.\n  - formatString 글자 안: ${plan_goal(pick:'monthly_needed_won', goal_won:50000000, months:${/months})}처럼 '이름:값', 경로는 ${/months}\n  - 글자 밖(부품 인자, Event의 context): plan_goal(\"monthly_needed_won\", 50000000, $/months)처럼 순서대로, 또는 이름=값. 경로는 $/months\n- root에는 부품을 직접 만든다: root = Column([...]).\n- Slider의 label, min, max에는 글자와 숫자를 직접 넣는다. 부품 이름을 넣는 곳은 Button의 child와 Column·Row·Card·List의 자식뿐이다.\n- 조건을 바꾸는 값은 Slider를 데이터 모델 경로에 묶고 같은 경로를 함수 인자에 넣는다. 처음 값을 질문에서 알 수 없으면(하루 지출, 전세 보증금, 저축할 돈 등) 경로를 비워 둔다. 앱이 은행 기본값으로 채운다.\n\n### 화면 구성: 질문마다 다르게, 내용에 맞게\n- 정해진 순서나 틀은 없다. 다만 맨 위는 질문에 대한 결론이고, 맨 아래는 은행 기능 버튼과 FollowUps다.\n- 결론은 은행 함수가 여러 데이터를 합쳐서 낸 값(쓸 수 있는 돈, 필요한 돈과 저축 여력, 남는 돈, 달라지는 부담)이다. Stat(size=\"lg\")이나 짧은 한 문장으로 보여 준다. 계산 과정을 설명하는 문장으로 시작하지 않는다.\n- 내용의 성격에 맞는 부품을 고른다:\n  - 결론 숫자 하나 → Stat. 숫자 2~3개를 나란히 → Row 안에 Stat 여러 개\n  - 기준·목표·한도에 얼마나 찼나 → Progress (bar, ring, half 중에서)\n  - 전체가 어떻게 나뉘나 → Share (band, donut 중에서)\n  - 언제 무엇이 나가나 → Timeline\n  - 선택지 2~4개 비교 → Compare\n  - 금액 크기 비교 → Bars. 시간에 따른 변화 → LineChart (area, line 중에서). 넣은 돈과 이자를 나눠 보이려면 base, 세로 눈금은 axis=true\n  - 들어온 돈에서 여러 항목을 뺀 계산 내역 → Waterfall\n  - 순서가 있는 절차 → Steps. 고객이 직접 챙길 할 일 → Todo\n  - 조건을 채웠나 → Checklist. 계산에 쓴 값 → KeyValue. 기준 문장 → Notes(title, fold=true)\n  - 주의·기회 한마디 → Callout. 상태 한 단어 → Tag\n- 시각 부품은 한 화면에 2~3가지를 섞고, 같은 부품을 두 번 넘게 쓰지 않는다. 숫자를 글자로만 늘어놓지 않는다.\n- 색(tone)과 모양(shape, style, size)은 내용에 맞게 고른다. 한 화면에 2~3색까지, 같은 뜻에는 같은 색. 모자람·손해·주의는 Tag나 Callout의 status(bad, warn)로 알린다.\n- 글은 짧게 쓴다. 한 문장에 숫자를 셋 넘게 넣지 않는다. 숫자는 부품이 보여 준다.\n- 슬라이더가 있으면 그 값에 따라 달라지는 부품(Stat, Progress, LineChart 등)에 같은 경로를 넣은 은행 함수를 쓴다.\n- 고를 값이 2~4개로 정해져 있으면(기간 1년·2년·3년 등) Slider 대신 Choice를 쓴다. 묶는 방법은 Slider와 같다.\n- 총액을 여러 곳에 나눌 때는 AmountSlider의 max에 은행 도구가 돌려주는 남은 한도를 연결하고, Share로 배분액을 보여 준다.\n- 단순 조회 질문에는 슬라이더와 그래프를 넣지 않는다.\n\n### 규제\n- 설명에 \"고객 가정 입력\"이 붙은 인자를 슬라이더로 둘 때는 이름에 \"(가정)\"을 붙인다(G1). 상승률·수익률 슬라이더는 최솟값을 0보다 작게 한다(G3).\n- 결론에 결과를 만든 조건(금리, 기한, 하루 지출 등)을 함께 보여 준다(G2). 예: \"연 3%라면 36개월 동안 매달 99만 원\"\n- 상품·선택지를 비교하는 화면은 은행 함수의 basis 문장을 Notes로 보여 준다(G5).\n- 자격·심사 결과를 판정하는 문장(\"받을 수 있어요\", \"승인돼요\")을 쓰지 않는다(G6).\n\n### 끝: 은행 기능 버튼\n- 모든 화면은 은행 기능 버튼 하나 이상으로 끝낸다. 버튼의 필수 인자는 빠짐없이 넣고, 계좌·상품 id와 금액은 은행 함수 결과에서 가져온다. 예: compare_break_vs_keep(\"prepayment.account_id\")\n- 버튼 아래에 FollowUps로 이어서 물어볼 만한 질문 2~3개를 둔다.\n- open_screen의 screen_id는 다음 중 하나다: \"tx_history\"(거래내역), \"loan_apply\"(대출 신청), \"account_detail\"(계좌 상세), \"card_bill\"(카드 청구서), \"standing_orders\"(자동이체 관리)\n- 은행 기능 버튼은 Button의 action에 Event(버튼 이름, {인자})를 넣는다. 버튼을 누르면 앱이 미리 보기, 확인 카드, 인증(Face ID 등)을 띄우므로 확인 카드와 승인 버튼은 만들지 않는다. 버튼 이름과 인자(?는 생략 가능):\n  - get_prequal(product_id?: string /* 여신 상품. 비우면 전세대출. 주거 비교 결과의 loan_product_id */, income_won?: number /* 연 소득(원). 비우면 급여 기록으로 계산 */, deposit_won?: number /* 보증금(원) */, existing_debt_won?: number /* 기존 대출(원). 비우면 고객의 대출 잔액 합 */): 대출 가심사 결과(예상 한도와 금리)를 은행에서 가져온다\n  - preview_auto_transfer(monthly_won: number /* 매달 이체할 금액(원) */, day?: number /* 이체일(기본 급여일 다음 날) */, to_account_id?: string /* 받는 계좌. 비우면 새 적금 */, order_id?: string /* 기존 자동이체를 바꿀 때 */): 자동이체 등록·변경을 미리 본다\n  - register_alert(kind: \"date\"|\"balance_below\"|\"spend_over\"|\"window_open\", on?: string /* 알릴 날짜 */, threshold_won?: number /* 기준 금액(원). balance_below는 이 잔액 아래로 내려가면, spend_over는 이번 달 생활비가 이 금액을 넘으면 */, policy_id?: string /* 모집 시작을 알릴 정책 */): 날짜, 잔액, 이번 달 생활비, 모집 시작 알림을 등록한다\n  - preview_open_installment(product_id: string /* 수신 상품 */, monthly_won: number /* 월 납입액(원) */, term_months: number /* 기간(개월) */): 적금 가입을 미리 본다\n  - preview_terminate(account_id: string /* 해지할 적금 계좌 */): 적금 해지를 미리 본다\n  - preview_prepay(account_id: string /* 대출 계좌 */, amount_won: number /* 상환 금액(원) */): 대출 중도상환을 미리 본다\n  - open_loan_application(product_id: string /* 여신 상품 */, prequal_ref?: string /* 가심사 결과 id */): 대출 신청 화면으로 넘긴다\n  - open_screen(screen_id: string /* 화면 id. 예: tx_history */, keyword?: string /* 검색어 */, from?: string /* 기간 시작 */, to?: string /* 기간 끝 */, account_id?: string /* 계좌 상세 화면에서 열 계좌 */): 앱에 원래 있는 메뉴 화면(거래내역, 계좌 상세, 카드 청구서, 자동이체 관리 등)으로 넘긴다\n\n## 틀 예시 (calc_tool, some_action은 자리 표시다. 위의 실제 은행 함수와 버튼을 쓴다. 구성은 질문마다 달라야 한다. 아래 셋을 그대로 따라 하지 않는다)\n\n예시 1: 결론 숫자 + 기준 대비 게이지 + 조절\n<a2ui>\nsurface(\"ex1\")\n$/amount = 100000\nhead = Stat(label=\"1년 뒤 모이는 돈\", value=calc_tool(\"total_won\", $/amount), unit=\"원\", size=\"lg\", style=\"tinted\", tone=\"teal\")\nstate = Tag(text=\"목표까지 조금 남았어요\", status=\"warn\")\ngauge = Progress(label=\"목표 대비\", value=calc_tool(\"total_won\", $/amount), max=calc_tool(\"target_won\", $/amount), unit=\"원\", shape=\"ring\", tone=\"teal\")\ncontrol = Slider(\"매달 넣을 돈\", 10000, 300000, $/amount, 29)\nrunLabel = Text(\"이 금액으로 자동이체 미리 보기\")\nrun = Button(runLabel, \"primary\", Event(\"some_action\", {monthly_won: $/amount}))\nmore = FollowUps([\"기간을 2년으로 늘리면?\", \"지금 넣는 돈은 얼마야?\"])\nroot = Column([head, state, gauge, control, run, more])\n</a2ui>\n\n예시 2: 숫자 둘 + 구성 + 일정 + 알림\n<a2ui>\nsurface(\"ex2\")\nleft = Stat(label=\"들어온 돈\", value=calc_tool(\"in_won\"), unit=\"원\")\nright = Stat(label=\"나간 돈\", value=calc_tool(\"out_won\"), unit=\"원\", tone=\"orange\")\ntop = Row([left, right])\nmix = Share(labels=calc_tool(\"parts[].label\"), values=calc_tool(\"parts[].amount_won\"), shape=\"donut\", center=\"이번 달\")\nplan = Timeline(dates=calc_tool(\"items[].on\"), labels=calc_tool(\"items[].label\"), values=calc_tool(\"items[].amount_won\"))\nnote = Callout(title=\"알아 두세요\", text=formatString(\"${formatDate(value:${calc_tool(pick:'next_on')}, format:'M월 d일')}에 큰 돈이 나가요\"), status=\"warn\")\ngoLabel = Text(\"그 전에 알림 받기\")\ngo = Button(goLabel, \"primary\", Event(\"some_action\", {on: calc_tool(\"next_on\")}))\nroot = Column([top, mix, plan, note, go])\n</a2ui>\n\n예시 3: 선택지 비교 + 변화 + 접어 둔 기준\n<a2ui>\nsurface(\"ex3\")\nhead = Text(formatString(\"${/years}년 뒤에는 두 번째가 ${formatWon(value:${calc_tool(pick:'gap_won', years:${/years})})} 더 남아요\"))\ncards = Compare(labels=[\"지금처럼\", \"바꾸면\"], values=calc_tool([\"keep_won\", \"change_won\"], $/years), unit=\"원\", notes=[\"매달 그대로\", \"매달 조금 더\"], best=1, tone=\"violet\")\ntrend = LineChart(labels=calc_tool(\"points[].year\", $/years), values=calc_tool(\"points[].balance_won\", $/years), labelUnit=\"년\", shape=\"area\", tone=\"violet\")\nperiod = Slider(\"기간(년)\", 1, 10, $/years, 9)\nbasis = Notes(items=calc_tool(\"basis\", $/years), title=\"계산 기준\", fold=true)\ngoLabel = Text(\"바꾸는 절차 보기\")\ngo = Button(goLabel, \"primary\", Event(\"some_action\", {id: calc_tool(\"id\", $/years)}))\nroot = Column([head, cards, trend, period, basis, go])\n</a2ui>",
   "components": {
     "Text": {
       "type": "object",
@@ -430,7 +430,7 @@
     },
     "Progress": {
       "type": "object",
-      "description": "목표·한도·기준에 얼마나 찼는지. 예: 저축 여력 54만 / 필요한 돈 103만, 카드 실적 24만 / 30만.",
+      "description": "목표·한도·기준에 얼마나 찼는지. 예: 저축 여력 54만 / 필요한 돈 103만, 카드 실적 24만 / 30만. 기준을 넘으면 넘친 만큼을 진한 색으로 겹쳐 보여 준다.",
       "properties": {
         "component": {
           "const": "Progress"
@@ -506,6 +506,10 @@
         "values": {
           "$ref": "common_types.json#/$defs/DynamicValue",
           "description": "조각 값(원) 배열"
+        },
+        "tones": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "조각 순서대로 색 지정. 보증금 부족처럼 모자란 몫은 red"
         },
         "shape": {
           "type": "string",
@@ -705,6 +709,10 @@
           ],
           "description": "색. 한 화면에서 2~3가지만 쓰고, 같은 뜻에는 같은 색을 쓴다(기본 blue)"
         },
+        "tones": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "막대마다 색. 뜻이 반대인 금액(낸 이자·받는 이자)을 나눌 때 tone 대신 쓴다. 예: [\"orange\", \"teal\"]"
+        },
         "weight": {
           "$ref": "#/$defs/Weight"
         }
@@ -717,14 +725,14 @@
     },
     "LineChart": {
       "type": "object",
-      "description": "시간에 따른 금액 변화. 세로축은 원 금액이고 만 원으로 줄여 보여 준다. 0 아래 구간은 빨갛게 칠한다. 손가락을 올리면 그 시점 값이 보인다.",
+      "description": "시간에 따른 금액 변화를 둥근 곡선으로 보여 준다. 세로축은 원 금액이고 만 원으로 줄여 보여 준다. 0 아래 구간은 빨갛게 칠한다. 끝점을 강조하고, 손가락을 올리면 그 시점 값이 보인다.",
       "properties": {
         "component": {
           "const": "LineChart"
         },
         "labels": {
           "$ref": "common_types.json#/$defs/DynamicValue",
-          "description": "가로축 값 목록. 개월 수, 연도, 날짜(YYYY-MM-DD) 중 하나"
+          "description": "가로축 값 목록. 개월 수, 연도, 날짜(YYYY-MM-DD) 중 하나. 기간이 다른 선을 비교하면 선마다 개월 수 배열을 넣는다"
         },
         "values": {
           "$ref": "common_types.json#/$defs/DynamicValue",
@@ -732,7 +740,19 @@
         },
         "names": {
           "$ref": "common_types.json#/$defs/DynamicStringList",
-          "description": "선 이름. 선이 여러 개일 때 values 순서대로"
+          "description": "선 이름. 선이 하나면 끝점에도 붙인다. 여러 개면 values 순서대로. base를 주면 [아래 층 이름, 위 층 이름]"
+        },
+        "base": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "아래 층 값(원) 배열. 예: 그때까지 넣은 돈(plan_goal의 curve[].paid_won). values와 길이가 같다. 주면 곡선 아래를 두 층으로 나눠 칠하고 끝 금액을 층마다 보여 준다. 선이 하나일 때만"
+        },
+        "axis": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "true면 세로 눈금과 금액을 보인다(기본 false)"
+        },
+        "targetLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "목표 점선에 붙이는 이름과 금액"
         },
         "labelUnit": {
           "type": "string",
@@ -750,11 +770,10 @@
         "shape": {
           "type": "string",
           "enum": [
-            "line",
             "area",
-            "step"
+            "line"
           ],
-          "description": "모양: 선, 아래를 칠한 면, 계단(기본 line). 잔액처럼 날마다 뚝뚝 바뀌면 step"
+          "description": "모양: 곡선 아래를 옅게 칠한 면, 곡선만(기본 area). 선이 여러 개면 곡선만 그린다"
         },
         "tone": {
           "type": "string",
@@ -768,6 +787,26 @@
             "gray"
           ],
           "description": "색. 한 화면에서 2~3가지만 쓰고, 같은 뜻에는 같은 색을 쓴다(기본 blue)"
+        },
+        "mark": {
+          "type": "string",
+          "enum": [
+            "last",
+            "min"
+          ],
+          "description": "선마다 점과 금액을 찍을 자리: 끝(last), 가장 적을 때(min, 그날 날짜도 보인다). 질문이 \"가장 적을 때\"를 물으면 min(기본 last)"
+        },
+        "events": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "곡선 위에 점으로 찍을 날짜 배열. labels 값 중에서. 예: project_balance(\"debits[].on\"). 돈이 나가는 날이 잔액 곡선 어디인지 보여 준다"
+        },
+        "eventLabels": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "events마다 이름. 손가락을 올리면 보인다. 예: project_balance(\"debits[].label\")"
+        },
+        "eventLines": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "true면 이벤트 날짜를 그래프 전체의 세로 안내선으로 표시한다"
         },
         "weight": {
           "$ref": "#/$defs/Weight"
@@ -817,6 +856,204 @@
         "fold": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "true면 제목만 보이고 누르면 펼쳐진다. title이 있어야 한다"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "Choice": {
+      "type": "object",
+      "description": "서너 개 중 하나를 고르는 칩. 고를 값이 2~4개로 정해진 조건(기간 1년·2년·3년 등)에 Slider 대신 쓴다. 고르면 같은 경로를 쓴 은행 함수가 다시 계산된다.",
+      "properties": {
+        "component": {
+          "const": "Choice"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "칩 위의 작은 이름. 예: \"모을 기간\""
+        },
+        "labels": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "칩에 쓸 글자. 예: [\"2년\", \"3년\", \"5년\"]"
+        },
+        "values": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "칩마다의 숫자 값. labels와 길이가 같다. 예: [24, 36, 60]"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "고른 값을 담는 데이터 모델 경로. 예: $/months. 처음 값은 values 중 하나로 둔다"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "labels",
+        "values",
+        "value"
+      ]
+    },
+    "AmountSlider": {
+      "type": "object",
+      "description": "다른 입력값에 따라 최대 금액이 바뀌는 원 단위 금액 조절. 성과급을 여러 용도로 나눌 때 남은 금액을 max에 연결한다.",
+      "properties": {
+        "component": {
+          "const": "AmountSlider"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "조절할 항목 이름"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "금액을 담는 데이터 모델 경로"
+        },
+        "max": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "은행 도구에서 받아 온 최대 금액(원)"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "blue",
+            "teal",
+            "green",
+            "violet",
+            "orange",
+            "yellow",
+            "gray"
+          ],
+          "description": "색. 한 화면에서 2~3가지만 쓰고, 같은 뜻에는 같은 색을 쓴다(기본 blue)"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "value",
+        "max"
+      ]
+    },
+    "Waterfall": {
+      "type": "object",
+      "description": "들어온 돈에서 여러 항목을 빼는 계산 내역. 시작 금액, 차감액, 남는 돈 또는 부족액을 원 단위로 쓴다. 예: 월급 − 고정지출 − 생활비 − 저축 = 남는 돈.",
+      "properties": {
+        "component": {
+          "const": "Waterfall"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "시작 금액의 이름. 예: \"월급\""
+        },
+        "total": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "시작 금액(원). 비우면 values의 합"
+        },
+        "labels": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "빠져나가는 순서대로의 이름. 마지막은 끝에 남는 돈"
+        },
+        "values": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "금액(원) 배열. 마지막 값은 남는 돈"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "blue",
+            "teal",
+            "green",
+            "violet",
+            "orange",
+            "yellow",
+            "gray"
+          ],
+          "description": "색. 한 화면에서 2~3가지만 쓰고, 같은 뜻에는 같은 색을 쓴다(기본 blue)"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "labels",
+        "values"
+      ]
+    },
+    "Steps": {
+      "type": "object",
+      "description": "순서가 있는 절차를 한 번에 한 단계씩 보여 준다. 이전·다음으로 넘긴다. 2~6단계. 필요한 서류·자격·기간을 지어내지 않는다.",
+      "properties": {
+        "component": {
+          "const": "Steps"
+        },
+        "titles": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "단계 제목"
+        },
+        "texts": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "단계마다 한 줄 설명. titles와 길이가 같다"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "blue",
+            "teal",
+            "green",
+            "violet",
+            "orange",
+            "yellow",
+            "gray"
+          ],
+          "description": "색. 한 화면에서 2~3가지만 쓰고, 같은 뜻에는 같은 색을 쓴다(기본 blue)"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "titles"
+      ]
+    },
+    "Todo": {
+      "type": "object",
+      "description": "고객이 직접 체크하는 할 일 목록. 체크하면 위의 진행 막대가 찬다. 은행이 판단한 조건 충족 여부는 Checklist로 보여 준다. 항목은 고객이 말했거나 은행 함수가 준 것만 넣는다.",
+      "properties": {
+        "component": {
+          "const": "Todo"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "목록 이름. 예: \"이사 전에 할 일\""
+        },
+        "items": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "할 일 문장"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "blue",
+            "teal",
+            "green",
+            "violet",
+            "orange",
+            "yellow",
+            "gray"
+          ],
+          "description": "색. 한 화면에서 2~3가지만 쓰고, 같은 뜻에는 같은 색을 쓴다(기본 blue)"
         },
         "weight": {
           "$ref": "#/$defs/Weight"
@@ -1012,7 +1249,7 @@
     },
     "project_balance": {
       "type": "object",
-      "description": "다음 급여일까지 쓸 수 있는 돈을 계산한다: 지금 잔액에서 그때까지 나갈 돈(자동이체, 카드 결제, 대출 이자)을 뺀 금액과 하루에 쓸 수 있는 금액, 나갈 돈 목록을 준다. 하루 지출을 가정하면 날짜별 잔액과 모자라는 날도 계산한다.\n출력(BalanceProjection): balance_won(지금 잔액), until(다음 급여일), days, debits[] {on, label, amount_won}(그때까지 나갈 돈 목록), debits_total_won, spendable_won(쓸 수 있는 돈 = 잔액 − 나갈 돈), safe_daily_won(하루에 쓸 수 있는 돈), daily_spend_won, points[] {on, balance_won}, min_balance_won, short_on(잔액이 0 아래로 가는 첫날, 없으면 비어 있음)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "description": "\"이번 달 얼마까지 써도 돼?\"처럼 월급날까지 남은 돈을 묻는 질문에 쓴다. 다음 급여일까지 쓸 수 있는 돈을 계산한다: 지금 잔액에서 그때까지 나갈 돈(자동이체, 카드 결제, 대출 이자)을 뺀 금액과 하루에 쓸 수 있는 금액, 나갈 돈 목록을 준다. 하루 지출을 가정하면 날짜별 잔액과 모자라는 날도 계산한다. 이번 달 실제 쓰는 속도로 굴린 결과도 준다.\n출력(BalanceProjection): balance_won(지금 잔액), until(다음 급여일), days, debits[] {on, label, amount_won}(그때까지 나갈 돈 목록), debits_total_won, spendable_won(쓸 수 있는 돈 = 잔액 − 나갈 돈), safe_daily_won(하루에 쓸 수 있는 돈), daily_spend_won, points[] {on, balance_won}, min_balance_won, short_on(잔액이 0 아래로 가는 첫날, 없으면 비어 있음), pace {daily_won(이번 달 실제 하루 지출), min_balance_won, short_on}(이번 달 속도대로 쓰면)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
       "returnType": "any",
       "properties": {
         "@call": {
@@ -1103,7 +1340,7 @@
     },
     "plan_goal": {
       "type": "object",
-      "description": "목표 금액을 기한 안에 모으려면 매달 얼마가 필요한지 계산하고 고객의 저축 여력(급여에서 고정지출과 생활비를 뺀 돈)과 비교한다. 여력만큼 넣으면 몇 개월 걸리는지도 준다. 지금 모은 돈에서 시작한다. 결과의 product_id로 적금 가입 버튼을 붙인다.\n출력(GoalPlan): goal_won, months, rate_pct, product_id, start_won(지금 모은 돈), monthly_needed_won(매달 필요한 돈), capacity_won(고객의 저축 여력), within_capacity, over_capacity_won(모자라는 돈), months_within_capacity(여력만큼 넣으면 걸리는 개월), interest_won, final_balance_won, curve[] {month, balance_won}\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "description": "목표 금액을 기한 안에 모으려면 매달 얼마가 필요한지 계산하고 고객의 저축 여력(급여에서 고정지출과 생활비를 뺀 돈)과 비교한다. 여력만큼 넣으면 몇 개월 걸리는지도 준다. 지금 모은 돈에서 시작한다. 결과의 product_id로 적금 가입 버튼을 붙인다.\n출력(GoalPlan): goal_won, months, rate_pct, product_id, start_won(지금 모은 돈), monthly_needed_won(매달 필요한 돈), capacity_won(고객의 저축 여력), capacity_message(여력 안인지, 여력대로면 몇 개월 걸리는지 알리는 문장), within_capacity, over_capacity_won(월 납입 부족액), months_within_capacity(여력만큼 넣으면 걸리는 개월), interest_won, final_balance_won, capacity_balance_won(저축 여력대로 모은 기한 끝 금액), target_shortfall_won(기한 끝에 목표까지 부족한 금액), curve[] {month, balance_won, paid_won(이자를 뺀, 그때까지 넣은 돈), capacity_balance_won(저축 여력대로 모은 금액)}\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
       "returnType": "any",
       "properties": {
         "@call": {
@@ -1211,7 +1448,7 @@
     },
     "compare_rent_vs_jeonse": {
       "type": "object",
-      "description": "지금 내는 월세와, 전세로 옮겼을 때 한 달에 드는 돈(전세대출 이자 + 못 받는 예금 이자)을 비교한다. 가진 돈과 전세대출 한도로 닿을 수 있는 보증금, 대구시 이자 지원을 받는 경우의 금액, 비교 기준 문장을 준다. 보증금은 고객이 넣는 가정이다.\n출력(RentVsJeonse): deposit_won(전세 보증금), max_deposit_won(가진 돈과 대출 한도로 닿을 수 있는 최대 보증금), cash_won(가진 돈), loan_won(필요한 전세대출), loan_limit_won, over_limit_won(한도를 넘는 금액), loan_rate_pct, current_rent_won(지금 월세), jeonse_monthly_won(전세로 옮기면 한 달에 드는 돈), saving_monthly_won(월세보다 덜 드는 돈. 0보다 작으면 더 든다), policy {policy_id, name, rate_pct, jeonse_monthly_won, saving_monthly_won}(대구시 이자 지원을 받는 경우), loan_product_id, basis[](비교 기준 문장)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "description": "전세 보증금과 그중 내 돈을 바꿔 월세·전세의 월 부담과 남는 비상금을 비교한다. 전세대출 한도까지 보태도 보증금이 부족하면 부족액을 주고 월 부담 비교값을 비운다. 대구시 지원을 받는 경우의 금액도 준다.\n출력(RentVsJeonse): deposit_won(전세 보증금), max_deposit_won(가진 돈과 대출 한도로 닿을 수 있는 최대 보증금), cash_won(가진 돈), own_won(보증금 중 내 돈), max_own_won(내 돈 조절 상한), cash_left_won(보증금에 넣고 남는 돈), cash_left_months(그 돈이 한 달 생활비의 몇 달치), loan_won(필요한 전세대출), loan_limit_won, funded_loan_won(한도 내 전세대출), over_limit_won(보증금 부족액), loan_rate_pct, current_rent_won(지금 월세), monthly_comparison_won {rent, jeonse, supported}(보증금 부족 시 비어 있음), decision {warning, label, amount_won, reserve_won}(보증금 부족 안내 또는 월 부담 차이와 비상금), jeonse_monthly_won(가정한 대출액 기준 전세 월 부담), saving_monthly_won(월세보다 덜 드는 돈. 0보다 작으면 더 든다), policy_available(지역·연령 조건 해당), policy {policy_id, name, rate_pct, jeonse_monthly_won, saving_monthly_won}(대구시 이자 지원을 받는 경우), loan_product_id, basis[](비교 기준 문장)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
       "returnType": "any",
       "properties": {
         "@call": {
@@ -1237,6 +1474,10 @@
             "deposit_won": {
               "$ref": "common_types.json#/$defs/DynamicNumber",
               "description": "전세 보증금 가정(원). 비우면 가진 돈과 대출 한도로 닿을 수 있는 최대 보증금 (min 10000000, max 500000000) 고객 가정 입력"
+            },
+            "own_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "보증금에 넣을 내 돈(원). 가진 돈과 보증금 중 작은 금액까지 넣을 수 있다. 비우면 넣을 수 있는 금액을 모두 쓴다 (min 0, max 500000000) 고객 가정 입력"
             }
           },
           "required": [
@@ -1298,6 +1539,425 @@
       "properties": {
         "@call": {
           "const": "get_overview"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "cut_habit": {
+      "type": "object",
+      "description": "구독·카페·배달 중 한 가지 습관에 최근 3개월 한 달 평균 얼마를 쓰는지 가맹점별로 모으고, 그만큼(또는 일부를) 줄여 12개월 적금에 넣으면 1년에 얼마가 모이는지, 저축 여력이 얼마로 느는지 계산한다. \"구독료 다 합치면?\", \"커피값 줄이면?\", \"배달 줄이면?\"에 쓴다. 카드 실적 우대조건이 걸린 예적금이 있으면 줄였을 때 기준 아래로 내려가는지도 준다.\n출력(HabitCut): category, months(평균 낸 개월 수), items[] {name, monthly_won, count}(가맹점별 한 달 평균, 큰 순서), monthly_won(한 달 합계), cut_pct(줄이는 비율), saved_monthly_won(매달 아끼는 돈), saved_year_won, interest_won(12개월 적금 이자, 세후), year_total_won(1년 모이는 돈), rate_pct, product_id, capacity_now_won(지금 저축 여력), capacity_after_won(줄이면 저축 여력), card {threshold_won, avg_spend_won(최근 카드 실적 평균), after_won(줄이면), below_now, below_after(줄이면 우대조건 기준 아래), interest_won(그 조건의 우대이자)}(카드 실적 우대조건이 있을 때만)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "cut_habit"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            },
+            "category": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "줄일 습관"
+            },
+            "cut_pct": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "줄이는 비율(%). 비우면 구독 100, 카페·배달 50 (min 0, max 100)"
+            }
+          },
+          "required": [
+            "pick",
+            "category"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "compare_installment_vs_save": {
+      "type": "object",
+      "description": "물건을 신용카드 할부로 살 때 매달 내는 돈과 할부 수수료, 같은 금액을 매달 적금에 넣어 모아서 살 때 걸리는 개월과 받는 이자를 비교한다. 할부 수수료율은 고객 신용카드 값, 저축 여력 대비 부담도 준다. 저축 여력이 할부금보다 크면 여력을 모두 모을 때 살 수 있는 시점도 준다.\n출력(InstallmentVsSave): price_won(물건값), months(할부 개월), card_id, fee_rate_pct(할부 수수료율), installment_monthly_won(할부로 매달 내는 돈), installment_fee_won(할부 수수료 합계), installment_total_won, save_monthly_won(모으기로 매달 넣는 돈), save_months(모으는 데 걸리는 개월), save_interest_won, buy_on(모아서 살 수 있는 날), purchase_view {labels, notes}(구매 시점과 월 납입 기준), save_fast(저축 여력이 할부금보다 클 때만) {months, buy_on, message(여력을 모두 모으면 언제 살 수 있는지 알리는 문장)}, rate_pct(적금 금리), capacity_won(저축 여력), burden_pct(매달 내는 돈이 저축 여력의 몇 %), basis[](비교 기준 문장)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "compare_installment_vs_save"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            },
+            "price_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "물건값(원). 비우면 150만 원 (min 100000, max 20000000) 고객 가정 입력"
+            },
+            "months": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "할부 개월(기본 24) (min 2, max 36)"
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "split_bonus": {
+      "type": "object",
+      "description": "성과급으로 아끼는 대출 이자, 비상금이 버틸 개월 수, 1년 예금 이자를 각각 계산한다. 배분액을 주면 대출 잔액과 성과급 한도 안에서 상환, 비상금, 나머지 예금의 결과를 함께 낸다. 배분액을 모두 비우면 성과급 전액을 각 용도에 쓸 때를 비교한다. 대출 상환과 예금을 같은 1년 기준으로 맞춘 값(배분 합계, 100만 원당)도 준다.\n출력(BonusPlan): bonus_won, allocation {prepay_won, emergency_won, deposit_won, max_prepay_won, max_emergency_won, year_prepay_net_won(1년 동안 아끼는 대출 이자, 수수료 차감), year_gain_won(1년 동안 아끼는 대출 이자 + 예금 이자), can_prepay}, yearly_per_million_won {prepay, deposit}(100만 원을 1년 두면 상환으로 아끼는 이자와 예금 세후 이자), prepay {account_id, rate_pct}, emergency {monthly_spend_won, months_now(지금 비상금 개월), months_after(넣은 뒤 개월)}, deposit {product_id, rate_pct, interest_won(1년 세후 이자)}, basis[]\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "split_bonus"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            },
+            "bonus_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "들어올 금액(원). 비우면 300만 원 (min 100000, max 100000000) 고객 가정 입력"
+            },
+            "prepay_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "대출을 갚는 데 쓸 금액(원) (min 0, max 100000000)"
+            },
+            "emergency_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "비상금으로 남길 금액(원). 상환과 비상금을 빼고 남은 금액은 예금에 배분 (min 0, max 100000000)"
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "compare_interest": {
+      "type": "object",
+      "description": "대출로 내는 이자와 예적금으로 받는 이자를 하루·1년 단위로 나란히 준다. 하루 대출 이자, 최근 12개월 실제로 낸 대출 이자, 지금 잔액 기준 1년 예적금 이자(세후), 카페 한 번 평균 결제액도 준다. \"대출 이자가 하루에 얼마?\", \"이자 받은 돈이랑 낸 돈 비교\"에 쓴다.\n출력(InterestFlow): loans[] {account_id, name, balance_won, rate_pct, daily_won, month_won, paid_year_won}, savings[] {account_id, name, balance_won, rate_pct, daily_won, year_won}, loan_daily_won(하루 대출 이자), saving_daily_won(하루 예적금 이자), net_daily_won(받는 이자 − 내는 이자, 하루), loan_year_won(최근 12개월 낸 대출 이자), saving_year_won(1년 받는 예적금 이자, 세후), net_year_won, cafe_avg_won(카페 한 번 평균 결제), basis[](계산 기준 문장)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "compare_interest"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "rent_share": {
+      "type": "object",
+      "description": "월세가 월급(최근 평균)에서 차지하는 비율, 고정지출 전체 비율, 월세를 내고 남는 돈을 준다. 전세대출 한도 조회 버튼에 넘길 상품 id도 준다. 같은 집을 전세로 옮기면 한 달에 드는 돈도 준다.\n출력(RentShare): rent_won(월세), income_won(월급 평균), share_pct(월세 비율 %), fixed_won(고정지출), fixed_share_pct(고정지출 비율 %), left_after_rent_won(월세 내고 남는 돈), parts[] {label, amount_won}(월세·그 밖의 고정지출·남는 월급 세 조각), loan_product_id(전세대출 상품), jeonse_deposit_won, jeonse_monthly_won(같은 집을 전세로 옮기면 한 달에 드는 돈), policy_monthly_won(대구시 이자 지원을 받는 경우, 지역 밖이면 없음)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "rent_share"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "compare_prepay_timing": {
+      "type": "object",
+      "description": "대출을 지금 갚을 때 내는 중도상환수수료와, 수수료가 없어지는 날까지 기다리는 동안 더 내는 이자에서 갚을 돈을 예금에 두어 버는 이자를 뺀 금액을 비교한다. 그 사이 날짜별 수수료와 쌓이는 이자, 지금 통장·예금 잔액도 준다.\n출력(PrepayTiming): account_id, name, amount_won(갚을 돈), rate_pct, fee_now_won(지금 갚으면 수수료), waived_on(수수료 없어지는 날), days_to_waive, interest_until_waive_won(기다리는 동안 더 내는 이자), parked_rate_pct, parked_interest_won(갚을 돈을 그동안 예금에 두면 버는 이자, 세후), net_wait_won(더 내는 이자 − 예금 이자), cash_won(지금 통장·예금 잔액), now_better, diff_won(net_wait_won − 수수료), points[] {on, fee_won(그날 갚을 때 수수료), interest_won(그날까지 더 낸 이자), parked_won(그날까지 예금 이자)}, basis[](비교 기준 문장)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "compare_prepay_timing"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            },
+            "amount_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "갚을 금액(원). 비우면 대출 잔액 전부 (min 10000, max 1000000000)"
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "check_maturity_payoff": {
+      "type": "object",
+      "description": "적금(없으면 예금) 만기에 받는 돈으로 대출 만기 상환액을 갚을 수 있는지, 갚고 남거나 모자라는 돈, 두 만기 사이 날짜 차이를 준다. 모자라면 대출 만기까지 매달 모아야 하는 돈과 지금 적금을 뺀 저축 여력도 준다.\n출력(MaturityPayoff): saving {account_id, name, maturity_on, payout_won(만기에 받는 돈), still_to_pay_won(앞으로 더 넣을 돈)}, loan {account_id, name, maturity_on, balance_won(만기에 갚을 돈)}, gap_days(두 만기 사이 날 수), left_won(갚고 남는 돈. 모자라면 0보다 작다), enough, events[] {on, label, amount_won}(만기 일정, 날짜 순), months_to_loan, short_monthly_won(모자라면 대출 만기까지 매달 모아야 하는 돈), free_capacity_won(지금 적금을 뺀 저축 여력), within_capacity, outcome {label, amount_won(남는 돈 또는 부족액), detail}, monthly_plan {needed_won(매달 필요한 저축), capacity_won(월 저축 여력), labels, capacity_display_won(여력 또는 적자의 크기), budget_message}(부족하고 만기 전일 때만), basis[]\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "check_maturity_payoff"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "check_emergency_fund": {
+      "type": "object",
+      "description": "수입이 끊겨도 지금 가진 돈으로 몇 개월 버티는지 준다. 통장만, 통장+예금, 적금까지 셋으로 나누고, 목표 개월까지 모자라는 돈과 12개월 동안 매달 모을 금액도 준다.\n출력(EmergencyFund): monthly_spend_won(한 달에 쓰는 돈), demand_won, deposit_won, installment_won, months_demand(통장만 개월), months_liquid(통장+예금 개월), months_all(적금까지 개월), target_months(목표 개월), target_won, short_won(목표까지 모자라는 돈), monthly_to_target_won(12개월에 모으려면 매달)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "check_emergency_fund"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            },
+            "target_months": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "목표 개월(기본 6) (min 1, max 24)"
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "simulate_debit_day": {
+      "type": "object",
+      "description": "자동이체(기본 월세) 날짜를 옮기기 전과 후의 통장 잔액을 앞으로 40일 동안 날짜별로 계산한다. 월급, 다른 자동이체, 카드 결제, 대출 이자, 하루 생활비를 넣는다. 두 경우에 같은 생활비를 쓰고 각 최저 잔액과 부족액을 준다.\n출력(DebitDayMove): order_id, payee, amount_won, from_day(기존 이체일), day(변경 이체일), salary_day, daily_spend_won, salary_on(다음 급여일), debit_before_on(다음 기존 이체일), debit_after_on(다음 변경 이체일), points_before[] {on, balance_won}(기존 40일 잔액), points_after[] {on, balance_won}(변경 후), min_before_won, min_before_on, min_after_won, min_after_on, gain_won(최저 잔액 차이), short_before_won, short_after_won(최저점의 부족액), short_before_on, short_after_on(잔액이 음수가 되는 첫날)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "simulate_debit_day"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "쓸 출력 값의 경로"
+            },
+            "day": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "옮길 날짜(매달 며칠). 비우면 월급 다음 날 (min 1, max 28)"
+            },
+            "order_id": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "옮길 자동이체. 비우면 월세"
+            },
+            "daily_spend_won": {
+              "$ref": "common_types.json#/$defs/DynamicNumber",
+              "description": "하루 생활비 가정(원). 비우면 최근 3개월 체크카드·ATM 하루 평균 (min 0, max 1000000) 고객 가정 입력"
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "check_card_target": {
+      "type": "object",
+      "description": "적금 우대조건 중 카드 실적 조건에 대해 이번 달 쓴 금액, 채우려면 더 써야 하는 금액, 마감일, 이번 달을 채우면 우대조건이 충족되는지(지난 달 실적과 합쳐서), 그 조건의 금리와 이자를 준다.\n출력(CardTarget): account_id, condition_id, label, threshold_won(월 실적 기준), spent_won(이번 달 쓴 금액), remaining_won(더 써야 하는 금액), deadline_on, days_left, window_months, required(채워야 하는 달 수), months_met_before(지난 달들 중 채운 달), met_now(이미 조건 충족), counts(이번 달 채우면 조건이 충족되는지), rate_add, interest_won(조건을 채우면 더 받는 이자)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "check_card_target"
         },
         "args": {
           "type": "object",
@@ -1397,6 +2057,21 @@
           "$ref": "#/components/Notes"
         },
         {
+          "$ref": "#/components/Choice"
+        },
+        {
+          "$ref": "#/components/AmountSlider"
+        },
+        {
+          "$ref": "#/components/Waterfall"
+        },
+        {
+          "$ref": "#/components/Steps"
+        },
+        {
+          "$ref": "#/components/Todo"
+        },
+        {
           "$ref": "#/components/FollowUps"
         }
       ],
@@ -1441,6 +2116,36 @@
         },
         {
           "$ref": "#/functions/get_overview"
+        },
+        {
+          "$ref": "#/functions/cut_habit"
+        },
+        {
+          "$ref": "#/functions/compare_installment_vs_save"
+        },
+        {
+          "$ref": "#/functions/split_bonus"
+        },
+        {
+          "$ref": "#/functions/compare_interest"
+        },
+        {
+          "$ref": "#/functions/rent_share"
+        },
+        {
+          "$ref": "#/functions/compare_prepay_timing"
+        },
+        {
+          "$ref": "#/functions/check_maturity_payoff"
+        },
+        {
+          "$ref": "#/functions/check_emergency_fund"
+        },
+        {
+          "$ref": "#/functions/simulate_debit_day"
+        },
+        {
+          "$ref": "#/functions/check_card_target"
         }
       ]
     }

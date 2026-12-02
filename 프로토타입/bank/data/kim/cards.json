@@ -13,6 +13,7 @@
     "linked_account_id": "acc_0001",
     "due_on": "2026-12-14",
     "due_amount": 69800,
-    "month_spend": 69800
+    "month_spend": 69800,
+    "installment_fee_rate": 16.5
   }
 ]

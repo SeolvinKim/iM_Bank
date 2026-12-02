@@ -1,0 +1,971 @@
+{
+ "$components": [
+  "Text",
+  "Row",
+  "Column",
+  "List",
+  "Card",
+  "Divider",
+  "Button",
+  "Slider",
+  "Stat",
+  "Tag",
+  "Callout",
+  "Progress",
+  "Share",
+  "Timeline",
+  "Compare",
+  "KeyValue",
+  "Bars",
+  "LineChart",
+  "Checklist",
+  "Notes",
+  "Choice",
+  "AmountSlider",
+  "Waterfall",
+  "Steps",
+  "Todo",
+  "FollowUps"
+ ],
+ "check_pref_conditions": {
+  "paths": [
+   "account_id",
+   "items[]",
+   "items",
+   "items[].condition_id",
+   "items[].label",
+   "items[].status",
+   "items[].months_met",
+   "items[].missing",
+   "items[].rate_add",
+   "conditions_total",
+   "conditions_met",
+   "conditions_unmet",
+   "missed_rate",
+   "missed_interest_won",
+   "deadline_on"
+  ],
+  "desc": {
+   "conditions_met": "채운 조건 수",
+   "conditions_unmet": "놓친 조건 수",
+   "missed_rate": "연 %p",
+   "deadline_on": "이번 달 실적 마감일"
+  },
+  "params": [
+   "account_id"
+  ],
+  "names": {
+   "missed_interest_won": "덜 받고 있는 이자"
+  },
+  "controls": [],
+  "defaults": {},
+  "split": []
+ },
+ "project_balance": {
+  "paths": [
+   "balance_won",
+   "until",
+   "days",
+   "debits[]",
+   "debits",
+   "debits[].on",
+   "debits[].label",
+   "debits[].amount_won",
+   "debits_total_won",
+   "spendable_won",
+   "safe_daily_won",
+   "daily_spend_won",
+   "points[]",
+   "points",
+   "points[].on",
+   "points[].balance_won",
+   "min_balance_won",
+   "short_on",
+   "pace",
+   "pace.daily_won",
+   "pace.min_balance_won",
+   "pace.short_on"
+  ],
+  "desc": {
+   "balance_won": "지금 잔액",
+   "until": "다음 급여일",
+   "debits[]": "그때까지 나갈 돈 목록",
+   "safe_daily_won": "하루에 쓸 수 있는 돈",
+   "pace.daily_won": "이번 달 실제 하루 지출",
+   "pace": "이번 달 속도대로 쓰면"
+  },
+  "params": [
+   "daily_spend_won",
+   "until"
+  ],
+  "names": {
+   "debits_total_won": "그때까지 나갈 돈",
+   "spendable_won": "쓸 수 있는 돈"
+  },
+  "controls": [
+   {
+    "path": "$/daily_spend_won",
+    "line": "spend = Slider(\"하루 지출(가정)\", 0, 100000, $/daily_spend_won, 20)"
+   }
+  ],
+  "defaults": {},
+  "split": []
+ },
+ "find_payments": {
+  "paths": [
+   "keyword",
+   "count",
+   "rows[]",
+   "rows",
+   "rows[].on",
+   "rows[].merchant",
+   "rows[].amount_won",
+   "last_on",
+   "last_amount_won",
+   "pay_day",
+   "next_expected_on"
+  ],
+  "desc": {},
+  "params": [
+   "keyword",
+   "months"
+  ],
+  "names": {
+   "last_amount_won": "넷플릭스 최근 결제"
+  },
+  "controls": [],
+  "defaults": {},
+  "split": []
+ },
+ "plan_goal": {
+  "paths": [
+   "goal_won",
+   "months",
+   "rate_pct",
+   "product_id",
+   "start_won",
+   "monthly_needed_won",
+   "capacity_won",
+   "capacity_message",
+   "within_capacity",
+   "over_capacity_won",
+   "months_within_capacity",
+   "interest_won",
+   "final_balance_won",
+   "capacity_balance_won",
+   "target_shortfall_won",
+   "curve[]",
+   "curve",
+   "curve[].month",
+   "curve[].balance_won",
+   "curve[].paid_won",
+   "curve[].capacity_balance_won"
+  ],
+  "desc": {
+   "start_won": "지금 모은 돈",
+   "monthly_needed_won": "매달 필요한 돈",
+   "capacity_won": "고객의 저축 여력",
+   "over_capacity_won": "월 납입 부족액",
+   "months_within_capacity": "여력만큼 넣으면 걸리는 개월",
+   "capacity_balance_won": "저축 여력대로 모은 기한 끝 금액",
+   "target_shortfall_won": "기한 끝에 목표까지 부족한 금액",
+   "curve[].paid_won": "이자를 뺀, 그때까지 넣은 돈",
+   "curve[].capacity_balance_won": "저축 여력대로 모은 금액"
+  },
+  "params": [
+   "goal_won",
+   "months",
+   "rate_pct",
+   "withdraw_won",
+   "withdraw_month"
+  ],
+  "names": {
+   "monthly_needed_won": "매달 넣어야 할 돈",
+   "capacity_won": "내 월 저축 여력",
+   "over_capacity_won": "여력보다 더 필요한 돈"
+  },
+  "controls": [
+   {
+    "path": "$/goal_won",
+    "line": "amount = Slider(\"목표 금액\", 10000000, 100000000, $/goal_won, 18)"
+   },
+   {
+    "path": "$/months",
+    "line": "term = Slider(\"기한(개월)\", 12, 120, $/months, 18)"
+   }
+  ],
+  "defaults": {
+   "goal_won": 50000000,
+   "months": 36
+  },
+  "split": []
+ },
+ "compare_break_vs_keep": {
+  "paths": [
+   "on",
+   "net_won",
+   "lost_interest_won",
+   "saved_interest_won",
+   "fee_won",
+   "basis[]",
+   "basis",
+   "termination",
+   "termination.account_id",
+   "termination.input",
+   "termination.input.on",
+   "termination.output",
+   "termination.output.payout",
+   "termination.output.payout_at_maturity",
+   "termination.valid_until",
+   "prepayment",
+   "prepayment.account_id",
+   "prepayment.input",
+   "prepayment.input.on",
+   "prepayment.input.amount",
+   "prepayment.output",
+   "prepayment.output.fee",
+   "prepayment.output.interest_saved",
+   "prepayment.valid_until"
+  ],
+  "desc": {
+   "basis[]": "비교 기준 문장"
+  },
+  "params": [
+   "deposit_account_id",
+   "loan_account_id",
+   "on"
+  ],
+  "names": {
+   "net_won": "오늘 적금을 깨서 대출을 갚으면 남는 돈",
+   "lost_interest_won": "잃는 적금 이자",
+   "fee_won": "중도상환수수료"
+  },
+  "controls": [],
+  "defaults": {},
+  "split": []
+ },
+ "compare_rent_vs_jeonse": {
+  "paths": [
+   "deposit_won",
+   "max_deposit_won",
+   "cash_won",
+   "own_won",
+   "max_own_won",
+   "cash_left_won",
+   "cash_left_months",
+   "loan_won",
+   "loan_limit_won",
+   "funded_loan_won",
+   "over_limit_won",
+   "loan_rate_pct",
+   "current_rent_won",
+   "monthly_comparison_won",
+   "monthly_comparison_won.rent",
+   "monthly_comparison_won.jeonse",
+   "monthly_comparison_won.supported",
+   "decision",
+   "decision.warning",
+   "decision.label",
+   "decision.amount_won",
+   "decision.reserve_won",
+   "jeonse_monthly_won",
+   "saving_monthly_won",
+   "policy_available",
+   "policy",
+   "policy.policy_id",
+   "policy.name",
+   "policy.rate_pct",
+   "policy.jeonse_monthly_won",
+   "policy.saving_monthly_won",
+   "loan_product_id",
+   "basis[]",
+   "basis"
+  ],
+  "desc": {
+   "deposit_won": "전세 보증금",
+   "cash_won": "가진 돈",
+   "own_won": "보증금 중 내 돈",
+   "max_own_won": "내 돈 조절 상한",
+   "cash_left_won": "보증금에 넣고 남는 돈",
+   "cash_left_months": "그 돈이 한 달 생활비의 몇 달치",
+   "loan_won": "필요한 전세대출",
+   "funded_loan_won": "한도 내 전세대출",
+   "over_limit_won": "보증금 부족액",
+   "current_rent_won": "지금 월세",
+   "monthly_comparison_won": "보증금 부족 시 비어 있음",
+   "jeonse_monthly_won": "가정한 대출액 기준 전세 월 부담",
+   "policy_available": "지역·연령 조건 해당",
+   "policy": "대구시 이자 지원을 받는 경우",
+   "basis[]": "비교 기준 문장"
+  },
+  "params": [
+   "deposit_won",
+   "own_won"
+  ],
+  "names": {
+   "own_won": "내 돈",
+   "funded_loan_won": "한도 내 전세대출",
+   "over_limit_won": "보증금 부족액",
+   "monthly_comparison_won.rent": "지금 월세",
+   "monthly_comparison_won.jeonse": "전세로 옮기면",
+   "monthly_comparison_won.supported": "대구시 지원 시",
+   "decision.reserve_won": "보증금 내고 남는 비상금",
+   "max_deposit_won": "내 돈을 모두 넣을 때 최대 보증금",
+   "loan_limit_won": "이 보증금의 대출 한도(추정)"
+  },
+  "controls": [
+   {
+    "path": "$/deposit_won",
+    "line": "deposit = Slider(\"전세 보증금\", 10000000, 150000000, $/deposit_won, 140)"
+   },
+   {
+    "path": "$/own_won",
+    "line": "own = AmountSlider(label=\"보증금에 넣을 내 돈\", value=$/own_won, max=compare_rent_vs_jeonse(\"max_own_won\", $/deposit_won), tone=\"blue\")"
+   }
+  ],
+  "defaults": {},
+  "split": [
+   "split = Share(labels=[\"내 돈\", \"한도 내 전세대출\", \"보증금 부족액\"], values=compare_rent_vs_jeonse([\"own_won\", \"funded_loan_won\", \"over_limit_won\"], $/deposit_won, $/own_won), shape=\"band\", tones=[\"blue\", \"teal\", \"red\"])"
+  ]
+ },
+ "split_salary": {
+  "paths": [
+   "salary_day",
+   "income_won",
+   "fixed_won",
+   "fixed_items[]",
+   "fixed_items",
+   "fixed_items[].label",
+   "fixed_items[].amount_won",
+   "living_won",
+   "saving_now_won",
+   "max_save_won",
+   "save_won",
+   "left_won",
+   "parts[]",
+   "parts",
+   "parts[].label",
+   "parts[].amount_won"
+  ],
+  "desc": {
+   "income_won": "월급",
+   "fixed_won": "나갈 돈",
+   "living_won": "생활비 평균",
+   "saving_now_won": "지금 저축",
+   "max_save_won": "저축할 수 있는 최대 금액",
+   "save_won": "저축할 돈",
+   "left_won": "남는 돈",
+   "parts[]": "나갈 돈·생활비·저축·남는 돈 네 조각"
+  },
+  "params": [
+   "save_won"
+  ],
+  "names": {
+   "max_save_won": "매달 저축할 수 있는 최대 금액"
+  },
+  "controls": [
+   {
+    "path": "$/save_won",
+    "line": "save = Slider(\"매달 저축할 돈\", 0, 1000000, $/save_won, 20)"
+   }
+  ],
+  "defaults": {},
+  "split": [
+   "mix = Share(labels=split_salary(\"parts[].label\", $/save_won), values=split_salary(\"parts[].amount_won\", $/save_won), shape=\"donut\", center=\"월급\")"
+  ]
+ },
+ "get_overview": {
+  "paths": [
+   "as_of",
+   "card_bill",
+   "card_bill.card_id",
+   "card_bill.due_on",
+   "card_bill.amount_won",
+   "loans[]",
+   "loans",
+   "loans[].account_id",
+   "loans[].name",
+   "loans[].balance_won",
+   "loans[].rate_pct",
+   "loans[].next_on",
+   "loans[].next_amount_won",
+   "loans[].maturity_on",
+   "savings[]",
+   "savings",
+   "savings[].account_id",
+   "savings[].name",
+   "savings[].balance_won",
+   "savings[].monthly_won",
+   "savings[].paid_count",
+   "savings[].total_count",
+   "savings[].maturity_on",
+   "standing_orders[]",
+   "standing_orders",
+   "standing_orders[].payee",
+   "standing_orders[].amount_won",
+   "standing_orders[].day",
+   "standing_orders[].next_on",
+   "standing_total_won",
+   "salary",
+   "salary.day",
+   "salary.last_on",
+   "salary.last_amount_won",
+   "salary.next_on"
+  ],
+  "desc": {
+   "card_bill.due_on": "결제일",
+   "card_bill.amount_won": "결제 금액",
+   "loans[].next_on": "다음 이자 납입일",
+   "savings[].paid_count": "낸 개월",
+   "savings[]": "적금이 먼저",
+   "standing_orders[]": "날짜 순",
+   "standing_total_won": "매달 자동이체 합계",
+   "salary.next_on": "다음 월급일"
+  },
+  "params": [],
+  "names": {
+   "card_bill.amount_won": "이번 카드값",
+   "loans[].next_amount_won": "다음 대출 이자",
+   "savings[].balance_won": "지금 모인 돈",
+   "standing_total_won": "매달 자동이체",
+   "salary.last_amount_won": "지난 월급"
+  },
+  "controls": [],
+  "defaults": {},
+  "split": []
+ },
+ "cut_habit": {
+  "paths": [
+   "category",
+   "months",
+   "items[]",
+   "items",
+   "items[].name",
+   "items[].monthly_won",
+   "items[].count",
+   "monthly_won",
+   "cut_pct",
+   "saved_monthly_won",
+   "saved_year_won",
+   "interest_won",
+   "year_total_won",
+   "rate_pct",
+   "product_id",
+   "capacity_now_won",
+   "capacity_after_won",
+   "card",
+   "card.threshold_won",
+   "card.avg_spend_won",
+   "card.after_won",
+   "card.below_now",
+   "card.below_after",
+   "card.interest_won"
+  ],
+  "desc": {
+   "months": "평균 낸 개월 수",
+   "items[]": "가맹점별 한 달 평균, 큰 순서",
+   "monthly_won": "한 달 합계",
+   "cut_pct": "줄이는 비율",
+   "saved_monthly_won": "매달 아끼는 돈",
+   "interest_won": "12개월 적금 이자, 세후",
+   "year_total_won": "1년 모이는 돈",
+   "capacity_now_won": "지금 저축 여력",
+   "capacity_after_won": "줄이면 저축 여력",
+   "card.avg_spend_won": "최근 카드 실적 평균",
+   "card.after_won": "줄이면",
+   "card.below_after": "줄이면 우대조건 기준 아래",
+   "card.interest_won": "그 조건의 우대이자",
+   "card": "카드 실적 우대조건이 있을 때만"
+  },
+  "params": [
+   "category",
+   "cut_pct"
+  ],
+  "names": {
+   "monthly_won": "한 달 구독료",
+   "capacity_now_won": "지금 저축 여력",
+   "capacity_after_won": "구독을 끊으면",
+   "saved_year_won": "1년 동안 넣는 돈",
+   "interest_won": "적금 이자(세후)",
+   "saved_monthly_won": "한 달에 남는 돈"
+  },
+  "controls": [
+   {
+    "path": "$/cut_pct",
+    "line": "cut = Slider(\"줄이는 비율(%)\", 0, 100, $/cut_pct, 10)"
+   }
+  ],
+  "defaults": {},
+  "split": []
+ },
+ "compare_installment_vs_save": {
+  "paths": [
+   "price_won",
+   "months",
+   "card_id",
+   "fee_rate_pct",
+   "installment_monthly_won",
+   "installment_fee_won",
+   "installment_total_won",
+   "save_monthly_won",
+   "save_months",
+   "save_interest_won",
+   "buy_on",
+   "purchase_view",
+   "purchase_view.labels",
+   "purchase_view.notes",
+   "save_fast",
+   "save_fast.months",
+   "save_fast.buy_on",
+   "save_fast.message",
+   "rate_pct",
+   "capacity_won",
+   "burden_pct",
+   "basis[]",
+   "basis"
+  ],
+  "desc": {
+   "price_won": "물건값",
+   "months": "할부 개월",
+   "fee_rate_pct": "할부 수수료율",
+   "installment_monthly_won": "할부로 매달 내는 돈",
+   "installment_fee_won": "할부 수수료 합계",
+   "save_monthly_won": "모으기로 매달 넣는 돈",
+   "save_months": "모으는 데 걸리는 개월",
+   "buy_on": "모아서 살 수 있는 날",
+   "purchase_view": "구매 시점과 월 납입 기준",
+   "save_fast": "저축 여력이 할부금보다 클 때만",
+   "rate_pct": "적금 금리",
+   "capacity_won": "저축 여력",
+   "burden_pct": "매달 내는 돈이 저축 여력의 몇 %",
+   "basis[]": "비교 기준 문장"
+  },
+  "params": [
+   "price_won",
+   "months"
+  ],
+  "names": {
+   "installment_fee_won": "할부 총수수료"
+  },
+  "controls": [
+   {
+    "path": "$/price_won",
+    "line": "price = Slider(\"기기값(가정)\", 300000, 3000000, $/price_won, 27)"
+   },
+   {
+    "path": "$/months",
+    "line": "term = Choice(label=\"할부 기간\", labels=[\"6개월\", \"12개월\", \"24개월\", \"36개월\"], values=[6, 12, 24, 36], value=$/months)"
+   }
+  ],
+  "defaults": {
+   "price_won": 1500000,
+   "months": 24
+  },
+  "split": []
+ },
+ "split_bonus": {
+  "paths": [
+   "bonus_won",
+   "allocation",
+   "allocation.prepay_won",
+   "allocation.emergency_won",
+   "allocation.deposit_won",
+   "allocation.max_prepay_won",
+   "allocation.max_emergency_won",
+   "allocation.year_prepay_net_won",
+   "allocation.year_gain_won",
+   "allocation.can_prepay",
+   "yearly_per_million_won",
+   "yearly_per_million_won.prepay",
+   "yearly_per_million_won.deposit",
+   "prepay",
+   "prepay.account_id",
+   "prepay.rate_pct",
+   "emergency",
+   "emergency.monthly_spend_won",
+   "emergency.months_now",
+   "emergency.months_after",
+   "deposit",
+   "deposit.product_id",
+   "deposit.rate_pct",
+   "deposit.interest_won",
+   "basis[]",
+   "basis"
+  ],
+  "desc": {
+   "allocation.year_prepay_net_won": "1년 동안 아끼는 대출 이자, 수수료 차감",
+   "allocation.year_gain_won": "1년 동안 아끼는 대출 이자 + 예금 이자",
+   "emergency.months_now": "지금 비상금 개월",
+   "emergency.months_after": "넣은 뒤 개월",
+   "deposit.interest_won": "1년 세후 이자"
+  },
+  "params": [
+   "bonus_won",
+   "prepay_won",
+   "emergency_won"
+  ],
+  "names": {
+   "allocation.year_gain_won": "이렇게 나누면 1년 동안 생기는 돈",
+   "allocation.prepay_won": "대출 상환",
+   "allocation.emergency_won": "비상금",
+   "allocation.deposit_won": "예금에 넣을 돈",
+   "yearly_per_million_won.prepay": "대출 갚기",
+   "yearly_per_million_won.deposit": "예금 넣기",
+   "allocation.year_prepay_net_won": "1년 동안 아끼는 대출 이자 (수수료 차감)",
+   "deposit.interest_won": "1년 예금 세후 이자",
+   "emergency.months_after": "배분 후 비상금"
+  },
+  "controls": [
+   {
+    "path": "$/prepay_won",
+    "line": "loan = AmountSlider(label=\"대출 상환액\", value=$/prepay_won, max=split_bonus(\"allocation.max_prepay_won\", 3000000, $/prepay_won, $/emergency_won), tone=\"blue\")"
+   },
+   {
+    "path": "$/emergency_won",
+    "line": "cash = AmountSlider(label=\"비상금으로 남길 돈\", value=$/emergency_won, max=split_bonus(\"allocation.max_emergency_won\", 3000000, $/prepay_won, $/emergency_won), tone=\"orange\")"
+   }
+  ],
+  "defaults": {
+   "prepay_won": 1200000,
+   "emergency_won": 800000
+  },
+  "split": [
+   "mix = Share(labels=[\"대출 상환\", \"비상금\", \"예금에 넣을 돈\"], values=split_bonus([\"allocation.prepay_won\", \"allocation.emergency_won\", \"allocation.deposit_won\"], 3000000, $/prepay_won, $/emergency_won), shape=\"band\")"
+  ]
+ },
+ "compare_interest": {
+  "paths": [
+   "loans[]",
+   "loans",
+   "loans[].account_id",
+   "loans[].name",
+   "loans[].balance_won",
+   "loans[].rate_pct",
+   "loans[].daily_won",
+   "loans[].month_won",
+   "loans[].paid_year_won",
+   "savings[]",
+   "savings",
+   "savings[].account_id",
+   "savings[].name",
+   "savings[].balance_won",
+   "savings[].rate_pct",
+   "savings[].daily_won",
+   "savings[].year_won",
+   "loan_daily_won",
+   "saving_daily_won",
+   "net_daily_won",
+   "loan_year_won",
+   "saving_year_won",
+   "net_year_won",
+   "cafe_avg_won",
+   "basis[]",
+   "basis"
+  ],
+  "desc": {
+   "loan_daily_won": "하루 대출 이자",
+   "saving_daily_won": "하루 예적금 이자",
+   "net_daily_won": "받는 이자 − 내는 이자, 하루",
+   "loan_year_won": "최근 12개월 낸 대출 이자",
+   "saving_year_won": "1년 받는 예적금 이자, 세후",
+   "cafe_avg_won": "카페 한 번 평균 결제",
+   "basis[]": "계산 기준 문장"
+  },
+  "params": [],
+  "names": {
+   "loan_year_won": "1년 동안 낸 대출 이자",
+   "saving_year_won": "받는 예적금 이자",
+   "net_year_won": "1년 차이 (받는 이자 − 낸 이자)",
+   "net_daily_won": "하루 차이"
+  },
+  "controls": [],
+  "defaults": {},
+  "split": []
+ },
+ "rent_share": {
+  "paths": [
+   "rent_won",
+   "income_won",
+   "share_pct",
+   "fixed_won",
+   "fixed_share_pct",
+   "left_after_rent_won",
+   "parts[]",
+   "parts",
+   "parts[].label",
+   "parts[].amount_won",
+   "loan_product_id",
+   "jeonse_deposit_won",
+   "jeonse_monthly_won",
+   "policy_monthly_won"
+  ],
+  "desc": {
+   "rent_won": "월세",
+   "income_won": "월급 평균",
+   "share_pct": "월세 비율 %",
+   "fixed_won": "고정지출",
+   "fixed_share_pct": "고정지출 비율 %",
+   "left_after_rent_won": "월세 내고 남는 돈",
+   "parts[]": "월세·그 밖의 고정지출·남는 월급 세 조각",
+   "loan_product_id": "전세대출 상품",
+   "jeonse_monthly_won": "같은 집을 전세로 옮기면 한 달에 드는 돈"
+  },
+  "params": [],
+  "names": {
+   "share_pct": "월급에서 월세가 차지하는 비율",
+   "fixed_share_pct": "고정지출 전체 비율"
+  },
+  "controls": [],
+  "defaults": {},
+  "split": []
+ },
+ "compare_prepay_timing": {
+  "paths": [
+   "account_id",
+   "name",
+   "amount_won",
+   "rate_pct",
+   "fee_now_won",
+   "waived_on",
+   "days_to_waive",
+   "interest_until_waive_won",
+   "parked_rate_pct",
+   "parked_interest_won",
+   "net_wait_won",
+   "cash_won",
+   "now_better",
+   "diff_won",
+   "points[]",
+   "points",
+   "points[].on",
+   "points[].fee_won",
+   "points[].interest_won",
+   "points[].parked_won",
+   "basis[]",
+   "basis"
+  ],
+  "desc": {
+   "amount_won": "갚을 돈",
+   "fee_now_won": "지금 갚으면 수수료",
+   "waived_on": "수수료 없어지는 날",
+   "interest_until_waive_won": "기다리는 동안 더 내는 이자",
+   "net_wait_won": "더 내는 이자 − 예금 이자",
+   "cash_won": "지금 통장·예금 잔액",
+   "diff_won": "net_wait_won − 수수료",
+   "points[].fee_won": "그날 갚을 때 수수료",
+   "points[].interest_won": "그날까지 더 낸 이자",
+   "points[].parked_won": "그날까지 예금 이자",
+   "basis[]": "비교 기준 문장"
+  },
+  "params": [
+   "amount_won"
+  ],
+  "names": {
+   "fee_now_won": "지금 갚으면 내는 중도상환수수료",
+   "net_wait_won": "기다렸다 갚기"
+  },
+  "controls": [],
+  "defaults": {},
+  "split": []
+ },
+ "check_maturity_payoff": {
+  "paths": [
+   "saving",
+   "saving.account_id",
+   "saving.name",
+   "saving.maturity_on",
+   "saving.payout_won",
+   "saving.still_to_pay_won",
+   "loan",
+   "loan.account_id",
+   "loan.name",
+   "loan.maturity_on",
+   "loan.balance_won",
+   "gap_days",
+   "left_won",
+   "enough",
+   "events[]",
+   "events",
+   "events[].on",
+   "events[].label",
+   "events[].amount_won",
+   "months_to_loan",
+   "short_monthly_won",
+   "free_capacity_won",
+   "within_capacity",
+   "outcome",
+   "outcome.label",
+   "outcome.amount_won",
+   "outcome.detail",
+   "monthly_plan",
+   "monthly_plan.needed_won",
+   "monthly_plan.capacity_won",
+   "monthly_plan.labels",
+   "monthly_plan.capacity_display_won",
+   "monthly_plan.budget_message",
+   "basis[]",
+   "basis"
+  ],
+  "desc": {
+   "saving.payout_won": "만기에 받는 돈",
+   "saving.still_to_pay_won": "앞으로 더 넣을 돈",
+   "loan.balance_won": "만기에 갚을 돈",
+   "gap_days": "두 만기 사이 날 수",
+   "events[]": "만기 일정, 날짜 순",
+   "short_monthly_won": "모자라면 대출 만기까지 매달 모아야 하는 돈",
+   "free_capacity_won": "지금 적금을 뺀 저축 여력",
+   "outcome.amount_won": "남는 돈 또는 부족액",
+   "monthly_plan.needed_won": "매달 필요한 저축",
+   "monthly_plan.capacity_won": "월 저축 여력",
+   "monthly_plan.capacity_display_won": "여력 또는 적자의 크기",
+   "monthly_plan": "부족하고 만기 전일 때만"
+  },
+  "params": [],
+  "names": {
+   "saving.still_to_pay_won": "앞으로 더 넣을 적금"
+  },
+  "controls": [],
+  "defaults": {},
+  "split": []
+ },
+ "check_emergency_fund": {
+  "paths": [
+   "monthly_spend_won",
+   "demand_won",
+   "deposit_won",
+   "installment_won",
+   "months_demand",
+   "months_liquid",
+   "months_all",
+   "target_months",
+   "target_won",
+   "short_won",
+   "monthly_to_target_won"
+  ],
+  "desc": {
+   "monthly_spend_won": "한 달에 쓰는 돈",
+   "months_demand": "통장만 개월",
+   "months_liquid": "통장+예금 개월",
+   "months_all": "적금까지 개월",
+   "target_months": "목표 개월",
+   "short_won": "목표까지 모자라는 돈",
+   "monthly_to_target_won": "12개월에 모으려면 매달"
+  },
+  "params": [
+   "target_months"
+  ],
+  "names": {
+   "months_demand": "통장만",
+   "months_liquid": "통장 + 예금",
+   "months_all": "적금까지",
+   "short_won": "목표까지 모자라는 돈",
+   "monthly_to_target_won": "12개월에 모으려면 매달"
+  },
+  "controls": [
+   {
+    "path": "$/target_months",
+    "line": "term = Slider(\"목표(개월)\", 1, 12, $/target_months, 11)"
+   }
+  ],
+  "defaults": {},
+  "split": []
+ },
+ "simulate_debit_day": {
+  "paths": [
+   "order_id",
+   "payee",
+   "amount_won",
+   "from_day",
+   "day",
+   "salary_day",
+   "daily_spend_won",
+   "salary_on",
+   "debit_before_on",
+   "debit_after_on",
+   "points_before[]",
+   "points_before",
+   "points_before[].on",
+   "points_before[].balance_won",
+   "points_after[]",
+   "points_after",
+   "points_after[].on",
+   "points_after[].balance_won",
+   "min_before_won",
+   "min_before_on",
+   "min_after_won",
+   "min_after_on",
+   "gain_won",
+   "short_before_won",
+   "short_after_won",
+   "short_before_on",
+   "short_after_on"
+  ],
+  "desc": {
+   "from_day": "기존 이체일",
+   "day": "변경 이체일",
+   "salary_on": "다음 급여일",
+   "debit_before_on": "다음 기존 이체일",
+   "debit_after_on": "다음 변경 이체일",
+   "points_before[]": "기존 40일 잔액",
+   "points_after[]": "변경 후",
+   "gain_won": "최저 잔액 차이",
+   "short_after_won": "최저점의 부족액",
+   "short_after_on": "잔액이 음수가 되는 첫날"
+  },
+  "params": [
+   "day",
+   "order_id",
+   "daily_spend_won"
+  ],
+  "names": {
+   "min_before_won": "기존 최저 잔액",
+   "min_after_won": "바꾼 뒤 최저 잔액"
+  },
+  "controls": [
+   {
+    "path": "$/day",
+    "line": "day = Slider(\"월세 이체일\", 1, 28, $/day, 27)"
+   },
+   {
+    "path": "$/daily_spend_won",
+    "line": "spend = Slider(\"하루 생활비(가정)\", 0, 100000, $/daily_spend_won, 20)"
+   }
+  ],
+  "defaults": {},
+  "split": []
+ },
+ "check_card_target": {
+  "paths": [
+   "account_id",
+   "condition_id",
+   "label",
+   "threshold_won",
+   "spent_won",
+   "remaining_won",
+   "deadline_on",
+   "days_left",
+   "window_months",
+   "required",
+   "months_met_before",
+   "met_now",
+   "counts",
+   "rate_add",
+   "interest_won"
+  ],
+  "desc": {
+   "threshold_won": "월 실적 기준",
+   "spent_won": "이번 달 쓴 금액",
+   "remaining_won": "더 써야 하는 금액",
+   "required": "채워야 하는 달 수",
+   "months_met_before": "지난 달들 중 채운 달",
+   "met_now": "이미 조건 충족",
+   "counts": "이번 달 채우면 조건이 충족되는지",
+   "interest_won": "조건을 채우면 더 받는 이자"
+  },
+  "params": [],
+  "names": {},
+  "controls": [],
+  "defaults": {},
+  "split": []
+ }
+}

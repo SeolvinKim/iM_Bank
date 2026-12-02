@@ -13,7 +13,8 @@ const oneFile = build => ({
   load: id => (id !== '\0records' ? null : 'export default ' + JSON.stringify(build ? {
     built: new Date().toLocaleString('sv-SE').slice(0, 16),
     models: Object.entries(MODELS).map(([key, m]) => ({ key, label: m.label })),
-    runs: fs.readdirSync(RUNS).filter(f => f.endsWith('.json')).map(f => ({ file: f, ...JSON.parse(fs.readFileSync(path.join(RUNS, f), 'utf8')) })).filter(r => r.way === 'a2ui_v2'),
+    runs: fs.readdirSync(RUNS).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(RUNS, f), 'utf8')))
+      .filter(r => ['a2ui_v2', 'a2ui_v3'].includes(r.way)).map(({ q, way, model, stamp, batch, sit, personas, metrics, err, outChars, raw, fixed, diag }) => ({ q, way, model, stamp, batch, sit, personas, metrics, err, outChars, raw: fixed ?? raw, diag })),
   } : null)),
   writeBundle(opts, bundle) { // Vite가 끝까지 손본 결과를 받아 한 파일로 합치고, 나눠 쓴 폴더(dist)는 지운다
     const files = Object.values(bundle), html = files.find(f => f.fileName.endsWith('.html'));

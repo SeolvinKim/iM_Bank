@@ -1,0 +1,113 @@
+[
+  {
+    "order_id": "so_1001",
+    "account_id": "acc_1001",
+    "order_type": "transfer",
+    "payee": "월세(집주인)",
+    "amount": 650000,
+    "day": 23,
+    "cycle": "monthly",
+    "next_on": "2026-12-23",
+    "status": "active"
+  },
+  {
+    "order_id": "so_1002",
+    "account_id": "acc_1001",
+    "order_type": "cms",
+    "payee": "KT 통신요금",
+    "amount": 69000,
+    "day": 2,
+    "cycle": "monthly",
+    "next_on": "2026-12-02",
+    "status": "active"
+  },
+  {
+    "order_id": "so_1003",
+    "account_id": "acc_1001",
+    "order_type": "cms",
+    "payee": "대성에너지 도시가스·전기",
+    "amount": 60000,
+    "day": 15,
+    "cycle": "monthly",
+    "next_on": "2026-12-15",
+    "status": "active"
+  },
+  {
+    "order_id": "so_1004",
+    "account_id": "acc_1001",
+    "order_type": "cms",
+    "payee": "삼성화재 보험료",
+    "amount": 120000,
+    "day": 20,
+    "cycle": "monthly",
+    "next_on": "2026-12-20",
+    "status": "active"
+  },
+  {
+    "order_id": "so_1005",
+    "account_id": "acc_1001",
+    "to_account_id": "acc_1002",
+    "order_type": "transfer",
+    "payee": "iM 스마트적금",
+    "amount": 300000,
+    "day": 26,
+    "cycle": "monthly",
+    "next_on": "2026-12-26",
+    "status": "active"
+  },
+  {
+    "order_id": "so_106",
+    "account_id": "acc_1001",
+    "order_type": "card_recurring",
+    "payee": "넷플릭스",
+    "amount": 17000,
+    "day": 5,
+    "cycle": "monthly",
+    "next_on": "2026-12-05",
+    "status": "active"
+  },
+  {
+    "order_id": "so_107",
+    "account_id": "acc_1001",
+    "order_type": "card_recurring",
+    "payee": "유튜브 프리미엄",
+    "amount": 14900,
+    "day": 8,
+    "cycle": "monthly",
+    "next_on": "2026-12-08",
+    "status": "active"
+  },
+  {
+    "order_id": "so_108",
+    "account_id": "acc_1001",
+    "order_type": "card_recurring",
+    "payee": "쿠팡와우",
+    "amount": 7890,
+    "day": 12,
+    "cycle": "monthly",
+    "next_on": "2026-12-12",
+    "status": "active"
+  },
+  {
+    "order_id": "so_109",
+    "account_id": "acc_1001",
+    "order_type": "card_recurring",
+    "payee": "멜론",
+    "amount": 10900,
+    "day": 18,
+    "cycle": "monthly",
+    "next_on": "2026-12-18",
+    "status": "active"
+  },
+  {
+    "order_id": "so_1010",
+    "account_id": "acc_1001",
+    "order_type": "card_recurring",
+    "payee": "디즈니플러스",
+    "amount": 9900,
+    "day": 21,
+    "cycle": "monthly",
+    "next_on": "2026-12-21",
+    "status": "active"
+  }
+]

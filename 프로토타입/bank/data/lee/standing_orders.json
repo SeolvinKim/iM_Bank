@@ -1,0 +1,58 @@
+[
+  {
+    "order_id": "so_2001",
+    "account_id": "acc_2001",
+    "order_type": "transfer",
+    "payee": "월세(집주인)",
+    "amount": 350000,
+    "day": 12,
+    "cycle": "monthly",
+    "next_on": "2026-12-12",
+    "status": "active"
+  },
+  {
+    "order_id": "so_2002",
+    "account_id": "acc_2001",
+    "order_type": "cms",
+    "payee": "LG U+ 통신요금",
+    "amount": 45000,
+    "day": 15,
+    "cycle": "monthly",
+    "next_on": "2026-12-15",
+    "status": "active"
+  },
+  {
+    "order_id": "so_2003",
+    "account_id": "acc_2001",
+    "to_account_id": "acc_2002",
+    "order_type": "transfer",
+    "payee": "iM 스마트적금",
+    "amount": 800000,
+    "day": 11,
+    "cycle": "monthly",
+    "next_on": "2026-12-11",
+    "status": "active"
+  },
+  {
+    "order_id": "so_2004",
+    "account_id": "acc_2001",
+    "order_type": "card_recurring",
+    "payee": "유튜브 프리미엄",
+    "amount": 14900,
+    "day": 3,
+    "cycle": "monthly",
+    "next_on": "2026-12-03",
+    "status": "active"
+  },
+  {
+    "order_id": "so_2005",
+    "account_id": "acc_2001",
+    "order_type": "card_recurring",
+    "payee": "밀리의서재",
+    "amount": 9900,
+    "day": 17,
+    "cycle": "monthly",
+    "next_on": "2026-12-17",
+    "status": "active"
+  }
+]
