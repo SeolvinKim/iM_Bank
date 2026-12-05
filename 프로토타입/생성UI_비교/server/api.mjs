@@ -25,7 +25,7 @@ const CODEX_LEAN = ['plugins', 'hooks', 'apps', 'memories', 'multi_agent', 'mult
   'image_generation', 'shell_tool', 'unified_exec', 'view_image', 'goals', 'tool_suggest', 'skill_search']
   .flatMap(f => ['--disable', f]).concat(['-c', 'project_doc_max_bytes=0', '-c', 'mcp_servers={}', '-c', 'model_reasoning_effort="low"']); // Claude 쪽 --effort low와 맞춘다
 
-function runClaude(id, system, user, emit, end, effort = 'low') {
+export function runClaude(id, system, user, emit, end, effort = 'low') {
   const sysFile = path.join(WORK, `sys_${process.pid}_${Date.now()}.txt`);
   fs.writeFileSync(sysFile, system);
   const env = { ...process.env }; delete env.CLAUDECODE; delete env.CLAUDE_CODE_ENTRYPOINT;
@@ -34,14 +34,20 @@ function runClaude(id, system, user, emit, end, effort = 'low') {
     // --effort low: 답을 쓰기 전 "생각"을 짧게 한다. 기본값이면 Haiku가 첫 글자까지 13~15초, low면 약 3초였다(2026-11-27 측정)
     '--tools', '', '--setting-sources', '', '--effort', effort], { env, cwd: WORK, stdio: ['ignore', 'pipe', 'pipe'] });
   let buf = '', err = '', usage = null, thought = false;
+  // at: 도구를 띄운 때부터 잰 시각(ms). init 도구 준비 끝, start 모델이 답을 시작, think 첫 생각, text 첫 글자, stop 답 끝, result 도구가 결과를 냄
+  const t0 = Date.now(), at = {}, mark = k => { at[k] ??= Date.now() - t0; };
   p.stdout.on('data', d => {
     buf += d; let i;
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i); buf = buf.slice(i + 1);
       let e; try { e = JSON.parse(line); } catch { continue; }
-      if (e.type === 'stream_event' && e.event?.delta?.type === 'text_delta') emit(e.event.delta.text);
-      if (e.type === 'stream_event' && e.event?.delta?.type === 'thinking_delta') thought = true;
-      if (e.type === 'result') { usage = { in: (e.usage?.input_tokens ?? 0) + (e.usage?.cache_read_input_tokens ?? 0) + (e.usage?.cache_creation_input_tokens ?? 0), out: e.usage?.output_tokens, thought }; if (e.is_error) err += String(e.result); }
+      if (e.type === 'system') mark('init');
+      if (e.type === 'stream_event' && e.event?.type === 'message_start') mark('start');
+      if (e.type === 'stream_event' && e.event?.type === 'message_stop') at.stop = Date.now() - t0;
+      if (e.type === 'stream_event' && e.event?.delta?.type === 'text_delta') { mark('text'); emit(e.event.delta.text); }
+      if (e.type === 'stream_event' && e.event?.delta?.type === 'thinking_delta') { mark('think'); thought = true; }
+      // apiMs: 도구가 알려 주는 API 시간. 실제 걸린 시간보다 0.4~2초 크게 나와(2026-12-05, 13번) 속도 근거로는 위의 at을 쓴다. cached: 입력 중 캐시에서 읽은 토큰
+      if (e.type === 'result') { usage = { in: (e.usage?.input_tokens ?? 0) + (e.usage?.cache_read_input_tokens ?? 0) + (e.usage?.cache_creation_input_tokens ?? 0), cached: e.usage?.cache_read_input_tokens ?? 0, out: e.usage?.output_tokens, thought, apiMs: e.duration_api_ms, at: { ...at, result: Date.now() - t0 } }; if (e.is_error) err += String(e.result); }
     }
   });
   p.stderr.on('data', d => err += d);
@@ -49,11 +55,12 @@ function runClaude(id, system, user, emit, end, effort = 'low') {
   return p;
 }
 
-function runCodex(id, system, user, emit, end) {
+export function runCodex(id, system, user, emit, end) {
   const p = spawn(CODEX, ['app-server', ...CODEX_LEAN], { cwd: WORK, stdio: ['pipe', 'pipe', 'pipe'] });
+  const t0 = Date.now(), at = {}, mark = k => { at[k] ??= Date.now() - t0; };
   const send = o => p.stdin.write(JSON.stringify(o) + '\n');
   let buf = '', err = '', usage = null, finished = false;
-  const finish = () => { if (!finished) { finished = true; p.kill(); end(usage, err); } };
+  const finish = () => { if (!finished) { finished = true; mark('result'); p.kill(); end({ ...usage, thought: at.think != null, at }, err); } };
   p.stdout.on('data', d => {
     buf += d; let i;
     while ((i = buf.indexOf('\n')) >= 0) {
@@ -61,14 +68,18 @@ function runCodex(id, system, user, emit, end) {
       let m; try { m = JSON.parse(line); } catch { continue; }
       if (m.error) { err += JSON.stringify(m.error); finish(); }
       else if (m.id === 0) { send({ method: 'initialized' }); send({ id: 1, method: 'thread/start', params: { cwd: WORK, model: id, approvalPolicy: 'never', sandbox: 'read-only', baseInstructions: system } }); }
-      else if (m.id === 1) send({ id: 2, method: 'turn/start', params: { threadId: m.result.thread.id, input: [{ type: 'text', text: user }] } });
-      else if (m.method === 'item/agentMessage/delta') emit(m.params.delta || '');
+      else if (m.id === 1) { mark('init'); send({ id: 2, method: 'turn/start', params: { threadId: m.result.thread.id, input: [{ type: 'text', text: user }] } }); }
+      else if (m.method === 'turn/started') mark('start');
+      else if (/^item\/reasoning\/(?:summaryTextDelta|textDelta)$/.test(m.method) && m.params.delta) mark('think');
+      else if (m.method === 'item/agentMessage/delta' && m.params.delta) { mark('text'); emit(m.params.delta); }
+      else if (m.method === 'item/completed' && m.params.item?.type === 'agentMessage') at.stop = Date.now() - t0;
       else if (m.method === 'thread/tokenUsage/updated') { const u = m.params.tokenUsage?.last; if (u) usage = { in: u.inputTokens, out: u.outputTokens }; }
-      else if (m.method === 'turn/completed') finish();
+      else if (m.method === 'turn/completed') { const t = m.params.turn; if (t.status !== 'completed') err += JSON.stringify(t.error ?? t.status); finish(); }
     }
   });
   p.stderr.on('data', () => {}); // 연결 재시도 로그가 길어 버린다
-  p.on('close', finish);
+  p.on('error', e => { err += e.message; finish(); });
+  p.on('close', code => { if (!finished && !err) err = `Codex exited before turn/completed (${code})`; finish(); });
   send({ id: 0, method: 'initialize', params: { clientInfo: { name: 'im_genui_compare', title: 'iM genui compare', version: '0.1.0' } } });
   return p;
 }
@@ -108,7 +119,7 @@ export function apiPlugin() {
 
           if (req.method === 'GET' && req.url === '/runs') { // 목록에는 글자 흐름(chunks)을 빼고 보낸다
             const list = fs.readdirSync(RUNS).filter(f => f.endsWith('.json')).map(f => {
-              const { chunks, raw, fixed, ...meta } = JSON.parse(fs.readFileSync(path.join(RUNS, f), 'utf8'));
+              const { chunks, raw, fixed, byPersona, audit, routes, ...meta } = JSON.parse(fs.readFileSync(path.join(RUNS, f), 'utf8'));
               return { file: f, ...meta };
             });
             return json(res, list);

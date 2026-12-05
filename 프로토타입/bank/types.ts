@@ -263,7 +263,7 @@ export type Tool = {
   auth?: 0 | 1 | 2;
   risk?: 'none' | 'deposit' | 'loan' | 'invest';
 };
-export type Rule = { id: string; text: string; check: 'assumption_label' | 'condition_in_text' | 'loss_range' | 'no_invest_execute' | 'compare_basis' | 'no_verdict'; how: string };
+export type Rule = { id: string; text: string; check: 'assumption_label' | 'condition_in_text' | 'loss_range' | 'no_invest_execute' | 'compare_basis' | 'no_verdict' | 'no_advice'; how: string };
 export type Scenario = { id: string; utterances: string[]; personas: string[]; tools: string[]; buttons: string[]; rules: string[]; expect: Expect };
 export type Expect = {
   calls: { tool: string; args?: Record<string, unknown> }[];

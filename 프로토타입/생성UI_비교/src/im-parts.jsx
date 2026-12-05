@@ -2,8 +2,7 @@
 // 색은 dataviz 검증기를 통과한 6색(인접 쌍 색각 이상 구분 통과, 흰 바탕)과 상태 4색이다. 글자는 색을 입히지 않고 잉크색으로 쓴다.
 import { useId, useState } from 'react';
 import { line as d3line, area as d3area, curveBasis, curveLinear } from 'd3-shape';
-// shortcut: A2UI는 zod 3, OpenUI는 zod 4를 쓴다. 섞이면 스키마가 깨져서 A2UI가 설치한 zod를 직접 가져온다. OpenUI를 걷어내면 일반 import로 바꾼다
-import { z } from '../node_modules/@a2ui/web_core/node_modules/zod';
+import { z } from 'zod';
 import { CommonSchemas } from '@a2ui/web_core/v1_0';
 import { createComponentImplementation } from '@a2ui/react';
 import { PARTS } from './parts.js';
@@ -179,7 +178,8 @@ export const IM_PARTS = [
       const startPct = Math.round(cumulative / total * 100);
       cumulative += vs[i] ?? 0;
       const pct = Math.round(cumulative / total * 100) - startPct;
-      return <li key={i}><i style={{ background: color(i) }} /><span>{l}</span><b>{formatWon(vs[i])}</b>{!hasNegative && <small>{pct}%</small>}</li>;
+      const value = vs[i];
+      return <li key={i}><i style={{ background: color(i) }} /><span>{l}</span><b>{p.exact && Number.isFinite(value) ? `${num(value)}원` : formatWon(value)}</b>{!hasNegative && <small>{pct}%</small>}</li>;
     })}</ul>;
     if (hasNegative) return <figure className="im-share im-vis amounts"><figcaption>음수 금액이 있어 금액만 보여드려요.</figcaption>{legend}</figure>;
     if (vs.filter(v => v > 0).length < 2) return <figure className="im-share im-vis">{legend}</figure>; // 한 조각뿐이면 띠·도넛이 보여 줄 것이 없다

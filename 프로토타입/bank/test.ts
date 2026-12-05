@@ -1,5 +1,5 @@
 // 실행: node --test test.ts
-// 시나리오 26개의 정답(expect)을 시나리오마다 정한 가상 고객(personas)으로 돌려 보고, 문서·카탈로그·코드가 서로 맞는지 본다.
+// 시나리오 22개의 정답(expect)을 시나리오마다 정한 가상 고객(personas)으로 돌려 보고, 문서·카탈로그·코드가 서로 맞는지 본다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -173,14 +173,15 @@ test('스키마 문서(1~6장)와 types.ts의 타입 이름이 같고, 도구 �
 });
 
 
-test('상황 요약에는 숫자가 없고, 고객에 따라 달라진다', () => {
-  const calls: [string, Record<string, unknown>][] = [['plan_goal', { goal_won: 50_000_000, months: 36 }], ['split_bonus', { bonus_won: 3_000_000 }], ['compare_rent_vs_jeonse', {}], ['simulate_debit_day', {}],
-    ['compare_installment_vs_save', {}], ['project_balance', {}], ['compare_break_vs_keep', {}], ['split_salary', {}]];
-  const of = (p: string, tool: string, args: Record<string, unknown>) => situationOf(tool, ok(createSession((PERSONAS as Record<string, { data: Parameters<typeof createSession>[0] }>)[p].data).call(tool, args)));
-  for (const p of Object.keys(PERSONAS)) for (const [tool, args] of calls) {
-    const s = of(p, tool, args);
-    assert.ok(s.length > 0, `${p} ${tool}: 상황이 비었다`);
-    assert.ok(!/\d/.test(s.join('')), `${p} ${tool}: 모델로 가는 상황에 숫자가 있다 (${s.join(', ')})`);
-  }
-  assert.notDeepEqual(of('kim', 'split_bonus', { bonus_won: 3_000_000 }), of('lee', 'split_bonus', { bonus_won: 3_000_000 }), '비상금이 얇은 김과 넉넉한 이는 상황이 달라야 한다');
-});
+for (const { name } of TOOLS.filter(t => t.call === 'model' && !['find_payments', 'get_overview'].includes(t.name))) {
+  test(`${name}: 세 고객의 상황 요약은 비어 있지 않고 숫자·권유가 없다`, () => {
+    const summaries = Object.entries(PERSONAS).map(([who, { data }]) => {
+      const args = name === 'plan_goal' ? { goal_won: 50_000_000, months: 36 } : name === 'cut_habit' ? { category: who === 'kim' ? '구독' : '배달' } : {};
+      const summary = situationOf(name, ok(createSession(data).call(name, args)));
+      assert.ok(summary.length && summary.every(s => s.trim()), who);
+      assert.doesNotMatch(summary.join(' '), /\d|추천|권(해|장|유|합)|이득|유리|낫|나아|좋/, who);
+      return summary;
+    });
+    if (name === 'split_bonus') assert.notDeepEqual(summaries[0], summaries[2], '비상금이 얇은 김과 넉넉한 이');
+  });
+}

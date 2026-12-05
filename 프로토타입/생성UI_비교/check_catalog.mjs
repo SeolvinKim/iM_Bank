@@ -1,12 +1,14 @@
 // 설계/catalog/a2ui_catalog.json 검사. A2UI가 읽는지, 은행 함수 인자가 tools.json과 같은지,
-// a2ui_examples.md의 화면 12개가 scenarios.json의 정답(쓰는 도구, 버튼, 부품 개수)에 맞는지 본다.
+// a2ui_examples.md의 화면 22개가 scenarios.json의 정답(쓰는 도구, 버튼, 부품 개수)에 맞는지 본다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { CatalogConfig, A2uiRequestProcessor } from '@a2ui/agent';
+import { repair } from './src/repair.js';
 
 const DIR = path.resolve(import.meta.dirname, '../../설계/catalog');
 const read = f => fs.readFileSync(path.join(DIR, f), 'utf8');
 const doc = JSON.parse(read('a2ui_catalog.json')), tools = JSON.parse(read('tools.json')).tools, scenarios = JSON.parse(read('scenarios.json')).scenarios;
+const fields = JSON.parse(read('fields.json'));
 const fails = [], ok = (c, m) => c || fails.push(m);
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
@@ -31,6 +33,10 @@ for (const s of scenarios) {
   if (!ok(text, '예시 화면 없음: ' + s.id)) continue;
   let msgs;
   try { msgs = processor.parseResponse(text).flatMap(p => p.a2ui ?? []); } catch (e) { ok(false, s.id + ' A2UI 형식 오류: ' + e.message.slice(0, 300)); continue; }
+  if (/,\s*\?\w+\(/.test(text)) {
+    try { processor.parseResponse(repair(text, fields, { tool: nameOf[s.tools[0]], args: s.expect.calls[0].args, question: s.utterances[0] }).text); }
+    catch (e) { ok(false, s.id + ' 버튼 조건 수리 후 형식 오류: ' + e.message.slice(0, 300)); }
+  }
   const comps = msgs.flatMap(m => m.createSurface?.components ?? []), calls = new Set(), events = new Set();
   walk(comps, o => { if (o['@call']) calls.add(o['@call']); if (o.event?.name) events.add(o.event.name); });
   for (const m of text.matchAll(/(\w+)\(/g)) calls.add(m[1]); // formatString 글자 안의 함수 호출

@@ -1,5 +1,5 @@
 {
-  "$comment": "평가 질문과 정답. 1차 시나리오 6개(기획안 3장 기준 S1~S4를 지난 것)와 간단한 질문 1개(pay). numbers = 화면에 보여야 하는 은행 결론 값. 모양은 설계/데이터스키마.md 6장 Scenario·Expect.",
+  "$comment": "평가 질문 22개(1차 6, 생활 5, 추가 5, 간단한 질문 6)와 정답. numbers = 화면에 보여야 하는 은행 결론 값. 모양은 설계/데이터스키마.md 6장 Scenario·Expect.",
   "scenarios": [
     {
       "id": "safe",

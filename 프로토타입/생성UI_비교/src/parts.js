@@ -32,7 +32,8 @@ export const PARTS = {
     req: ['labels', 'values'], props: {
       labels: { t: 'strings', d: '조각 이름' }, values: { t: 'value', d: '조각 값(원) 배열' },
       tones: { t: 'strings', d: '조각 순서대로 색 지정. 보증금 부족처럼 모자란 몫은 red' },
-      shape: { e: ['band', 'donut'], d: '모양: 한 줄 띠, 도넛(기본 band)' }, center: { t: 'string', d: 'donut 가운데에 쓸 글자' } } },
+      shape: { e: ['band', 'donut'], d: '모양: 한 줄 띠, 도넛(기본 band)' }, center: { t: 'string', d: 'donut 가운데에 쓸 글자' },
+      exact: { t: 'bool', d: '금액을 원 단위 그대로 표시한다. 배분액을 더해 합계를 확인해야 할 때 쓴다' } } },
   // (Steps, ListBlock)
   Timeline: { d: '날짜순 목록. 언제 무엇이 나가고 들어오는지. 예: 월급날까지 나갈 돈.',
     req: ['dates', 'labels'], props: {

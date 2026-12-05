@@ -63,7 +63,7 @@ const bankFn = t => ({
 });
 const formatWon = {
   type: 'object',
-  description: '원 금액을 화면 표기로 바꾼다. 100만 원 이상이거나 만 원 단위로 떨어지면 "1,212만 원"·"2억 3,971만 원", 그 밖에는 "17,000원". 끝 글자가 "원"이므로 뒤에는 "이에요", "을"을 붙인다.',
+  description: '원 금액을 화면 표기로 바꾼다. 큰 금액은 억·만 단위를 쓰고 그 밖에는 천 단위 쉼표를 쓴다. 끝 글자가 "원"이므로 뒤에는 "이에요", "을"을 붙인다.',
   returnType: 'string',
   properties: { '@call': { const: 'formatWon' }, args: { type: 'object', properties: { value: { ...CT('DynamicNumber'), description: '원 금액' } }, required: ['value'], unevaluatedProperties: false } },
   required: ['@call', 'args'],
@@ -80,11 +80,10 @@ const EXAMPLE = `## 틀 예시 (calc_tool, some_action은 자리 표시다. 위�
 예시 1: 결론 숫자 + 기준 대비 게이지 + 조절
 <a2ui>
 surface("ex1")
-$/amount = 100000
 head = Stat(label="1년 뒤 모이는 돈", value=calc_tool("total_won", $/amount), unit="원", size="lg", style="tinted", tone="teal")
 state = Tag(text="목표까지 조금 남았어요", status="warn")
 gauge = Progress(label="목표 대비", value=calc_tool("total_won", $/amount), max=calc_tool("target_won", $/amount), unit="원", shape="ring", tone="teal")
-control = Slider("매달 넣을 돈", 10000, 300000, $/amount, 29)
+control = Knobs("calc_tool")
 runLabel = Text("이 금액으로 자동이체 미리 보기")
 run = Button(runLabel, "primary", Event("some_action", {monthly_won: $/amount}))
 more = FollowUps(["기간을 2년으로 늘리면?", "지금 넣는 돈은 얼마야?"])
@@ -109,7 +108,7 @@ root = Column([top, mix, plan, note, go])
 <a2ui>
 surface("ex3")
 head = Text(formatString("\${/years}년 뒤에는 두 번째가 \${formatWon(value:\${calc_tool(pick:'gap_won', years:\${/years})})} 더 남아요"))
-cards = Compare(labels=["지금처럼", "바꾸면"], values=calc_tool(["keep_won", "change_won"], $/years), unit="원", notes=["매달 그대로", "매달 조금 더"], best=1, tone="violet")
+cards = Compare(labels=["지금처럼", "바꾸면"], values=calc_tool(["keep_won", "change_won"], $/years), unit="원", notes=["매달 그대로", "매달 조금 더"], tone="violet")
 trend = LineChart(labels=calc_tool("points[].year", $/years), values=calc_tool("points[].balance_won", $/years), labelUnit="년", shape="area", tone="violet")
 period = Slider("기간(년)", 1, 10, $/years, 9)
 basis = Notes(items=calc_tool("basis", $/years), title="계산 기준", fold=true)
@@ -129,8 +128,8 @@ const INSTRUCTIONS = [
   '- 금액은 원 단위다. 글자에 넣을 때는 formatWon으로 바꾼다. 부품(Stat, Bars, Share, Progress 등)에는 원 값을 그대로 넣고 unit="원"을 준다.',
   "- 날짜(YYYY-MM-DD)를 글자로 보일 때는 formatDate(value:..., format:'M월 d일')를 쓴다.",
   '- 함수 표기는 두 가지다. 섞으면 값이 비거나 화면이 통째로 그려지지 않는다.',
-  "  - formatString 글자 안: ${plan_goal(pick:'monthly_needed_won', goal_won:50000000, months:${/months})}처럼 '이름:값', 경로는 ${/months}",
-  '  - 글자 밖(부품 인자, Event의 context): plan_goal("monthly_needed_won", 50000000, $/months)처럼 순서대로, 또는 이름=값. 경로는 $/months',
+  "  - formatString 글자 안: ${plan_goal(pick:'monthly_needed_won', goal_won:${/goal_won}, months:${/months})}처럼 '이름:값', 경로는 ${/months}",
+  '  - 글자 밖(부품 인자, Event의 context): plan_goal("monthly_needed_won", $/goal_won, $/months)처럼 순서대로, 또는 이름=값. 경로는 $/months',
   '- root에는 부품을 직접 만든다: root = Column([...]).',
   '- Slider의 label, min, max에는 글자와 숫자를 직접 넣는다. 부품 이름을 넣는 곳은 Button의 child와 Column·Row·Card·List의 자식뿐이다.',
   '- 조건을 바꾸는 값은 Slider를 데이터 모델 경로에 묶고 같은 경로를 함수 인자에 넣는다. 처음 값을 질문에서 알 수 없으면(하루 지출, 전세 보증금, 저축할 돈 등) 경로를 비워 둔다. 앱이 은행 기본값으로 채운다.',
@@ -162,6 +161,7 @@ const INSTRUCTIONS = [
   '- 결론에 결과를 만든 조건(금리, 기한, 하루 지출 등)을 함께 보여 준다(G2). 예: "연 3%라면 36개월 동안 매달 99만 원"',
   '- 상품·선택지를 비교하는 화면은 은행 함수의 basis 문장을 Notes로 보여 준다(G5).',
   '- 자격·심사 결과를 판정하는 문장("받을 수 있어요", "승인돼요")을 쓰지 않는다(G6).',
+  '- 선택지 가운데 하나를 고르거나 권하지 않는다(G7). "추천해요", "~하는 게 좋아요", "먼저 ~하세요"를 쓰지 않고 Compare에 best를 넣지 않는다. 선택지마다 결과만 보여 준다.',
   '',
   '### 끝: 은행 기능 버튼',
   '- 모든 화면은 은행 기능 버튼 하나 이상으로 끝낸다. 버튼의 필수 인자는 빠짐없이 넣고, 계좌·상품 id와 금액은 은행 함수 결과에서 가져온다. 예: compare_break_vs_keep("prepayment.account_id")',
@@ -196,12 +196,12 @@ function pathsOf(spec) { // 'a, b(설명), c[] {x, y}(설명)' → 칸 ['a', 'b'
   const s = spec.replace(/^[^,]*배열\. /, ''), out = [], desc = {};
   let i = 0;
   const skip = re => { while (i < s.length && re.test(s[i])) i++; };
-  const paren = p => {
+  const paren = (p, name = true) => {
     if (s[i] !== '(') return;
     const from = i + 1;
     for (let d = 0; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')' && --d === 0) { i++; break; } }
     const text = s.slice(from, i - 1);
-    if (text.length <= 24 && !/[.=]/.test(text)) desc[p] ??= text;
+    if (name && text.length <= 24 && !/[.=]/.test(text)) desc[p] ??= text;
   };
   const list = prefix => {
     for (;;) {
@@ -213,7 +213,7 @@ function pathsOf(spec) { // 'a, b(설명), c[] {x, y}(설명)' → 칸 ['a', 'b'
       out.push(p); if (p.endsWith('[]')) out.push(p.slice(0, -2));
       paren(p); skip(/ /);
       if (s[i] === '{') { i++; list(prefix + name + '.'); i++; }
-      paren(p);
+      paren(p, false); // 묶음 칸 {…} 뒤 괄호는 묶음에 대한 설명이라 이름으로 쓰지 않는다
     }
   };
   list('');
@@ -223,4 +223,4 @@ const found = harvest(fs.readFileSync(path.join(DIR, 'a2ui_examples.md'), 'utf8'
 const fields = { $components: Object.keys(out.components) };
 for (const t of model) fields[t.name] = { ...pathsOf(OUTPUT[t.output]), params: Object.keys(t.inputSchema.properties), ...found[t.name] };
 fs.writeFileSync(path.join(DIR, 'fields.json'), JSON.stringify(fields, null, 1) + '\n');
-console.log('값 사전: 이름', Object.values(found).reduce((n, f) => n + Object.keys(f.names).length, 0), '개, 조절', Object.values(found).reduce((n, f) => n + f.controls.length, 0), '개');
+console.log('값 사전: 이름', Object.values(found).reduce((n, f) => n + Object.keys(f.names).length, 0), '개, 조절', Object.values(found).reduce((n, f) => n + f.controls.length, 0), '개, 앱 버튼 도구', Object.values(found).filter(f => f.buttons).length, '개');

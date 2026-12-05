@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5214 --strictPort --open /a2ui-test.html",
+    "test:home": "node --test --test-isolation=none src/home-route.test.js",
     "dashboard": "vite build",
     "catalog": "node make_catalog.mjs && node check_catalog.mjs"
   },
@@ -11,12 +12,10 @@
     "@a2ui/agent": "^0.2.1",
     "@a2ui/react": "^0.16.1",
     "@a2ui/web_core": "^0.16.1",
-    "@openuidev/react-lang": "^1.2.0",
-    "@openuidev/react-ui": "^0.20.1",
     "d3-shape": "^3.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "zod": "^4.6.7"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.0",

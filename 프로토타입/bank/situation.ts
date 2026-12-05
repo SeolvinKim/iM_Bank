@@ -3,14 +3,22 @@
 type R = Record<string, any>;
 const EMERGENCY_MONTHS = 3;
 const RULES: Record<string, (r: R) => (string | false | undefined)[]> = {
+  check_pref_conditions: r => [!r.length ? '확인할 우대조건 없음' : r.some((p: R) => p.conditions_unmet > 0) ? '미충족 우대조건 있음' : '미충족으로 확인된 우대조건 없음'],
   plan_goal: r => [r.capacity_won <= 0 ? '저축 여력 없음' : r.within_capacity ? '저축 여력 안에서 가능' : '저축 여력을 넘음'],
   split_bonus: r => [r.emergency.months_now < EMERGENCY_MONTHS ? '비상금 부족' : '비상금 충분', r.prepay ? '대출 있음' : '대출 없음',
-    r.prepay && (r.yearly_per_million_won.prepay > r.yearly_per_million_won.deposit ? '대출 상환이 예금보다 이자 이득 큼' : '예금이 대출 상환보다 이자 이득 큼')],
+    r.prepay && (r.yearly_per_million_won.prepay > r.yearly_per_million_won.deposit ? '연간 상환 절감액이 예금 이자보다 큼' : r.yearly_per_million_won.prepay < r.yearly_per_million_won.deposit ? '연간 예금 이자가 상환 절감액보다 큼' : '연간 상환 절감액과 예금 이자가 같음')],
   compare_rent_vs_jeonse: r => [r.over_limit_won > 0 ? '보증금 부족' : '보증금 마련 가능', r.over_limit_won <= 0 && r.cash_left_months < 1 && '보증금을 내면 비상금이 거의 안 남음', r.policy_available && '이자 지원 대상'],
-  simulate_debit_day: r => [r.min_before_won < 0 ? '지금 이체일이면 잔액 부족' : '지금도 잔액 부족 없음', r.gain_won > 0 ? '옮기면 최저 잔액이 늘어남' : '옮겨도 차이 없음'],
+  simulate_debit_day: r => [r.min_before_won < 0 ? '지금 이체일이면 잔액 부족' : '지금도 잔액 부족 없음', r.gain_won > 0 ? '옮기면 최저 잔액이 늘어남' : r.gain_won < 0 ? '옮기면 최저 잔액이 줄어듦' : '옮겨도 최저 잔액이 같음'],
   compare_installment_vs_save: r => [r.burden_pct >= 100 ? '할부금이 저축 여력을 넘음' : '할부금은 저축 여력 안', r.save_fast && '여력을 모으면 더 빨리 살 수 있음'],
   project_balance: r => [r.short_on ? '월급 전에 잔액 부족' : '월급까지 잔액 여유'],
-  compare_break_vs_keep: r => [r.net_won > 0 ? '깨서 갚는 쪽이 이득' : '그대로 두는 쪽이 이득'],
-  split_salary: r => [r.left_won < 0 ? '남는 돈 없음' : '남는 돈 있음'],
+  compare_break_vs_keep: r => [r.net_won > 0 ? '해지 후 상환 시 순금액 양수' : r.net_won < 0 ? '해지 후 상환 시 순금액 음수' : '해지 후 상환 시 순금액 차이 없음'],
+  split_salary: r => [r.left_won <= 0 ? '남는 돈 없음' : '남는 돈 있음'],
+  cut_habit: r => [!r.items.length ? '해당 지출 내역 없음' : r.saved_monthly_won > 0 ? '지출을 줄이면 저축 여력 증가' : '저축 여력 변동 없음', r.card && (r.card.below_after ? '조정 후 카드 실적 기준 미만' : '조정 후 카드 실적 기준 이상')],
+  rent_share: r => [r.rent_won * 4 >= r.income_won ? '월세가 월급의 사분의 일 이상' : '월세가 월급의 사분의 일 미만'],
+  compare_prepay_timing: r => [r.fee_now_won ? '현재 중도상환수수료 있음' : '현재 중도상환수수료 없음', r.diff_won > 0 ? '면제일까지의 순이자가 현재 수수료보다 큼' : r.diff_won < 0 ? '면제일까지의 순이자가 현재 수수료보다 작음' : '면제일까지의 순이자와 현재 수수료가 같음'],
+  check_maturity_payoff: r => [r.enough ? '만기 수령액이 대출 잔액 이상' : '만기 수령액이 대출 잔액 미만'],
+  check_emergency_fund: r => [r.short_won > 0 ? '통장과 예금 잔액이 비상금 목표 미만' : '통장과 예금 잔액이 비상금 목표 이상'],
+  compare_interest: r => [r.net_year_won > 0 ? '연간 예상 예적금 이자가 지난 한 해 낸 대출 이자보다 큼' : r.net_year_won < 0 ? '연간 예상 예적금 이자가 지난 한 해 낸 대출 이자보다 작음' : '연간 예상 예적금 이자와 지난 한 해 낸 대출 이자가 같음'],
+  check_card_target: r => [r.met_now ? '이번 달 카드 실적 충족' : r.counts ? '이번 달 실적 충족 시 우대조건 달성' : '이번 달 실적을 채워도 우대조건 미달'],
 };
 export const situationOf = (tool: string, result: unknown): string[] => (RULES[tool]?.(result as R) ?? []).filter((x): x is string => !!x);

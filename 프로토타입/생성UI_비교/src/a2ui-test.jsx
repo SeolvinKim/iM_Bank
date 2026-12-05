@@ -1,10 +1,11 @@
 // A2UI 정답 화면, 부품 견본, 모델이 생성한 화면을 보는 대시보드다.
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ImPane, imPrompt, routerPrompt, parseRoute, situationFor, fix } from './im.jsx';
+import { ImPane, imPrompt, imAsk, routerPrompt, parseRoute, situationFor, fix } from './im.jsx';
 import { SCENARIOS, PERSONAS } from '../../bank/load.ts';
 import { GALLERY } from './gallery.js';
 import { Proposal } from './proposal.jsx';
+import { HomeChat } from './home-chat.jsx';
 import examplesMd from '../../../설계/catalog/a2ui_examples.md?raw';
 import STATIC from 'virtual:records'; // 대시보드.html로 묶을 때만 기록이 들어 있다. 개발 서버에서는 null
 import './app.css';
@@ -22,6 +23,7 @@ const casesOf = sc => CASES.filter(c => c.sc === sc);
 // 구독 도구를 불러 글자가 오는 대로 onChunk에 넘긴다
 async function live(model, system, user, onChunk) {
   const res = await fetch('/api/run', { method: 'POST', body: JSON.stringify({ model, system, user }) });
+  if (!res.ok) return { usage: null, err: `모델 요청 오류 (${res.status})` };
   const reader = res.body.getReader(), dec = new TextDecoder();
   let buf = '', end = { usage: null, err: '' };
   for (;;) {
@@ -39,34 +41,41 @@ async function live(model, system, user, onChunk) {
 }
 
 function App() {
-  const [models, setModels] = useState([]), [runs, setRuns] = useState(null), [src, setSrc] = useState('answer');
+  const [models, setModels] = useState([]), [runs, setRuns] = useState(null), [src, setSrc] = useState(STATIC ? 'answer' : 'home');
   const [shots, setShots] = useState({}), [busy, setBusy] = useState(''), [nth, setNth] = useState(0); // nth = 몇 번째 전 실행을 볼지
   const patch = (id, p) => setShots(s => ({ ...s, [id]: { ...s[id], ...p } }));
-  const loadRuns = async () => setRuns((STATIC?.runs ?? await getJson('/api/runs')).filter(r => WAYS.includes(r.way) && !(r.err && !r.outChars)));
+  const loadRuns = async () => setRuns((STATIC?.runs ?? await getJson('/api/runs')).filter(r => WAYS.includes(r.way) && (['home_v4','home_v5'].includes(r.pipeline) || !(r.err && !r.outChars))));
   useEffect(() => { (async () => setModels(STATIC?.models ?? await getJson('/api/models')))(); loadRuns(); }, []);
   // 한 번 돌린 묶음(batch) 안에서 그 고객의 상황으로 쓴 기록을 찾는다. v2 기록은 고객 구분이 없다
   const batches = (q, model) => [...new Set(runs.filter(r => r.q === q && r.model === model).map(r => r.batch ?? r.stamp))].sort().reverse();
   const latest = (q, model, p) => { const b = batches(q, model)[nth]; return runs.find(r => r.q === q && r.model === model && (r.batch ?? r.stamp) === b && (!r.personas || r.personas.includes(p))); };
-  const rounds = src === 'answer' || !runs ? 0 : Math.max(0, ...SCENARIOS.map(sc => batches(sc.id, src).length));
+  const home = src === 'home';
+  const rounds = home || src === 'answer' || !runs ? 0 : Math.max(0, ...SCENARIOS.map(sc => batches(sc.id, src).length));
 
   useEffect(() => {
-    if (busy || !runs || src === 'answer' || src === 'gallery' || src === 'pick') return;
+    if (busy || !runs || home || src === 'answer' || src === 'gallery' || src === 'pick') return;
     let active = true;
     const got = {}, read = rec => (STATIC ? rec : (got[rec.file] ??= getJson('/api/runs/' + rec.file)));
     CASES.forEach(async c => {
       const rec = latest(c.sc.id, src, c.p), full = rec && await read(rec);
       if (!active) return;
-      patch(c.key, { text: full?.fixed ?? full?.raw ?? '', streaming: false, runId: rec?.stamp, ms: full?.metrics && (full.metrics.router ?? 0) + full.metrics.done, err: full?.err, sit: full?.sit });
+      // v3 기록은 원문을 지금의 수리 단계로 다시 고쳐 그린다. 수리를 고치면 모델을 다시 부르지 않고 효과를 본다
+      const final = full?.byPersona?.[c.p]; // home_v4는 같은 상황이어도 은행 인자와 조절 기본값은 고객마다 다르다.
+      const text = final?.text ?? (full?.route && full.raw ? fix(full.raw, full.route, c.sc.utterances[0]).text : full?.fixed ?? full?.raw ?? '');
+      patch(c.key, { text, route:final?.route, fallbackUsed:final?.fallbackUsed, streaming: false, runId: rec?.stamp, ms: full?.metrics && (full.metrics.router ?? 0) + full.metrics.done, err: full?.err, sit: full?.sit });
     });
     return () => { active = false; };
   }, [src, runs, nth, busy]);
 
   // 질문을 하나씩 시킨다. 동시에 돌리면 서로 느려진다. ① 은행 계산을 고르게 하고 ② 은행이 고객별 상황 요약을 내면 ③ 상황마다 화면을 한 번 쓰게 한다
-  async function generate(model = src, ids = SCENARIOS.map(s => s.id)) {
+  // reuse: 계산·질문 값·상황이 같은 화면을 이미 썼으면 다시 쓰지 않는다. 화면에는 고객 숫자가 없어 그대로 쓴다. say: 질문의 몇 번째 말투로 물을지
+  async function generate(model = src, ids = SCENARIOS.map(s => s.id), { reuse = false, say = 0 } = {}) {
     setSrc(model); setNth(0);
     const report = [];
+    const keyOf = (route, sit) => JSON.stringify([route?.tool, Object.entries(route?.args ?? {}).sort(), sit]);
+    const old = reuse ? (await getJson('/api/runs')).filter(r => r.way === 'a2ui_v3' && r.model === model && r.route && !r.err && !r.metrics?.reused).sort((a, b) => (a.stamp < b.stamp ? 1 : -1)) : [];
     for (const sc of SCENARIOS.filter(s => ids.includes(s.id))) {
-      const q = sc.utterances[0], batch = stampNow(), all = casesOf(sc), t0 = performance.now();
+      const q = sc.utterances[say] ?? sc.utterances[0], batch = stampNow(), all = casesOf(sc), t0 = performance.now();
       setBusy(`${sc.id} 계산 고르는 중`);
       all.forEach(c => patch(c.key, { text: '', streaming: true, runId: Math.random(), ms: null, err: '', sit: '' }));
       let said = '';
@@ -76,10 +85,18 @@ function App() {
       for (const [sit, cs] of groups) {
         setBusy(`${sc.id} 화면 쓰는 중${sit && ' (' + sit + ')'}`);
         const chunks = [], m = { router }, s0 = performance.now(), now = () => Math.round(performance.now() - s0), each = p => cs.forEach(c => patch(c.key, p));
-        let text = '';
-        const end = await live(model, imPrompt(route, sit ? sit.split(' · ') : []), q, d => { m.first ??= now(); text += d; chunks.push({ t: now(), d }); each({ text }); });
+        let text = '', end = {}, fixed;
+        const hit = route && old.find(r => keyOf(r.route, r.sit) === keyOf(route, sit));
+        if (hit) { text = (await getJson('/api/runs/' + hit.file)).raw; fixed = fix(text, route, q); m.reused = hit.file; }
+        else for (let k = 0; k < 2; k++) { // root가 없는 빈 화면이면 한 번만 다시 쓴다. 시간은 두 번을 합친 값이다
+          text = ''; chunks.length = 0;
+          end = await live(model, imPrompt(route), imAsk(q, route, sit ? sit.split(' · ') : []), d => { m.first ??= now(); text += d; chunks.push({ t: now(), d }); each({ text }); });
+          fixed = fix(text, route, q);
+          if (/^root\s*=/m.test(fixed.text)) break;
+          m.retried = true;
+        }
         m.done = now();
-        const fixed = fix(text, route, q), err = end.err || (route ? '' : '은행 계산을 고르지 못했다');
+        const err = end.err || (route ? '' : '은행 계산을 고르지 못했다');
         each({ text: fixed.text, streaming: false, runId: Math.random(), ms: router + m.done, err, sit });
         await fetch('/api/save', { method: 'POST', body: JSON.stringify({ stamp: stampNow(), batch, q: sc.id, way: 'a2ui_v3', model, sit, personas: cs.map(c => c.p), route, routerSaid: said.slice(0, 300),
           metrics: m, usage: end.usage, routerUsage: routed.usage, outChars: text.length, err, chunks, raw: text, fixed: fixed.text, diag: fixed.diag }) });
@@ -90,7 +107,7 @@ function App() {
     return report;
   }
   useEffect(() => { window.generate = generate; });
-  const tabs = [{ key: 'answer', label: '정답 화면' }, { key: 'gallery', label: '부품 견본' }, { key: 'pick', label: '고르는 중' },...models.filter(m => !STATIC || runs?.some(r => r.model === m.key))];
+  const tabs = [...(STATIC ? [] : [{ key: 'home', label: '홈 대화' }]), { key: 'answer', label: '정답 화면' }, { key: 'gallery', label: '부품 견본' }, { key: 'pick', label: '고르는 중' },...models.filter(m => !STATIC || runs?.some(r => r.model === m.key))];
   const gallery = src === 'gallery', pick = src === 'pick';
   return (
     <div className="page">
@@ -99,10 +116,11 @@ function App() {
       <div className="bar">
         <div className="seg" role="group" aria-label="누가 쓴 화면">{tabs.map(t => <button key={t.key} type="button" aria-pressed={src === t.key} disabled={!!busy} onClick={() => { if (t.key !== src) { setShots({}); setSrc(t.key); } setNth(0); }}>{t.label}</button>)}</div>
         {rounds > 1 && <div className="seg" role="group" aria-label="몇 번째 실행">{Array.from({ length: Math.min(rounds, 5) }, (_, i) => <button key={i} type="button" aria-pressed={nth === i} disabled={!!busy} onClick={() => setNth(i)}>{i ? i + '번 전' : '가장 최근'}</button>)}</div>}
-        {!STATIC && src !== 'answer' && !gallery && !pick && <button type="button" className="go" disabled={!!busy} onClick={() => generate()}>이 모델로 질문 {SCENARIOS.length}개 생성</button>}
+        {!STATIC && !home && src !== 'answer' && !gallery && !pick && <button type="button" className="go" disabled={!!busy} onClick={() => generate()}>이 모델로 질문 {SCENARIOS.length}개 생성</button>}
         <span className="busy" aria-live="polite">{busy}</span>
       </div>
       {pick && <Proposal />}
+      {home && <HomeChat live={live} models={models} answers={ANSWERS} />}
       {gallery && GALLERY.map((g, i) => (
         <section key={g.title} className="gal">
           <h2 className="sec">{g.title}</h2>
@@ -112,17 +130,18 @@ function App() {
           ))}</div>
         </section>
       ))}
-      <div hidden={gallery || pick}>
+      {!home && <div hidden={gallery || pick}>
         {SCENARIOS.map(sc => (
           <section key={sc.id} className="q" data-id={sc.id}>
             <p className="say">{sc.utterances[0]}</p>
             <div className="shots">{casesOf(sc).map(({ p, key }) => {
               const s = src === 'answer' ? { text: ANSWERS[sc.id], runId: 'answer' } : shots[key] ?? {};
               return (
-                <div key={key} className="shot" data-id={key}>
+                <div key={key} className="shot" data-id={key} data-run={s.runId}>
                   <p className="who">{PERSONAS[p].label}{s.sit && <small> · 상황: {s.sit}</small>}</p>
                   {src !== 'answer' && (!s.text && !s.streaming ? <p className="verdict">기록 없음</p> : s.ms != null && <p className="verdict">{sec(s.ms)}</p>)}
-                  <div className="phone">{(s.text || s.streaming) && <ImPane key={s.runId} text={s.text} streaming={!!s.streaming} persona={p} />}</div>
+                  {s.fallbackUsed && <small>필수 검증 후 정답 화면 사용</small>}
+                  <div className="phone">{(s.text || s.streaming) && <ImPane key={s.runId} text={s.text} streaming={!!s.streaming} persona={p} route={s.route} />}</div>
                   {s.err && <p className="crash">{s.err}</p>}
                 </div>
               );
@@ -130,7 +149,7 @@ function App() {
             {src !== 'answer' && shots[casesOf(sc)[0].key]?.text && <details><summary>AI가 쓴 것 보기</summary><pre>{shots[casesOf(sc)[0].key].text}</pre></details>}
           </section>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

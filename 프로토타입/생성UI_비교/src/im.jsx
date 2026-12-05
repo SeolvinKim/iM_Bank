@@ -2,8 +2,7 @@
 // 숫자는 가짜 은행(프로토타입/bank)이 만든다. 슬라이더가 값을 바꾸면 은행 함수가 AI 없이 다시 계산된다.
 // 버튼을 누르면 앱이 은행 기능을 불러 고정 확인 화면(Sheet)을 띄운다. 확인 화면은 AI가 만들지 않는다.
 import { useEffect, useRef, useState } from 'react';
-// ponytail: A2UI는 zod 3, OpenUI는 zod 4를 쓴다. 섞이면 스키마가 깨져서 A2UI가 설치한 zod를 직접 가져온다.
-import { z } from '../node_modules/@a2ui/web_core/node_modules/zod';
+import { z } from 'zod'; // A2UI와 같은 zod 3이어야 한다. 4와 섞이면 스키마가 깨진다(package.json)
 import { MessageProcessor, createFunctionImplementation } from '@a2ui/web_core';
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
 import { CommonSchemas } from '@a2ui/web_core/v1_0';
@@ -13,15 +12,15 @@ import DESIGN from '../../../설계/catalog/a2ui_catalog.json';
 import FIELDS from '../../../설계/catalog/fields.json';
 import { repair } from './repair.js';
 import { situationOf } from '../../bank/situation.ts';
-import { createSession } from '../../bank/tools.ts';
-import { TOOLS, REF, PERSONAS } from '../../bank/load.ts';
+import { TOOLS, REF, SCENARIOS } from '../../bank/load.ts';
+import { homeBank } from './home-route.js';
 import { IM_PARTS, num, formatWon, formatDay } from './im-parts.jsx';
 import './im.css';
 
 export { formatWon, formatDay };
 
 // 가상 고객마다 은행 하나. 화면 칸(ImPane)이 persona로 고른다. 기본은 김
-const SESSIONS = Object.fromEntries(Object.entries(PERSONAS).map(([k, v]) => [k, createSession(v.data)]));
+const SESSIONS = homeBank;
 const session = SESSIONS.kim;
 export const TODAY = session.today;
 const PANES = new WeakMap(); // 화면의 데이터 모델 → 가상 고객과 계산 기본값
@@ -43,7 +42,11 @@ const bankFn = t => {
   return createFunctionImplementation({ name: t.name, returnType: 'any', schema, description: DESIGN.functions[t.name].description }, (a, ctx) => {
     const args = {};
     for (const k of Object.keys(props)) if (a[k] != null && a[k] !== '') args[k] = props[k].type === 'integer' ? Math.round(a[k]) : a[k];
-    const pane = paneOf(ctx.dataModel), r = (pane.session ?? session).call(t.name, args);
+    const pane = paneOf(ctx.dataModel);
+    if (pane.tool && t.name !== pane.tool) return undefined;
+    // 이전 질문의 리터럴이 재사용되더라도 비조절 인자는 현재 앱 경로(또는 은행 기본값)만 쓴다.
+    if (pane.bankArgs) for (const k of Object.keys(args)) if (!FIELDS[t.name].controls.some(c => c.path === '$/' + k)) delete args[k];
+    const r = (pane.session ?? session).call(t.name, { ...args, ...pane.bankArgs });
     if (!r.ok) return undefined;
     // 비워 둔 인자는 은행이 쓴 기본값을 적어 둔다. 칸이 그 값을 슬라이더 경로에 채운다
     for (const k of Object.keys(props)) if (!(k in args)) {
@@ -72,6 +75,7 @@ const toolLine = t => `- ${t.name}(${Object.entries(t.inputSchema.properties).ma
 export const routerPrompt = () => `고객 질문에 답할 은행 계산 하나를 고른다. 오늘은 ${TODAY}.
 JSON 한 줄만 답한다: {"tool":"이름","args":{}}
 args에는 질문에 나온 값만 넣는다(금액은 원 단위 정수, 기간은 개월 수). 질문에 없는 값은 넣지 않는다.
+인자를 질문에서 알 수 없어도 질문에 맞는 계산을 고른다. 비운 인자는 은행이 고객 기록으로 채운다.
 
 ${MODEL_TOOLS.map(toolLine).join('\n')}`;
 export function parseRoute(text) {
@@ -80,31 +84,82 @@ export function parseRoute(text) {
   return { tool: t.name, args: Object.fromEntries(Object.entries(j.args ?? {}).filter(([k, v]) => k in t.inputSchema.properties && v != null && v !== '')) };
 }
 // 은행이 그 고객의 결과를 계산해 상황 낱말만 돌려준다. 금액은 모델로 가지 않는다
-export const situationFor = (persona, route) => { const r = (SESSIONS[persona] ?? session).call(route.tool, route.args); return r.ok ? situationOf(route.tool, r.result) : []; };
+// 질문에 없는 조절 값은 화면과 같은 처음 값(값 사전의 defaults)으로 계산한다. 목돈 질문에 기한이 없으면 36개월
+export const calculationFor = (persona, route) => {
+  const f = FIELDS[route.tool], start = Object.fromEntries(Object.entries(f?.defaults ?? {}).filter(([k]) => f.params.includes(k)));
+  return (SESSIONS[persona] ?? session).call(route.tool, { ...start, ...route.args, ...route.bankArgs });
+};
+export const situationFor = (persona, route) => {
+  const r = calculationFor(persona, route);
+  return r.ok ? situationOf(route.tool, r.result) : [];
+};
 // ② 고른 계산 하나만 실은 지시문. 계산 18개를 모두 싣는 것보다 짧다
 const catalogs = {};
-const catalogFor = tool => (catalogs[tool] ??= basicCatalog.derive({ catalogId: DESIGN.catalogId, components: ['Text', 'Row', 'Column', 'List', 'Card', 'Divider', 'Button', 'Slider', ...IM_PARTS],
+const catalogFor = tool => (catalogs[tool] ??= basicCatalog.derive({ catalogId: DESIGN.catalogId, components: ['Text', 'Row', 'Column', 'List', 'Card', 'Divider', 'Slider', ...IM_PARTS],
   functions: ['formatString', 'formatNumber', 'formatDate', wonFn, bankFn(TOOLS.find(t => t.name === tool))],
-  instructions: DESIGN.instructions.split('\n').slice(2).join('\n').replace(/은행 함수\([^)]*\)에서만/, `은행 함수(${tool})에서만`) }));
-export function imPrompt(route, sit = []) {
+  instructions: DESIGN.instructions.split('### 끝: 은행 기능 버튼')[0].split('\n').slice(2).filter(line => !line.includes('Button')).join('\n').replace('은행 기능 버튼과 FollowUps', 'FollowUps').replace(/은행 함수\([^)]*\)에서만/, `은행 함수(${tool})에서만`) }));
+// 지시문은 계산마다 같게 둔다(모델 쪽 캐시가 맞는다). 질문마다 바뀌는 질문 값·고객 상황은 imAsk로 질문 쪽에 붙인다
+export function imPrompt(route) {
   if (!route) return HEAD + '\n\n' + new A2uiRequestProcessor([imCatalog]).promptSnippet;
   const f = FIELDS[route.tool], knobs = f.controls.map(c => c.path), series = f.paths.filter(p => /\[\]\.\w*balance_won$/.test(p));
   const part = f.split.length ? 'Split' : 'Knobs', names = f.controls.map(c => /"([^"]+)"/.exec(c.line)?.[1]).join(', ');
   return [HEAD, '', new A2uiRequestProcessor([catalogFor(route.tool)]).promptSnippet, '', '## 이번 질문',
-    `- 은행이 고른 계산은 ${route.tool} 하나다. 이 함수만 쓴다.` + (Object.keys(route.args).length ? ' 질문에서 읽은 인자: ' + JSON.stringify(route.args) : ''),
-    `- 고객 상황(은행이 계산한 상태): ${sit.join(' · ') || '없음'}. 이 상황에서 고객이 가장 먼저 알아야 할 것을 맨 위에 둔다. 상황이 다르면 맨 위 부품과 순서가 달라진다. 금액은 글자로 쓰지 않고 은행 함수로만 넣는다.`,
+    `- 은행이 고른 계산은 ${route.tool} 하나다. 이 함수만 쓴다. 질문 끝 괄호에는 은행이 확인한 고객 상황이 있다.`,
+    '- 은행 기능 버튼(Button)은 앱이 확인된 버튼으로 맨 아래에 자동 부착한다. Button과 버튼 라벨은 쓰지 않는다. 결론·근거·그래프·조절(Knobs/Split)·계산 기준(Notes)·다음 질문(FollowUps)으로 본문만 구성한다. 고객이나 질문의 금액·대상은 고정 문구로 쓰지 말고 은행 값에 연결한다.',
+    '- 고객 상황(은행이 계산한 상태)에서 고객이 가장 먼저 알아야 할 것을 맨 위에 둔다. 상황이 다르면 맨 위 부품과 순서가 달라진다. 상황은 사실로만 보여 주고 그래서 무엇을 하라고 권하지 않는다(G7). 금액은 글자로 쓰지 않고 은행 함수로만 넣는다.',
     '- 값의 이름은 앱이 은행이 정한 이름으로 바꿔 쓴다. 같은 값을 다른 이름으로 두 번 넣지 않는다.',
     knobs.length ? `- 조절 부품(Slider, AmountSlider, Choice)은 직접 만들지 않는다. ctl = ${part}("${route.tool}") 한 줄을 쓰고 ctl을 root에 놓으면 앱이 ${f.split.length ? '구성 띠와 ' : ''}조절 ${knobs.length}개(${names})를 놓는다. 은행 함수 인자에는 ${knobs.join(', ')}를 넣는다.`
       : '- 이 계산에는 조절할 값이 없다. Slider를 넣지 않는다.',
     ...(series.length ? [`- 이 계산은 시간에 따른 값(${series.join(', ')})을 준다. LineChart로 그린다.`] : [])].join('\n');
 }
+export const imAsk = (q, route, sit = []) => route ? `${q}\n\n(고객 상황: ${sit.join(' · ') || '없음'})` : q;
 // 모델이 쓴 글자를 그리기 전에 검사하고 고친다
 export const fix = (text, route, question) => repair(text, FIELDS, { args: route?.args, question });
+
+const screenParser = new A2uiRequestProcessor([imCatalog]);
+
+export function homeScreen(text, route, question, answers, result) {
+  const id = MODEL_TOOLS.find(t => t.name === route.tool)?.id;
+  const habit = route.tool === 'cut_habit', category = route.args.category;
+  const scenario = SCENARIOS.find(s => s.tools[0] === id && (!habit || s.expect.calls[0].args.category === (category === '구독' ? '구독' : '배달')));
+  const controls = FIELDS[route.tool].controls.map(c => c.path.slice(2));
+  const bankArgs = Object.fromEntries(Object.entries(route.args).filter(([k]) => !controls.includes(k)));
+  if (route.tool === 'split_bonus' && result) bankArgs.bonus_won = result.bonus_won;
+  route = { ...route, bankArgs: { ...bankArgs, ...route.bankArgs } };
+  const prepare = raw => repair(raw, FIELDS, { args: route.args, question, tool: route.tool, result }).text.match(/<a2ui>[\s\S]*?<\/a2ui>/)?.[0];
+  const fixed = prepare(text), required = scenario?.expect.button;
+  const button = TOOLS.find(t => t.id === required?.tool)?.name;
+  if (fixed && /^root\s*=/m.test(fixed)) {
+    try {
+      const parts = screenParser.parseResponse(fixed).flatMap(p => p.a2ui ?? []).flatMap(m => m.createSurface?.components ?? []);
+      const byId = new Map(parts.map(p => [p.id, p])), seen = new Set();
+      const hasBody = id => {
+        const p = byId.get(id);
+        if (!p || seen.has(id)) return false;
+        seen.add(id);
+        if (['Column','Row','Card','List'].includes(p.component)) return [...(Array.isArray(p.children) ? p.children : []), p.child].some(hasBody);
+        if (['Button','FollowUps','Slider','AmountSlider','Choice','Divider'].includes(p.component) || id.startsWith('k_')) return false;
+        // 버튼 라벨·장식만 있는 화면은 결론이 아니다. 본문이 선택된 은행 계산을 실제로 참조해야 한다.
+        let bound = false;
+        walk(p, v => { if (v?.['@call'] === route.tool || (typeof v === 'string' && v.includes('${' + route.tool + '('))) bound = true; });
+        return bound;
+      };
+      if (hasBody('root') && (!required || parts.some(p => {
+        const e = p.action?.event;
+        return p.component === 'Button' && e?.name === button && Object.entries(required.with ?? {}).every(([k, v]) => e.context?.[k] === v)
+          && Object.keys(required.bind ?? {}).every(k => e.context?.[k]?.['@call'] === route.tool || controls.includes(pathOf(e.context?.[k])?.slice(1)));
+      }))) return { text: fixed, route, fallbackUsed: false };
+    } catch { /* 모델 화면이 해석되지 않으면 앱의 확인된 화면을 사용한다. */ }
+  }
+  let reference = answers[scenario?.id];
+  if (reference && habit && category === '카페') reference = reference.replaceAll('배달비', '카페 지출').replaceAll('배달', '카페');
+  return reference ? { text: prepare(reference), route, fallbackUsed: true } : null;
+}
 
 /* ── 앱 고정 확인 화면: 은행이 돌려준 미리 보기만 보여 준다 ── */
 const AUTH = ['확인', '앱 비밀번호로 승인', 'Face ID로 승인'];
 const show = f => (f.unit === 'won' ? num(f.value) + '원' : f.unit === 'date' ? formatDay(f.value) : f.unit === 'pct' ? '연 ' + f.value + '%' : String(f.value));
-function Sheet({ sheet, onClose }) {
+export function Sheet({ sheet, onClose, onNavigate }) {
   const [done, setDone] = useState(false);
   const tool = TOOLS.find(t => t.name === sheet.name), r = sheet.result ?? {};
   const screen = REF.screens.find(s => s.screen_id === r.screen_id);
@@ -117,7 +172,7 @@ function Sheet({ sheet, onClose }) {
       <dl>{fields.map(f => <div key={f.label}><dt>{f.label}</dt><dd>{show(f)}</dd></div>)}</dl>
       {blocked && <p className="no">{r.reason ?? '은행이 받지 않은 요청: ' + (sheet.issues ?? []).join(', ')}</p>}
       {done ? <p className="ok">승인 요청됨. 시연이라 실제로 실행하지 않는다</p>
-        : <div className="act"><button type="button" onClick={onClose}>닫기</button>{!blocked && <button type="button" className="go" onClick={() => setDone(true)}>{screen ? '이동' : AUTH[r.auth ?? tool?.auth ?? 0]}</button>}</div>}
+        : <div className="act"><button type="button" onClick={onClose}>닫기</button>{!blocked && <button type="button" className="go" onClick={() => screen && onNavigate ? onNavigate(r) : setDone(true)}>{screen ? '이동' : AUTH[r.auth ?? tool?.auth ?? 0]}</button>}</div>}
     </div>
   );
 }
@@ -125,16 +180,19 @@ function Sheet({ sheet, onClose }) {
 const pathOf = v => v?.['@path'] ?? v?.path; // A2UI 1.0은 @path, 0.9는 path
 const walk = (o, f) => { f(o); if (o && typeof o === 'object') Object.values(o).forEach(v => walk(v, f)); };
 /* ── 화면 칸: A2UI 글자(text)를 받아 그린다 ── */
-export function ImPane({ text, streaming, persona = 'kim' }) {
+export function ImPane({ text, streaming, persona = 'kim', route, onQuestion }) {
   const ref = useRef();
   const [parts, setParts] = useState([]), [err, setErr] = useState(''), [sheet, setSheet] = useState(null);
   const [s] = useState(() => {
-    const pane = { defaults: {}, binds: [], sliders: [], surfaces: [], session: SESSIONS[persona] ?? session };
+    const pane = { defaults: {}, binds: [], sliders: [], surfaces: [], session: SESSIONS[persona] ?? session, tool: route?.tool, bankArgs: route?.bankArgs };
+    const toolId = route && TOOLS.find(t => t.name === route.tool)?.id;
+    const buttons = toolId && new Set(SCENARIOS.filter(s => s.tools.includes(toolId)).flatMap(s => s.buttons));
     const processor = new A2uiRequestProcessor([imCatalog]);
     const renderer = new MessageProcessor([imCatalog], undefined, {
       unifiedOutbound: true,
       outboundListener: m => { // 버튼: 앱이 은행 기능을 부르고 확인 화면을 띄운다. AI를 거치지 않는다
         if (!m.action) return;
+        if (buttons && !buttons.has(TOOLS.find(t => t.name === m.action.name)?.id)) return;
         const args = m.action.context ?? {}, r = pane.session.call(m.action.name, args);
         setSheet(previous => ({ key: (previous?.key ?? 0) + 1, name: m.action.name, ...r }));
       },
@@ -159,6 +217,12 @@ export function ImPane({ text, streaming, persona = 'kim' }) {
     root.addEventListener('input', paint);
     return () => { mo.disconnect(); root.removeEventListener('input', paint); };
   }, []);
+  useEffect(() => {
+    if (!onQuestion) return;
+    const root = ref.current, ask = event => onQuestion(event.detail);
+    root.addEventListener('im-ask', ask);
+    return () => root.removeEventListener('im-ask', ask);
+  }, [onQuestion]);
   useEffect(() => {
     try {
       if (text.length > s.fed) { s.answer.feed(text.slice(s.fed)); s.fed = text.length; }

@@ -2,6 +2,8 @@
 // 값 사전(설계/catalog/fields.json)은 make_catalog.mjs가 아래 harvest()로 정답 화면에서 뽑아 만든다:
 // 은행 계산마다 쓸 수 있는 칸, 그 칸의 화면용 이름, 조절 부품. 모델은 칸을 가리키기만 하고 이름과 조절 부품은 은행 것이 쓰인다.
 const OPEN = '([{', CLOSE = ')]}', CONTROLS = ['Slider', 'AmountSlider', 'Choice'], BOX = ['Column', 'Row', 'List', 'Card'];
+// 선택지를 고르거나 권하는 말(G7). 정답 화면과 기록 264개에서 오탐 0개로 맞춘 목록이다
+const ADVICE = /추천|권(해|장|유|합)|(는|은|기) ?게 (더 )?(좋|낫|나아|유리)|(이|가) (더 )?(낫|나아|유리)|하시길|먼저 [^"]{0,15}(하세요|부터)|하는 편이/;
 
 // 따옴표와 괄호 밖의 쉼표에서만 자른다
 export function splitTop(s) {
@@ -48,7 +50,8 @@ function mapCalls(raw, tools, f) {
     if (m && tools.includes(m[1]) && !/\w/.test(raw[i - 1] ?? '')) {
       let depth = 0, j = i + m[0].length - 1, q = false;
       for (; j < raw.length; j++) { const d = raw[j]; if (q) { if (d === '\\') j++; else if (d === '"') q = false; } else if (d === '"') q = true; else if (d === '(') depth++; else if (d === ')' && --depth === 0) break; }
-      out += m[1] + '(' + f(m[1], raw.slice(i + m[0].length, j)) + ')'; i = j + 1; continue;
+      const check = raw[i - 1] === '?';
+      out += m[1] + '(' + f(m[1], raw.slice(i + m[0].length, j), check) + ')'; i = j + 1; continue;
     }
     out += c; i++;
   }
@@ -64,6 +67,17 @@ export function harvest(md, tools) {
     const tool = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
     if (!tool) continue;
     const o = out[tool], paths = [];
+    if (!['find_payments', 'get_overview'].includes(tool)) {
+      const buttons = [];
+      for (const b of st.filter(s => callOf(s.raw)?.fn === 'Button')) {
+        const child = callOf(b.raw).args[0].raw, label = st.find(s => s.name === child);
+        if (callOf(label?.raw)?.fn !== 'Text') throw Error(`${tool}: 버튼 라벨 없음`);
+        buttons.push(`${label.name} = ${label.raw}`, `${b.name} = ${b.raw}`);
+      }
+      const category = tool === 'cut_habit' && /cut_habit\("saved_monthly_won", "([^"]+)"/.exec(buttons.join('\n'))?.[1];
+      (o.buttons ??= {})[category || 'default'] = buttons;
+      if (category === '배달') o.buttons.default = buttons; // 항목 이름 없는 공통 라벨. category 인자는 수리할 때 현재 값으로 묶는다.
+    }
     for (const s of st) {
       if (s.name.startsWith('$/')) { if (Number.isFinite(Number(s.raw))) o.defaults[s.name.slice(2)] ??= Number(s.raw); continue; }
       const c = callOf(s.raw); if (!c) continue;
@@ -84,22 +98,61 @@ export function harvest(md, tools) {
 }
 
 // text: 모델이 쓴 글자. F: 값 사전. args: 질문에서 읽은 계산 인자. question: 고객 질문(질문에 나온 금액은 직접 써도 된다)
-export function repair(text, F, { args = {}, question = '' } = {}) {
-  const diag = { renamed: 0, unnamed: 0, dropped: [], swapped: 0, inserted: 0, controls: 0, money: 0 };
+export function repair(text, F, { args = {}, question = '', tool: selected, result } = {}) {
+  const diag = { renamed: 0, unnamed: 0, dropped: [], swapped: 0, inserted: 0, controls: 0, money: 0, unbest: 0, expanded: 0, inlined: 0, unid: 0 };
   const tools = Object.keys(F).filter(k => !k.startsWith('$')), parts = F.$components ?? [];
-  const src = text.replace(/<\/a2ui\w+>/g, '</a2ui>'), open = src.indexOf('<a2ui>');
+  // "$ /months"처럼 띄어 쓴 경로는 붙인다. 그대로 두면 화면 전체가 문법 오류로 안 그려진다
+  if (selected === 'split_bonus') text = text.replace(/성과급\s*300\s*만\s*원/g, '성과급');
+  const src = text.replace(/<\/a2ui\w+>/g, '</a2ui>').replace(/\$\s+\//g, '$/'), open = src.indexOf('<a2ui>');
   if (open < 0) return { text, diag };
   const close = src.indexOf('</a2ui>', open), body = src.slice(open + 6, close < 0 ? undefined : close);
   let st = parse(body.replace(/^\n|\n$/g, ''));
   const swap = new Map(); // 부품 이름 → 대신 놓을 이름들. []이면 뺀다
   const drop = (s, why) => { swap.set(s.name, []); diag.dropped.push(s.name + ': ' + why); };
+  // 이름 없는 줄은 surface(...)만 남긴다. plan_goal(...)만 있는 줄이나 $goal_won = ... 은 화면 전체를 깨뜨린다
+  st = st.filter(s => s.name || !s.line.trim() || /^surface\(/.test(s.line.trim()) || (diag.dropped.push('이름 없는 줄: ' + s.line.trim().slice(0, 40)), false));
+  // 은행 계산만 담은 이름(before = calc(...))은 부품이 아니라 그려지지 않는다. 그 이름을 쓴 부품 인자 자리에 계산을 펼친다
+  const vals = new Map(st.filter(s => s.raw && !s.name.startsWith('$/') && tools.includes(callOf(s.raw)?.fn)).map(s => [s.name, s.raw]));
+  for (const [name] of vals) swap.set(name, []);
+  st = st.filter(s => !vals.has(s.name));
+  if (vals.size) for (const s of st) if (s.raw && !s.name.startsWith('$/') && !BOX.includes(callOf(s.raw)?.fn))
+    s.raw = s.raw.replace(/([=[,(]\s*)(\w+)(?=\s*[,\])])/g, (all, pre, n) => (vals.has(n) ? (diag.inlined++, pre + vals.get(n)) : all));
   const used = tools.filter(t => st.some(s => s.raw && new RegExp('\\b' + t + '\\(').test(s.raw)));
-  const tool = used.sort((a, b) => F[b].controls.length - F[a].controls.length)[0];
+  const tool = selected ?? used.sort((a, b) => F[b].controls.length - F[a].controls.length)[0];
   const f = tool ? F[tool] : null, ctl = f ? Object.fromEntries(f.controls.map(c => [c.path.slice(2), c.path])) : {};
+  const appButtons = [], buttonLines = selected && (f?.buttons?.[args.category] ?? f?.buttons?.default);
+  if (selected) {
+    st = st.filter(s => { if (!/^Button\s*\(/.test(s.raw)) return true; swap.set(s.name, []); return false; });
+    let prefix = 'app_btn_';
+    while (st.some(s => s.name?.startsWith(prefix)) || [...swap.keys()].some(k => k.startsWith(prefix))) prefix += '_';
+    const root = st.find(s => s.name === 'root');
+    if (buttonLines?.length && root && callOf(root.raw) && callOf(root.raw).fn !== 'Column') {
+      root.name = prefix + 'body';
+      st.push({ name:'root', raw:`Column([${root.name}])` });
+    }
+    for (const s of parse((buttonLines ?? []).join('\n')).filter(s => s.name)) {
+      s.name = prefix + s.name;
+      if (s.raw.startsWith('Button(')) { s.raw = s.raw.replace(/^Button\((\w+)/, `Button(${prefix}$1`); appButtons.push(s.name); }
+      st.splice(st.findIndex(x => x.name === 'root'), 0, s);
+    }
+  }
 
   // 1) 조절 부품: Knobs·Split과 모델이 직접 만든 조절을 은행이 정한 조절 묶음으로 바꾼다. 없으면 결론 다음에 넣는다
   if (f?.controls.length) {
-    const made = withSplit => parse([...(withSplit ? f.split : []), ...f.controls.map(c => c.line)].map(l => 'k_' + l).join('\n'));
+    const initial = k => result?.allocation?.[k] ?? result?.[k] ?? args[k] ?? f.defaults[k];
+    const controlLine = ({ path, line }) => {
+      const key = path.slice(2), value = initial(key);
+      if (!Number.isInteger(value)) return line;
+      return line.replace(/(Slider\("[^"]+", )(\d+), (\d+), (\$\/\w+), (\d+)\)/, (_, prefix, lo, hi, bind, steps) => {
+        const step = (hi - lo) / steps, min = Math.min(+lo, value);
+        const max = Math.max(+hi, value, key === 'save_won' ? result?.max_save_won ?? 0 : 0);
+        const gcd = (a, b) => b ? gcd(b, a % b) : a;
+        const tick = gcd(step, Math.abs(value - min));
+        const count = Math.ceil((max - min) / tick);
+        return `${prefix}${min}, ${min + count * tick}, ${bind}, ${count})`;
+      });
+    };
+    const made = withSplit => parse([...(withSplit ? f.split : []), ...f.controls.map(controlLine)].map(l => 'k_' + l).join('\n'));
     let placed = null;
     st = st.flatMap(s => {
       const fn = callOf(s.raw)?.fn;
@@ -117,7 +170,7 @@ export function repair(text, F, { args = {}, question = '' } = {}) {
     }
     // 처음 값: 질문에서 읽은 값 → 정답 화면의 값. 같은 경로에 모델이 적은 값은 지운다
     st = st.filter(s => !(s.name?.startsWith('$/') && s.name.slice(2) in ctl));
-    const data = Object.keys(ctl).map(k => [k, args[k] ?? f.defaults[k]]).filter(([, v]) => v != null).map(([k, v]) => ({ name: '$/' + k, raw: String(v) }));
+    const data = Object.keys(ctl).map(k => [k, initial(k)]).filter(([, v]) => v != null).map(([k, v]) => ({ name: '$/' + k, raw: String(v) }));
     st.splice(st.findIndex(s => s.line?.trim().startsWith('surface(')) + 1, 0, ...data);
   } else st = st.filter(s => { const fn = callOf(s.raw)?.fn; if (fn === 'Knobs' || fn === 'Split') { swap.set(s.name, []); return false; } return true; });
 
@@ -127,25 +180,47 @@ export function repair(text, F, { args = {}, question = '' } = {}) {
     if (!s.raw || s.name.startsWith('$/')) continue;
     const c0 = callOf(s.raw);
     if (c0 && /^[A-Z]/.test(c0.fn) && parts.length && !parts.includes(c0.fn)) { drop(s, '없는 부품 ' + c0.fn); continue; }
+    if (c0?.fn !== 'FollowUps' && [...s.raw.matchAll(/"((?:[^"\\]|\\.)*)"/g)].some(m => ADVICE.test(m[1]))) { drop(s, '권유 문구(G7)'); continue; }
+    if (c0?.fn === 'Compare' && c0.args.some(a => a.key === 'best')) { s.raw = 'Compare(' + c0.args.filter(a => a.key !== 'best').map(a => (a.key ? a.key + '=' : '') + a.raw).join(', ') + ')'; diag.unbest++; }
     let bad = '';
-    const known = (t, p) => F[t].paths.includes(norm(p)) || (bad ||= `${t}에 없는 칸 ${p}`);
-    s.raw = mapCalls(s.raw, tools, (t, inner) => {
+    // 없는 칸이면 끝이 같은 칸이 하나뿐일 때 그 칸으로 채운다(year_prepay_net_won → allocation.year_prepay_net_won)
+    const full = (t, p) => {
+      if (F[t].paths.includes(norm(p))) return p;
+      const tail = s => F[t].paths.filter(x => x.endsWith('.' + s)); // 끝이 같은 칸. 없으면 마지막 이름만 같은 칸(prepayment.account_id → prepay.account_id)
+      const m = p.includes('[') ? [] : tail(p).length ? tail(p) : tail(p.split('.').pop());
+      if (m.length === 1) { diag.expanded++; return m[0]; }
+      bad ||= `${t}에 없는 칸 ${p}`; return p;
+    };
+    s.raw = mapCalls(s.raw, tools, (t, inner, check) => {
       const a = splitTop(inner).map(x => { const k = /^(\w+)\s*=(?!=)\s*([\s\S]*)$/.exec(x); return k ? { key: k[1], raw: k[2] } : { raw: x }; });
       const pickArg = a.find(x => x.key === 'pick') ?? a.find(x => !x.key);
-      for (const p of strs(pickArg?.raw) ?? [str(pickArg?.raw)].filter(x => x != null)) known(t, p);
-      if (t !== tool || !f.controls.length) return inner;
+      const many = strs(pickArg?.raw), one = str(pickArg?.raw);
+      if (many) pickArg.raw = JSON.stringify(many.map(p => full(t, p))); else if (one != null) pickArg.raw = JSON.stringify(full(t, one));
       const rest = a.filter(x => x !== pickArg), vals = {};
+      // Express의 ?검사는 위치 인자 뒤에 안내 문장을 받는다.
+      const last = rest.at(-1), message = check && last && !last.key &&
+        (rest.length > F[t].params.length || rest.some(x => x.key)) && str(last.raw) != null ? rest.pop().raw : null;
       rest.filter(x => !x.key).forEach((x, i) => { if (F[t].params[i]) vals[F[t].params[i]] = x.raw; });
       rest.filter(x => x.key).forEach(x => { vals[x.key] = x.raw; });
-      for (const [k, path] of Object.entries(ctl)) if (String(vals[k] ?? '').startsWith('$/') && vals[k] !== path) alias[vals[k]] = path;
-      Object.assign(vals, ctl);
+      if (t === selected) for (const k of F[t].params) if (!(k in ctl) && args[k] != null) vals[k] = JSON.stringify(args[k]);
+      // 모델은 고객의 계좌·자동이체 번호를 모른다. 질문에서 오지 않은 id(order_id="월세" 등)는 빼고 은행 기본값을 쓴다
+      for (const k of Object.keys(vals)) if (k.endsWith('_id') && str(vals[k]) != null && args[k] == null) { delete vals[k]; diag.unid++; }
+      if (t === tool && f.controls.length) {
+        for (const [k, path] of Object.entries(ctl)) if (String(vals[k] ?? '').startsWith('$/') && vals[k] !== path) alias[vals[k]] = path;
+        Object.assign(vals, ctl);
+      }
+      if (check) {
+        const positional = F[t].params.map(k => vals[k]);
+        while (positional.length && positional.at(-1) == null) positional.pop();
+        return [pickArg?.raw ?? '""', ...positional.map(v => v ?? 'null'), ...(message ? [message] : [])].join(', ');
+      }
       return ['pick=' + (pickArg?.raw ?? '""'), ...F[t].params.filter(k => vals[k] != null).map(k => k + '=' + vals[k])].join(', ');
     });
     // 글자 안: ${tool(pick:'칸', 인자:값)}
     s.raw = s.raw.replace(/\$\{(\w+)\(([^()]*(?:\$\{[^}]*\}[^()]*)*)\)\}/g, (all, t, inner) => {
       if (!tools.includes(t)) return all;
-      const p = /pick:\s*'([^']+)'/.exec(inner); if (p) known(t, p[1]);
-      if (t !== tool || !f.controls.length) return all;
+      inner = inner.replace(/pick:\s*'([^']+)'/, (_, p) => `pick:'${full(t, p)}'`);
+      if (t !== tool || !f.controls.length) return '${' + t + '(' + inner + ')}';
       let body2 = inner;
       for (const [k, path] of Object.entries(ctl)) { const re = new RegExp('\\b' + k + ':\\s*(\\$\\{[^}]*\\}|[^,]+)'); body2 = re.test(body2) ? body2.replace(re, `${k}:\${${path.slice(1)}}`) : `${body2}, ${k}:\${${path.slice(1)}}`; }
       return '${' + t + '(' + body2 + ')}';
@@ -155,7 +230,14 @@ export function repair(text, F, { args = {}, question = '' } = {}) {
     const c = callOf(s.raw); if (!c) continue;
     const arg = k => c.args.find(a => a.key === k);
     const label = arg('label'), labels = arg('labels'), one = bankCall(arg('value')?.raw ?? arg('total')?.raw, tools), many = bankMany(arg('values')?.raw, tools);
-    const nameOf = (t, p) => F[t].names[norm(p)] ?? F[t].desc?.[norm(p)];
+    const nameOf = (t, p) => {
+      if (t === 'cut_habit' && args.category) {
+        if (p === 'monthly_won') return `한 달 ${args.category} 지출`;
+        if (p === 'capacity_after_won') return '줄인 뒤 저축 여력';
+      }
+      return F[t].names[norm(p)] ?? F[t].desc?.[norm(p)];
+    };
+    if (one?.single && F[one.tool].paths.some(x => x.startsWith(norm(one.picks[0]) + '.'))) { drop(s, '숫자 자리에 묶음 칸 ' + one.picks[0]); continue; }
     if (one?.single && label && str(label.raw) != null && c.fn !== 'Progress') {
       const name = nameOf(one.tool, one.picks[0]);
       if (!name) diag.unnamed++; else if (name !== str(label.raw)) { label.raw = JSON.stringify(name); diag.renamed++; }
@@ -176,18 +258,33 @@ export function repair(text, F, { args = {}, question = '' } = {}) {
     for (const s of st) if (s.raw) s.raw = s.raw.split('${' + from.slice(1) + '}').join('${' + to.slice(1) + '}').replace(re, () => to);
   }
   // 4) 빠지거나 바뀐 부품을 상자(Column 등)의 자식 목록에 반영한다
-  for (const s of st) {
+  const followUps = new Set(st.filter(s => callOf(s.raw)?.fn === 'FollowUps').map(s => s.name));
+  const trailing = new Set();
+  for (const s of [...st.filter(s => s.name !== 'root'), ...st.filter(s => s.name === 'root')]) {
     const c = callOf(s.raw); if (!c || !BOX.includes(c.fn) || swap.has(s.name)) continue;
     const kids = c.args.find(a => !a.key && a.raw.startsWith('[')); if (!kids) continue;
     let list = splitTop(kids.raw.slice(1, -1)).flatMap(k => swap.get(k) ?? [k]);
     if (s.name === 'root' && swap.has('$insert')) list.splice(Math.min(1, list.length), 0, ...swap.get('$insert'));
+    if (appButtons.length) {
+      list = list.filter(k => !followUps.has(k) || (trailing.add(k), false));
+      if (s.name === 'root') list.push(...appButtons, ...trailing);
+    }
     kids.raw = '[' + list.join(', ') + ']';
     s.raw = c.fn + '(' + c.args.map(a => (a.key ? a.key + '=' : '') + a.raw).join(', ') + ')';
   }
   st = st.filter(s => !(s.name && swap.has(s.name)));
+  // 뺀 부품만 가리키던 부품(버튼 글자 등)은 root에 닿지 않아 화면 전체가 거부된다. 아무도 가리키지 않는 부품을 함께 뺀다
+  for (let gone = true; gone;) {
+    const refs = st.filter(s => s.raw).map(s => s.raw.replace(/"(?:[^"\\]|\\.)*"/g, '""')).join('\n');
+    const orphans = st.filter(s => s.raw && s.name !== 'root' && !s.name.startsWith('$/') && !new RegExp('\\b' + s.name + '\\b').test(refs));
+    orphans.forEach(s => diag.dropped.push(s.name + ': 가리키는 부품 없음'));
+    st = st.filter(s => !orphans.includes(s));
+    gone = orphans.length > 0;
+  }
 
   // 5) 세어 둔다: 조절 수, 질문에 없는 금액을 글자로 직접 쓴 곳
-  const said = question.replace(/\s/g, '');
+  // 칸 이름이 per_million인 값은 "100만 원당"이 계산 단위라 금액으로 세지 않는다
+  const said = question.replace(/\s/g, '') + (f?.paths.some(p => p.includes('per_million')) ? '100만원' : '');
   for (const s of st) {
     if (!s.raw || callOf(s.raw)?.fn === 'FollowUps') continue; // 다음 질문 제안에 든 금액은 은행 값이 아니다
     if (CONTROLS.includes(callOf(s.raw)?.fn)) diag.controls++;
