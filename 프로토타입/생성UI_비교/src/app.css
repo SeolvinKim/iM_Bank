@@ -45,6 +45,11 @@ h2.sec{font-size:22px;font-weight:780;letter-spacing:-.03em;margin:44px 0 14px;p
 @media(prefers-reduced-motion:reduce){.home-skel i{animation:none}}
 .home-actions{margin:12px 0}
 .home-destination{margin-top:12px}
+@media(prefers-reduced-motion:no-preference){
+  .home-chat button{transition:transform 120ms ease-out}
+  .home-chat button:active:not(:disabled){transform:scale(.97)}
+}
+@media(max-width:480px){.page{padding:24px 12px 48px}.shot{min-width:0}}
 .crash{color:var(--red);font-weight:700;margin:8px 0}
 details{margin-top:10px}
 summary{cursor:pointer;font-weight:700;color:var(--blue)}

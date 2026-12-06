@@ -1,17 +1,17 @@
 // A2UI 정답 화면, 부품 견본, 모델이 생성한 화면을 보는 대시보드다.
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ImPane, imPrompt, imAsk, routerPrompt, parseRoute, situationFor, fix } from './im.jsx';
+import { ImPane, imPrompt, imAsk, routerPrompt, parseRoute, situationFor, fix, homeScreen, calculationFor } from './im.jsx';
 import { SCENARIOS, PERSONAS } from '../../bank/load.ts';
 import { GALLERY } from './gallery.js';
-import { Proposal } from './proposal.jsx';
-import { HomeChat } from './home-chat.jsx';
+import { HomeChat, SimpleAnswer } from './home-chat.jsx';
 import examplesMd from '../../../설계/catalog/a2ui_examples.md?raw';
 import STATIC from 'virtual:records'; // 대시보드.html로 묶을 때만 기록이 들어 있다. 개발 서버에서는 null
 import './app.css';
 
 // v2 = 질문만 보고 화면을 한 번에 쓴다. v3 = 은행 계산 고르기 → 고객별 상황 요약 → 상황마다 화면 쓰기 → 검사·수리. v1 기록은 부품 12개 때 것이라 섞지 않는다
-const WAYS = ['a2ui_v2', 'a2ui_v3'];
+// home_simple = 간단한 조회. 모델은 분류만 하고 앱이 은행 조회 답과 메뉴 버튼을 만든다
+const WAYS = ['a2ui_v2', 'a2ui_v3', 'home_simple'];
 const stampNow = () => new Date().toLocaleString('sv-SE').replace(/[: ]/g, '-') + '-' + String(Date.now() % 1000).padStart(3, '0');
 const ANSWERS = Object.fromEntries([...examplesMd.matchAll(/^## (\w+)[\s\S]*?(<a2ui>[\s\S]*?<\/a2ui>)/gm)].map(m => [m[1], m[2]]));
 const getJson = u => fetch(u).then(r => r.json());
@@ -44,7 +44,7 @@ function App() {
   const [models, setModels] = useState([]), [runs, setRuns] = useState(null), [src, setSrc] = useState(STATIC ? 'answer' : 'home');
   const [shots, setShots] = useState({}), [busy, setBusy] = useState(''), [nth, setNth] = useState(0); // nth = 몇 번째 전 실행을 볼지
   const patch = (id, p) => setShots(s => ({ ...s, [id]: { ...s[id], ...p } }));
-  const loadRuns = async () => setRuns((STATIC?.runs ?? await getJson('/api/runs')).filter(r => WAYS.includes(r.way) && (['home_v4','home_v5'].includes(r.pipeline) || !(r.err && !r.outChars))));
+  const loadRuns = async () => setRuns((STATIC?.runs ?? await getJson('/api/runs')).filter(r => WAYS.includes(r.way) && (r.pipeline?.startsWith('home_v') || !(r.err && !r.outChars))));
   useEffect(() => { (async () => setModels(STATIC?.models ?? await getJson('/api/models')))(); loadRuns(); }, []);
   // 한 번 돌린 묶음(batch) 안에서 그 고객의 상황으로 쓴 기록을 찾는다. v2 기록은 고객 구분이 없다
   const batches = (q, model) => [...new Set(runs.filter(r => r.q === q && r.model === model).map(r => r.batch ?? r.stamp))].sort().reverse();
@@ -53,16 +53,19 @@ function App() {
   const rounds = home || src === 'answer' || !runs ? 0 : Math.max(0, ...SCENARIOS.map(sc => batches(sc.id, src).length));
 
   useEffect(() => {
-    if (busy || !runs || home || src === 'answer' || src === 'gallery' || src === 'pick') return;
+    if (busy || !runs || home || src === 'answer' || src === 'gallery') return;
     let active = true;
     const got = {}, read = rec => (STATIC ? rec : (got[rec.file] ??= getJson('/api/runs/' + rec.file)));
     CASES.forEach(async c => {
       const rec = latest(c.sc.id, src, c.p), full = rec && await read(rec);
       if (!active) return;
+      if (full?.way === 'home_simple') return patch(c.key, { text: '', simple: full.byPersona[c.p], streaming: false, runId: rec.stamp, ms: full.metrics.router, err: full.err, sit: '' });
       // v3 기록은 원문을 지금의 수리 단계로 다시 고쳐 그린다. 수리를 고치면 모델을 다시 부르지 않고 효과를 본다
-      const final = full?.byPersona?.[c.p]; // home_v4는 같은 상황이어도 은행 인자와 조절 기본값은 고객마다 다르다.
+      // home_v4부터는 고객별 화면이 있다. 원문을 지금의 수리기로 그 고객 계산에 맞춰 다시 그린다. 수리를 고치면 모델을 다시 부르지 않고 효과를 본다
+      const saved = full?.byPersona?.[c.p], again = saved?.route && full.raw && homeScreen(full.raw, saved.route, c.sc.utterances[0], ANSWERS, calculationFor(c.p, saved.route).result);
+      const final = again ? { ...again, fallbackUsed: again.fallbackUsed } : saved;
       const text = final?.text ?? (full?.route && full.raw ? fix(full.raw, full.route, c.sc.utterances[0]).text : full?.fixed ?? full?.raw ?? '');
-      patch(c.key, { text, route:final?.route, fallbackUsed:final?.fallbackUsed, streaming: false, runId: rec?.stamp, ms: full?.metrics && (full.metrics.router ?? 0) + full.metrics.done, err: full?.err, sit: full?.sit });
+      patch(c.key, { text, simple: null, route:final?.route, fallbackUsed:final?.fallbackUsed, streaming: false, runId: rec?.stamp, ms: full?.metrics && (full.metrics.router ?? 0) + full.metrics.done, err: full?.err, sit: full?.sit });
     });
     return () => { active = false; };
   }, [src, runs, nth, busy]);
@@ -77,7 +80,7 @@ function App() {
     for (const sc of SCENARIOS.filter(s => ids.includes(s.id))) {
       const q = sc.utterances[say] ?? sc.utterances[0], batch = stampNow(), all = casesOf(sc), t0 = performance.now();
       setBusy(`${sc.id} 계산 고르는 중`);
-      all.forEach(c => patch(c.key, { text: '', streaming: true, runId: Math.random(), ms: null, err: '', sit: '' }));
+      all.forEach(c => patch(c.key, { text: '', simple: null, streaming: true, runId: Math.random(), ms: null, err: '', sit: '' }));
       let said = '';
       const routed = await live(model, routerPrompt(), q, d => { said += d; }), route = parseRoute(said), router = Math.round(performance.now() - t0);
       const groups = new Map();
@@ -107,19 +110,18 @@ function App() {
     return report;
   }
   useEffect(() => { window.generate = generate; });
-  const tabs = [...(STATIC ? [] : [{ key: 'home', label: '홈 대화' }]), { key: 'answer', label: '정답 화면' }, { key: 'gallery', label: '부품 견본' }, { key: 'pick', label: '고르는 중' },...models.filter(m => !STATIC || runs?.some(r => r.model === m.key))];
-  const gallery = src === 'gallery', pick = src === 'pick';
+  const tabs = [...(STATIC ? [] : [{ key: 'home', label: '홈 대화' }]), { key: 'answer', label: '정답 화면' }, { key: 'gallery', label: '부품 견본' }, ...models.filter(m => !STATIC || runs?.some(r => r.model === m.key))];
+  const gallery = src === 'gallery';
   return (
     <div className="page">
       <p className="k">iM뱅크 홈 대화 · A2UI{STATIC && ` · ${STATIC.built}에 묶음`}</p>
-      <h1>{pick ? '넘친 막대와 UI 개선안' : tabs.find(t => t.key === src)?.label}</h1>
+      <h1>{tabs.find(t => t.key === src)?.label}</h1>
       <div className="bar">
         <div className="seg" role="group" aria-label="누가 쓴 화면">{tabs.map(t => <button key={t.key} type="button" aria-pressed={src === t.key} disabled={!!busy} onClick={() => { if (t.key !== src) { setShots({}); setSrc(t.key); } setNth(0); }}>{t.label}</button>)}</div>
         {rounds > 1 && <div className="seg" role="group" aria-label="몇 번째 실행">{Array.from({ length: Math.min(rounds, 5) }, (_, i) => <button key={i} type="button" aria-pressed={nth === i} disabled={!!busy} onClick={() => setNth(i)}>{i ? i + '번 전' : '가장 최근'}</button>)}</div>}
-        {!STATIC && !home && src !== 'answer' && !gallery && !pick && <button type="button" className="go" disabled={!!busy} onClick={() => generate()}>이 모델로 질문 {SCENARIOS.length}개 생성</button>}
+        {!STATIC && !home && src !== 'answer' && !gallery && <button type="button" className="go" disabled={!!busy} onClick={() => generate()}>이 모델로 질문 {SCENARIOS.length}개 생성</button>}
         <span className="busy" aria-live="polite">{busy}</span>
       </div>
-      {pick && <Proposal />}
       {home && <HomeChat live={live} models={models} answers={ANSWERS} />}
       {gallery && GALLERY.map((g, i) => (
         <section key={g.title} className="gal">
@@ -130,7 +132,7 @@ function App() {
           ))}</div>
         </section>
       ))}
-      {!home && <div hidden={gallery || pick}>
+      {!home && <div hidden={gallery}>
         {SCENARIOS.map(sc => (
           <section key={sc.id} className="q" data-id={sc.id}>
             <p className="say">{sc.utterances[0]}</p>
@@ -139,9 +141,10 @@ function App() {
               return (
                 <div key={key} className="shot" data-id={key} data-run={s.runId}>
                   <p className="who">{PERSONAS[p].label}{s.sit && <small> · 상황: {s.sit}</small>}</p>
-                  {src !== 'answer' && (!s.text && !s.streaming ? <p className="verdict">기록 없음</p> : s.ms != null && <p className="verdict">{sec(s.ms)}</p>)}
-                  {s.fallbackUsed && <small>필수 검증 후 정답 화면 사용</small>}
-                  <div className="phone">{(s.text || s.streaming) && <ImPane key={s.runId} text={s.text} streaming={!!s.streaming} persona={p} route={s.route} />}</div>
+                  {src !== 'answer' && (!s.text && !s.streaming && !s.simple ? <p className="verdict">기록 없음</p> : s.ms != null && <p className="verdict">{sec(s.ms)}</p>)}
+                  {s.simple && <small>간단한 조회 · 분류만 실행{s.simple.fallbackUsed && ' · 분류 오답'}</small>}
+                  {!s.simple && s.fallbackUsed && <small>필수 검증 후 정답 화면 사용</small>}
+                  <div className="phone">{s.simple && <SimpleAnswer key={s.runId} persona={p} entry={s.simple} />}{(s.text || s.streaming) && <ImPane key={s.runId} text={s.text} streaming={!!s.streaming} persona={p} route={s.route} />}</div>
                   {s.err && <p className="crash">{s.err}</p>}
                 </div>
               );

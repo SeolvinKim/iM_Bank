@@ -1,6 +1,6 @@
 // iM 부품의 실제 그림. 정의(이름·속성·설명)는 parts.js 한 곳에 있고 여기서는 그리기만 한다.
 // 색은 dataviz 검증기를 통과한 6색(인접 쌍 색각 이상 구분 통과, 흰 바탕)과 상태 4색이다. 글자는 색을 입히지 않고 잉크색으로 쓴다.
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { line as d3line, area as d3area, curveBasis, curveLinear } from 'd3-shape';
 import { z } from 'zod';
 import { CommonSchemas } from '@a2ui/web_core/v1_0';
@@ -43,8 +43,11 @@ const part = (name, render) => {
   return createComponentImplementation({ name, schema: z.object(shape).describe(s.d) }, ({ props }) => render(props));
 };
 
+// 모바일 기준: 마우스를 올리는 것만으로는 바뀌지 않는다. 눌러서(탭·Enter·Space) 고르고 같은 것을 다시 누르면 푼다
+const tap = (on, toggle) => ({ role: 'button', tabIndex: 0, 'aria-pressed': on, onClick: toggle, onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } } });
+
 function Chart(p) {
-  const [hi, setHi] = useState(null); // 손가락을 올린 자리
+  const [hi, setHi] = useState(null), drag = useRef(false); // 손가락으로 짚은 자리, 누른 채 끄는 중인지
   const id = 'g' + useId().replace(/\W/g, '');
   const raw = list(p.values), lines = (Array.isArray(raw[0]) ? raw : [raw]).map(l => list(l).map(Number).filter(Number.isFinite)).filter(l => l.length > 1);
   if (!lines.length) return null;
@@ -72,9 +75,23 @@ function Chart(p) {
   const end = lines[0].at(-1);
   const namedEnd = lines.length === 1 && !two && p.mark !== 'min' && names[0];
   const topPad = hasTarget && p.targetLabel ? 22 : 10;
-  const move = e => {
+  // 터치 스크럽: 누르면 그 자리 값을 보이고, 누른 채 끌면 따라가고, 떼도 마지막 값은 남는다. 같은 자리를 다시 누르면 푼다
+  const nearest = e => {
     const r = e.currentTarget.getBoundingClientRect(), vx = ((e.clientX - r.left) / r.width) * (W + 12 + L) - 6 - L;
-    setHi(marks.reduce((nearest, t) => Math.abs(x(t) - vx) < Math.abs(x(nearest) - vx) ? t : nearest));
+    return marks.reduce((best, t) => Math.abs(x(t) - vx) < Math.abs(x(best) - vx) ? t : best);
+  };
+  const down = e => {
+    const t = nearest(e);
+    if (t === cursor) { setHi(null); return; }
+    e.currentTarget.setPointerCapture?.(e.pointerId); drag.current = true; setHi(t);
+  };
+  const move = e => { if (drag.current) setHi(nearest(e)); };
+  const up = () => { drag.current = false; };
+  const key = e => {
+    if (e.key === 'Escape') { setHi(null); return; }
+    const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!k) return;
+    e.preventDefault(); const j = marks.indexOf(cursor ?? (k > 0 ? marks[0] : last)) + (cursor == null ? 0 : k);
+    setHi(marks[Math.max(0, Math.min(marks.length - 1, j))]);
   };
   const points = cursor == null ? [] : lines.flatMap((l, i) => {
     const at = times[i].indexOf(cursor);
@@ -82,8 +99,9 @@ function Chart(p) {
   });
   return (
     <figure className="im-chart im-vis">
-      <svg viewBox={`${-6 - L} ${-topPad} ${W + 12 + L} ${H + topPad + 10}`} width="100%" role="img" aria-label={names.length ? names.join(' · ') + ' 선 그래프' : '선 그래프'} onPointerMove={move} onPointerLeave={() => setHi(null)}>
-        <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={colors[0]} stopOpacity=".28" /><stop offset="1" stopColor={colors[0]} stopOpacity="0" /></linearGradient></defs>
+      <svg viewBox={`${-6 - L} ${-topPad} ${W + 12 + L} ${H + topPad + 10}`} width="100%" role="img" tabIndex={0} aria-label={(names.length ? names.join(' · ') + ' 선 그래프' : '선 그래프') + '. 눌러서 끌거나 좌우 화살표로 값을 본다'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key} onBlur={() => setHi(null)}>
+        <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={colors[0]} stopOpacity=".3" /><stop offset=".55" stopColor={colors[0]} stopOpacity=".1" /><stop offset="1" stopColor={colors[0]} stopOpacity="0" /></linearGradient></defs>
+        {!p.axis && <g className="grid">{[1, 2].map(k => <line key={k} x1="0" x2={W} y1={(H * k) / 3} y2={(H * k) / 3} />)}</g>}
         {ticks.map(t => <g key={t} className="tick"><line x1="0" x2={W} y1={y(t)} y2={y(t)} /><text x="-7" y={y(t) + 3.5} textAnchor="end">{t ? formatWon(t).replace(/ ?원$/, '') : 0}</text></g>)}
         {low < 0 && <rect x="0" y={y(0)} width={W} height={H - y(0)} className="minus" />}
         <line x1="0" x2={W} y1={y(0)} y2={y(0)} className="zero" />
@@ -94,14 +112,14 @@ function Chart(p) {
         {p.eventLines && [...ev.keys()].map(j => <line key={'e' + j} x1={x(j)} x2={x(j)} y1="0" y2={H} className="date-guide" />)}
         {lines.map((l, i) => <path key={i} d={path(l, i)} className="curve" stroke={colors[i % 6]} />)}
         {!p.eventLines && [...ev.keys()].map(j => <circle key={'e' + j} cx={x(j)} cy={y(lines[0][j])} r="3.4" className={'ev' + (j === cursor ? ' on' : '')} />)}
-        {cursor == null && lines.map((l, i) => <circle key={i} cx={x(times[i][at(l)])} cy={y(l[at(l)])} r="5" fill={colors[i % 6]} stroke="#fff" strokeWidth="2.5" />)}
+        {cursor == null && lines.map((l, i) => <g key={i}><circle className="halo" cx={x(times[i][at(l)])} cy={y(l[at(l)])} r="11" fill={colors[i % 6]} /><circle cx={x(times[i][at(l)])} cy={y(l[at(l)])} r="5" fill={colors[i % 6]} stroke="#fff" strokeWidth="2.5" /></g>)}
         {cursor != null && <line x1={x(cursor)} x2={x(cursor)} y1="0" y2={H} className="cross" />}
-        {points.map(({ value, series }) => <circle key={series} cx={x(cursor)} cy={y(value)} r="5" fill={colors[series % 6]} stroke="#fff" strokeWidth="2.5" />)}
+        {points.map(({ value, series }) => <g key={series}><circle className="halo" cx={x(cursor)} cy={y(value)} r="11" fill={colors[series % 6]} /><circle cx={x(cursor)} cy={y(value)} r="5.5" fill={colors[series % 6]} stroke="#fff" strokeWidth="2.5" /></g>)}
         {hasTarget && p.targetLabel && <text className="goal-label" x={tg === 0 ? 4 : W - 2} y={y(tg) - 7} textAnchor={tg === 0 ? 'start' : 'end'}>{p.targetLabel}</text>}
         {namedEnd && cursor == null && <text className="goal-label" x={W - 8} y={Math.min(H - 2, y(end) + 18)} textAnchor="end">{lab(last)} {names[0]} {formatWon(end)}</text>}
       </svg>
-      <figcaption>{cursor != null
-        ? <><span>{lab(cursor)}{ev.has(cursor) && ' ' + ev.get(cursor).join(', ')}</span><b>{two ? `${layer[0]} ${formatWon(base[points[0].at])} · ${layer[1]} ${formatWon(points[0].value - base[points[0].at])}` : points.map(({ value, series }) => (names[series] ? names[series] + ' ' : '') + formatWon(value)).join(' · ')}</b></>
+      <figcaption className={cursor != null ? 'live' : undefined} aria-live="polite">{cursor != null
+        ? <span className="pill"><span>{lab(cursor)}</span>{ev.has(cursor) && <em>{ev.get(cursor).join(', ')}</em>}<b>{two ? `${layer[0]} ${formatWon(base[points[0].at])} · ${layer[1]} ${formatWon(points[0].value - base[points[0].at])}` : points.map(({ value, series }) => (names[series] ? names[series] + ' ' : '') + formatWon(value)).join(' · ')}</b></span>
         : lines.length > 1 || namedEnd ? <><span>{lab(first)}</span>{lines.length > 1 && !paired && !p.axis && <b>{formatWon(low)} ~ {formatWon(top)}</b>}<span>{lab(last)}</span></>
         : <><span>{lab(first)}</span><b>{p.mark === 'min' && '가장 적을 때 '}{formatWon(lines[0][at(lines[0])])}</b><span>{lab(last)}</span></>}</figcaption>
       {lines.length > 1 && <ul>{lines.map((l, i) => <li key={i}><i style={{ background: colors[i % 6] }} />{names[i] ?? i + 1}{p.mark === 'min' && <small>가장 적을 때 · {lab(times[i][at(l)])}</small>}<b>{formatWon(l[at(l)])}</b></li>)}</ul>}
@@ -156,9 +174,10 @@ export const IM_PARTS = [
             <path d={d} className="im-track" /><path d={d} className="fill" style={dash(len, 0, Math.min(1, f))} />
             {/* 넘친 만큼은 끝에 겹친다. 원은 끝이 곧 시작(맨 위)이고, 반원은 오른쪽 끝이다 */}
             {over > 0 && <><path d={d} className="gap" style={dash(len, half ? 1 - over - 0.02 : 0, over + 0.02)} /><path d={d} className="over" style={dash(len, half ? 1 - over : 0.008, over)} /></>}
-            <text x="50" y={half ? 50 : 56} textAnchor="middle">{pct}</text>
+            <text x="50" y={half ? 40 : 53} textAnchor="middle">{pct}</text>
+            <text className="gauge-caption" x="50" y={half ? 53 : 68} textAnchor="middle">기준 대비</text>
           </svg>
-          <figcaption>{p.label && <span>{p.label}</span>}{text}{over > 0 && <em className="im-over">기준보다 {fmt(v - max, p.unit)} 더</em>}</figcaption>
+          <figcaption>{p.label && <span>{p.label}</span>}{text}{over > 0 && <em className="im-over">기준보다 +{fmt(v - max, p.unit)} 더</em>}</figcaption>
         </figure>
       );
     }
@@ -166,35 +185,40 @@ export const IM_PARTS = [
       <div className="im-progress im-vis bar" style={tone(p)}>
         <div className="head"><span>{p.label}</span>{text}</div>
         <div className="im-track" role="img" aria-label={pct}><i style={{ width: Math.max(0, Math.min(1, f)) * 100 + '%' }} />{over > 0 && <i className="over" style={{ width: over * 100 + '%' }} />}</div>
-        {over > 0 && <p className="im-over">기준보다 {fmt(v - max, p.unit)} 더</p>}
+        {over > 0 && <em className="im-over">기준보다 +{fmt(v - max, p.unit)} 더</em>}
       </div>
     );
   }),
   part('Share', p => {
+    // 조각이나 범례 행을 누르면 그 항목을 고정해 둘 다 강조한다. 같은 것을 다시 누르면 풀린다
+    const [active, setActive] = useState(null), toggle = i => () => setActive(active === i ? null : i);
     const labels = list(p.labels), vs = nums(p.values), hasNegative = vs.some(v => v < 0), total = vs.reduce((a, b) => a + b, 0) || 1;
     const tones = list(p.tones), color = i => TONE[tones[i]] ?? SERIES[i % 6];
     let cumulative = 0;
-    const legend = <ul>{labels.map((l, i) => {
-      const startPct = Math.round(cumulative / total * 100);
-      cumulative += vs[i] ?? 0;
-      const pct = Math.round(cumulative / total * 100) - startPct;
-      const value = vs[i];
-      return <li key={i}><i style={{ background: color(i) }} /><span>{l}</span><b>{p.exact && Number.isFinite(value) ? `${num(value)}원` : formatWon(value)}</b>{!hasNegative && <small>{pct}%</small>}</li>;
-    })}</ul>;
+    const percentages = vs.map(v => { const before = Math.round(cumulative / total * 100); cumulative += v; return Math.round(cumulative / total * 100) - before; });
+    const hold = i => ({ 'data-dim': active != null && active !== i || undefined, 'data-on': active === i || undefined, onClick: toggle(i) });
+    const legend = <ul>{labels.map((l, i) => (
+      <li key={i} style={{ '--c': color(i) }} {...hold(i)} {...tap(active === i, toggle(i))}><i style={{ background: color(i) }} /><span>{l}</span><b>{p.exact && Number.isFinite(vs[i]) ? `${num(vs[i])}원` : formatWon(vs[i])}</b>{!hasNegative && <small>{percentages[i]}%</small>}</li>
+    ))}</ul>;
     if (hasNegative) return <figure className="im-share im-vis amounts"><figcaption>음수 금액이 있어 금액만 보여드려요.</figcaption>{legend}</figure>;
     if (vs.filter(v => v > 0).length < 2) return <figure className="im-share im-vis">{legend}</figure>; // 한 조각뿐이면 띠·도넛이 보여 줄 것이 없다
     if (p.shape === 'donut') {
-      const R = 38, C = 2 * Math.PI * R; let at = 0;
+      const R = 38, C = 2 * Math.PI * R, name = String(labels[active] ?? ''); let at = 0;
       return (
         <figure className="im-share im-vis donut">
           <svg viewBox="0 0 100 100" role="img" aria-label="구성 비율">
-            {vs.map((v, i) => { const len = (v / total) * C, el = <circle key={i} cx="50" cy="50" r={R} stroke={color(i)} strokeDasharray={`${Math.max(0, len - 1.5)} ${C}`} strokeDashoffset={-at} transform="rotate(-90 50 50)" />; at += len; return el; })}
-            {p.center && <text x="50" y="54" textAnchor="middle">{p.center}</text>}
+            <circle className="bed" cx="50" cy="50" r={R} />
+            {vs.map((v, i) => { const len = (v / total) * C, el = v > 0 && <circle key={i} {...hold(i)} cx="50" cy="50" r={R} stroke={color(i)} strokeDasharray={`${Math.max(0, len - 1.8)} ${C}`} strokeDashoffset={-at} transform="rotate(-90 50 50)" />; at += len; return el; })}
+            {active != null
+              ? <><text className="name" x="50" y="45" textAnchor="middle">{name.length > 7 ? name.slice(0, 6) + '…' : name}</text><text className="pct" x="50" y="62" textAnchor="middle">{percentages[active]}%</text></>
+              : p.center && <text x="50" y="54" textAnchor="middle">{p.center}</text>}
           </svg>{legend}
         </figure>
       );
     }
-    return <figure className="im-share im-vis band"><div className="band" role="img" aria-label="구성 비율">{vs.map((v, i) => v > 0 && <i key={i} style={{ flexGrow: v, background: color(i) }} />)}</div>{legend}</figure>;
+    // 띠 조각 글자는 바탕색 밝기에 맞춰 흰색·잉크색을 고른다
+    const ink = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255]; return 0.299 * r + 0.587 * g + 0.114 * b < 150 ? '#fff' : '#0d1b29'; };
+    return <figure className="im-share im-vis band"><div className="band" role="img" aria-label="구성 비율">{vs.map((v, i) => v > 0 && <i key={i} {...hold(i)} style={{ flexGrow: v, background: color(i), color: ink(color(i)) }}>{v / total >= .11 && `${percentages[i]}%`}</i>)}</div>{legend}</figure>;
   }),
   part('Timeline', p => {
     const dates = list(p.dates), labels = list(p.labels), vs = list(p.values), fd = dayFormat(dates);
@@ -204,16 +228,20 @@ export const IM_PARTS = [
   part('Compare', p => {
     const labels = list(p.labels), vs = list(p.values), notes = list(p.notes);
     if (vs.every(v => v == null || v === '')) return null;
-    // 값이 없는 카드(예: 지원 지역 밖이라 정책 금액이 없을 때)는 빈 카드로 두지 않고 뺀다
-    return <div className="im-compare im-vis" style={tone(p)}>{labels.map((l, i) => vs[i] != null && vs[i] !== '' && <div key={i} className={i === p.best ? 'best' : ''}><span>{l}</span><b>{fmt(vs[i], p.unit)}</b>{notes[i] && <small>{notes[i]}</small>}</div>)}</div>;
+    // 값이 없는 카드(예: 지원 지역 밖이라 정책 금액이 없을 때)는 빈 카드로 두지 않고 뺀다. 둘은 나란히, 셋 이상은 한 줄씩 목록으로
+    const n = vs.filter(v => v != null && v !== '').length;
+    return <div className={'im-compare im-vis ' + (n === 2 ? 'pair' : n > 2 ? 'rows' : 'one')} style={tone(p)}>{labels.map((l, i) => vs[i] != null && vs[i] !== '' && <div key={i} className={i === p.best ? 'best' : ''}><span>{l}</span><b>{fmt(vs[i], p.unit)}</b>{notes[i] && <small>{notes[i]}</small>}</div>)}</div>;
   }),
-  part('KeyValue', p => { const vs = list(p.values); return <dl className="im-kv">{list(p.labels).map((l, i) => <div key={i}><dt>{l}</dt><dd>{fmt(vs[i], p.unit)}</dd></div>)}</dl>; }),
+  part('KeyValue', p => { const vs = list(p.values); return <dl className="im-kv">{list(p.labels).map((l, i) => <div key={i}><dt>{l}</dt><dd>{fmt(vs[i], list(p.units)[i] || p.unit)}</dd></div>)}</dl>; }),
   part('Bars', p => {
-    const vs = nums(p.values), max = Math.max(...vs.map(Math.abs), 1), size = v => (Math.abs(v) / max) * 100 + '%';
+    // 세로 막대는 처음에 가장 큰 막대를 강조하고, 다른 막대를 누르면 그 막대로 옮긴다. 가로 막대는 보기만 하는 목록이다
+    const vs = nums(p.values), max = Math.max(...vs.map(Math.abs), 1), size = v => (Math.abs(v) / max) * 100 + '%', biggest = vs.findIndex(v => Math.abs(v) === max);
+    const [pick, setPick] = useState(null), active = pick ?? biggest;
+    const total = vs.reduce((sum, v) => sum + Math.abs(v), 0);
     const tones = list(p.tones), c = i => (TONE[tones[i]] ? { '--tone': TONE[tones[i]] } : undefined), one = vs.length < 2; // 막대 하나는 비교할 것이 없어 이름과 금액만
     return p.direction === 'vertical'
-      ? <ul className="im-bars im-vis vertical" style={tone(p)}>{list(p.labels).map((l, i) => <li key={i} style={c(i)}><b>{formatWon(vs[i])}</b>{!one && <i style={{ height: size(vs[i]) }} />}<span>{l}</span></li>)}</ul>
-      : <ul className="im-bars im-vis" style={tone(p)}>{list(p.labels).map((l, i) => <li key={i} style={c(i)}><span>{l}</span><b>{formatWon(vs[i])}</b>{!one && <i style={{ width: size(vs[i]) }} />}</li>)}</ul>;
+      ? <ul className="im-bars im-vis vertical" style={tone(p)}>{list(p.labels).map((l, i) => <li key={i} style={c(i)} data-active={i === active || undefined} {...tap(i === active, () => setPick(i))}><b>{formatWon(vs[i])}</b>{!one && <i style={{ height: size(vs[i]) }} />}<span>{l}</span></li>)}</ul>
+      : <ul className="im-bars im-vis horizontal" style={tone(p)}>{list(p.labels).map((l, i) => <li key={i} style={c(i)}><span>{l}</span><b>{formatWon(vs[i])}</b>{!one && <><small aria-label="전체 금액 중 비율">{total ? Math.round(Math.abs(vs[i]) / total * 100) : 0}%</small><span className="trk" aria-hidden="true"><i style={{ width: size(vs[i]) }} /></span></>}</li>)}</ul>;
   }),
   part('LineChart', p => <Chart {...p} />),
   part('Checklist', p => (

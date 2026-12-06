@@ -63,6 +63,18 @@ function Destination({ destination, data, onClose, onSupport }) {
   </section>;
 }
 
+// 대시보드의 간단한 조회 칸: 저장한 조회 답과 앱 메뉴 버튼. 누르면 홈 대화와 같은 확인 화면·이동 화면이 열린다
+export function SimpleAnswer({ persona, entry }) {
+  const [sheet, setSheet] = useState(null), [destination, setDestination] = useState(null);
+  const { data } = PERSONAS[persona], bank = homeBank[persona];
+  return <div className="im home-simple">
+    {entry.message && <p className="home-message">{entry.message}</p>}
+    {entry.action && <div className="home-actions"><button type="button" onClick={() => setSheet({ name: entry.action.name, ...bank.call(entry.action.name, entry.action.args) })}>{actionLabel(entry.action)}</button></div>}
+    {sheet && <Sheet sheet={sheet} accounts={data.accounts} onClose={() => setSheet(null)} onNavigate={handoff => { setSheet(null); setDestination(handoff); }} />}
+    {destination && <Destination destination={destination} data={data} onSupport={() => setDestination({ screen_id: 'support' })} onClose={() => setDestination(null)} />}
+  </div>;
+}
+
 export function HomeChat({ live, models, answers }) {
   const field = useRef(null);
   const [persona, setPersona] = useState('kim'), [model, setModel] = useState('haiku');
@@ -122,7 +134,7 @@ export function HomeChat({ live, models, answers }) {
           <button type="button" onClick={support}>상담 연결</button>
         </div>
       </article>}
-      {sheet && <Sheet sheet={sheet} onClose={() => setSheet(null)} onNavigate={handoff => { setSheet(null); setDestination(handoff); }} />}
+      {sheet && <Sheet sheet={sheet} accounts={data.accounts} onClose={() => setSheet(null)} onNavigate={handoff => { setSheet(null); setDestination(handoff); }} />}
       {destination && <Destination destination={destination} data={data} onSupport={support} onClose={() => setDestination(null)} />}
     </div>
   </section>;

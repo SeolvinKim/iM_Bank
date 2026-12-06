@@ -73,6 +73,9 @@ export function resolveHomeRoute(question, raw, persona) {
   const bank = homeBank[persona] ?? homeBank.kim, args = data.args ?? {};
   // 조회 전용 도구 이름이 명확하면 모델이 calc나 tool로 표시해도 조회로 보낸다.
   if (['calc', 'tool'].includes(data.kind) && lookups.includes(data.tool)) data = { ...data, kind: 'simple', target: data.tool };
+  // 반대로 계산 도구 이름을 simple로 표시해도 계산으로 보낸다.
+  const named = data.kind === 'simple' && (data.tool ?? data.target);
+  if (named && calculations.some(t => t.name === named)) data = { ...data, kind: 'calc', tool: named };
 
   if (data.kind === 'calc') {
     const spec = calculations.find(t => t.name === data.tool);
@@ -105,6 +108,7 @@ export function resolveHomeRoute(question, raw, persona) {
     }
     if (screens.includes(data.target)) return { kind: 'simple', action: link(data.target, input(TOOLS.find(t => t.name === 'open_screen'), args, question)) };
     const preview = previews.find(t => t.name === data.target);
+    if (!preview && !openRequested && topics.includes(topic)) return { kind: 'simple', target: 'get_overview', topic };
     if (preview) {
       const values = input(preview, args, question);
       if (preview.name === 'get_prequal') {

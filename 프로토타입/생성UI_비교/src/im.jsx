@@ -12,7 +12,7 @@ import DESIGN from '../../../설계/catalog/a2ui_catalog.json';
 import FIELDS from '../../../설계/catalog/fields.json';
 import { repair } from './repair.js';
 import { situationOf } from '../../bank/situation.ts';
-import { TOOLS, REF, SCENARIOS } from '../../bank/load.ts';
+import { TOOLS, REF, SCENARIOS, PERSONAS } from '../../bank/load.ts';
 import { homeBank } from './home-route.js';
 import { IM_PARTS, num, formatWon, formatDay } from './im-parts.jsx';
 import './im.css';
@@ -94,20 +94,53 @@ export const situationFor = (persona, route) => {
   return r.ok ? situationOf(route.tool, r.result) : [];
 };
 // ② 고른 계산 하나만 실은 지시문. 계산 18개를 모두 싣는 것보다 짧다
+// 버튼은 앱이 붙이므로 지시문에서 버튼 절만 뺀다. 그 뒤의 틀 예시는 남기고, 예시 안의 버튼·버튼 라벨 줄과 그 참조만 지운다
+export function bodyInstructions(text) {
+  const [rules, rest = ''] = text.split('### 끝: 은행 기능 버튼'), at = rest.indexOf('## 틀 예시');
+  let examples = at < 0 ? '' : rest.slice(at).replace('calc_tool, some_action은', 'calc_tool은').replace('은행 함수와 버튼을', '은행 함수를');
+  for (const [, button, label] of [...examples.matchAll(/^(\w+) = Button\((\w+)/gm)]) {
+    examples = examples.replace(new RegExp(`^(?:${button}|${label}) = .*\\n`, 'gm'), '').replace(new RegExp(`\\b${button}, |, ${button}\\b`, 'g'), '');
+  }
+  return rules.split('\n').filter(line => !line.includes('Button')).join('\n') + examples;
+}
 const catalogs = {};
 const catalogFor = tool => (catalogs[tool] ??= basicCatalog.derive({ catalogId: DESIGN.catalogId, components: ['Text', 'Row', 'Column', 'List', 'Card', 'Divider', 'Slider', ...IM_PARTS],
   functions: ['formatString', 'formatNumber', 'formatDate', wonFn, bankFn(TOOLS.find(t => t.name === tool))],
-  instructions: DESIGN.instructions.split('### 끝: 은행 기능 버튼')[0].split('\n').slice(2).filter(line => !line.includes('Button')).join('\n').replace('은행 기능 버튼과 FollowUps', 'FollowUps').replace(/은행 함수\([^)]*\)에서만/, `은행 함수(${tool})에서만`) }));
+  instructions: bodyInstructions(DESIGN.instructions.split('\n').slice(2).join('\n')).replace('은행 기능 버튼과 FollowUps', 'FollowUps').replace(/은행 함수\([^)]*\)에서만/, `은행 함수(${tool})에서만`) }));
 // 지시문은 계산마다 같게 둔다(모델 쪽 캐시가 맞는다). 질문마다 바뀌는 질문 값·고객 상황은 imAsk로 질문 쪽에 붙인다
+// 시간에 따른 잔액: 같은 배열에 날짜(on)나 개월(month) 칸이 있는 잔액 칸만. loans[].balance_won 같은 계좌별 잔액은 시계열이 아니다
+export const seriesOf = f => f.paths.filter(p => /\[\]\.\w*balance_won$/.test(p) && ['on', 'month'].some(k => f.paths.includes(p.replace(/\[\]\..*$/, '[].' + k))));
 export function imPrompt(route) {
   if (!route) return HEAD + '\n\n' + new A2uiRequestProcessor([imCatalog]).promptSnippet;
-  const f = FIELDS[route.tool], knobs = f.controls.map(c => c.path), series = f.paths.filter(p => /\[\]\.\w*balance_won$/.test(p));
+  const f = FIELDS[route.tool], knobs = f.controls.map(c => c.path), series = seriesOf(f);
   const part = f.split.length ? 'Split' : 'Knobs', names = f.controls.map(c => /"([^"]+)"/.exec(c.line)?.[1]).join(', ');
+  const has = path => f.paths.includes(path);
+  const hints = [has('items[].status') && '조건별 충족 여부 → Checklist', (has('debits[].on') || has('events[].on')) && '날짜와 금액 → Timeline',
+    has('basis[]') && route.tool.startsWith('compare_') && '대안별 비용 → Compare, 비교 근거 → Notes(fold=true)',
+    has('parts[].amount_won') && (f.split.length ? '나가는 돈과 남는 돈 → Waterfall (구성 띠는 Split에 포함)' : '전체 중 구성 → Share(donut)'),
+    has('capacity_won') && has('monthly_needed_won') && '여력과 필요액 → Progress(ring/half)',
+    has('allocation') && '배분 전후 차이 → Compare', has('items[].monthly_won') && '항목 금액 순위 → Bars'].filter(Boolean);
+  // 출력 구조에 이 값들이 있으면 빠뜨리지 않는다. 상황 낱말은 질문 쪽에 붙으므로 지시문은 계산마다 같다
+  const keep = [
+    has('pace.short_on') && "상황에 '이번 달 속도면 월급 전 잔액 부족'이 있으면 맨 위 Callout(status=\"warn\")에 이번 달 하루 지출(pace.daily_won)과 잔액이 바닥나는 날(pace.short_on)을 먼저 알린다. 나갈 돈(debits_total_won)·쓸 수 있는 돈(spendable_won)·하루에 쓸 수 있는 돈(safe_daily_won)도 넣는다",
+    has('monthly_comparison_won.supported') && "상황에 '이자 지원 대상'이 있으면 Compare에 monthly_comparison_won.rent, monthly_comparison_won.jeonse, monthly_comparison_won.supported 셋을 모두 넣는다. 닿을 수 있는 최대 보증금(max_deposit_won)과 남는 돈이 몇 달치인지(cash_left_months, 개월)도 보인다",
+    has('saved_interest_won') && has('lost_interest_won') && has('fee_won') && "상황이 '순금액 양수'면 아끼는 이자(saved_interest_won)가 어떻게 나뉘는지 Share(shape=\"band\", tones=[\"green\", \"orange\", \"red\"])로 보인다. 조각은 net_won, lost_interest_won, fee_won 셋이고 그 합이 아끼는 이자다. saved_interest_won은 조각에 넣지 않는다",
+    series.length && (has('min_before_won') || has('min_balance_won')) && `LineChart에 mark="min"을 넣고 가장 적을 때 금액(${['min_before_won', 'min_after_won', 'min_balance_won'].filter(has).join(', ')})을 함께 보인다`,
+    has('yearly_per_million_won.prepay') && '100만 원을 1년 두면 상환으로 아끼는 이자와 예금 이자를 Compare로 나란히 보인다. Compare의 values는 yearly_per_million_won.prepay, yearly_per_million_won.deposit 두 칸이다(배분액에 따른 allocation 값이 아니다). 비상금이 몇 달치인지(emergency.months_now, emergency.months_after)도 보이고 개월 단위를 붙인다(KeyValue에 원과 섞이면 units)',
+    has('max_save_won') && has('income_won') && '월급(income_won), 저축할 수 있는 최대 금액(max_save_won), 조절 뒤 남는 돈(left_won)을 보인다',
+    has('months_within_capacity') && '여력대로 넣으면 걸리는 기간(months_within_capacity, 개월)과 capacity_message 문장을 빠뜨리지 않는다',
+    // 은행이 만든 안내 문장이 있으면 크기 비교를 모델이 다시 쓰지 않는다. 다시 쓰다 "여력보다 커요"처럼 뒤집힌 적이 있다
+    has('save_fast.message') && '은행이 만든 안내 문장 save_fast.message와 구매 시점 문구 purchase_view.labels, purchase_view.notes는 그대로 쓴다. 할부금과 저축 여력의 크기 관계를 따로 문장으로 쓰지 않는다. 크기는 burden_pct(할부금이 여력의 몇 %)를 Progress로 보인다',
+    has('installment_fee_won') && has('save_months') && '할부 수수료 합계(installment_fee_won)와 모으는 데 걸리는 개월(save_months, 개월)을 빠뜨리지 않는다',
+    has('items[].status') && "상황이 '확인된 우대조건 모두 충족'이면 Progress(shape=\"ring\", tone=\"green\")로 채운 조건 수(conditions_met / conditions_total)를 먼저 보인다. '미충족 우대조건 있음'이면 놓친 금리(missed_rate, %p)와 이자(missed_interest_won)를 먼저 보이고 Checklist를 둔다",
+  ].filter(Boolean);
   return [HEAD, '', new A2uiRequestProcessor([catalogFor(route.tool)]).promptSnippet, '', '## 이번 질문',
     `- 은행이 고른 계산은 ${route.tool} 하나다. 이 함수만 쓴다. 질문 끝 괄호에는 은행이 확인한 고객 상황이 있다.`,
     '- 은행 기능 버튼(Button)은 앱이 확인된 버튼으로 맨 아래에 자동 부착한다. Button과 버튼 라벨은 쓰지 않는다. 결론·근거·그래프·조절(Knobs/Split)·계산 기준(Notes)·다음 질문(FollowUps)으로 본문만 구성한다. 고객이나 질문의 금액·대상은 고정 문구로 쓰지 말고 은행 값에 연결한다.',
     '- 고객 상황(은행이 계산한 상태)에서 고객이 가장 먼저 알아야 할 것을 맨 위에 둔다. 상황이 다르면 맨 위 부품과 순서가 달라진다. 상황은 사실로만 보여 주고 그래서 무엇을 하라고 권하지 않는다(G7). 금액은 글자로 쓰지 않고 은행 함수로만 넣는다.',
     '- 값의 이름은 앱이 은행이 정한 이름으로 바꿔 쓴다. 같은 값을 다른 이름으로 두 번 넣지 않는다.',
+    ...(hints.length ? [`- 이 계산의 출력 구조에서 가능한 표현: ${hints.join('; ')}. 정해진 배치가 아니므로 상황의 결론을 가장 잘 드러내는 것부터 쓴다.`] : []),
+    ...(keep.length ? ['- 이 계산에서 빠뜨리지 않을 값:', ...keep.map(k => '  - ' + k)] : []),
     knobs.length ? `- 조절 부품(Slider, AmountSlider, Choice)은 직접 만들지 않는다. ctl = ${part}("${route.tool}") 한 줄을 쓰고 ctl을 root에 놓으면 앱이 ${f.split.length ? '구성 띠와 ' : ''}조절 ${knobs.length}개(${names})를 놓는다. 은행 함수 인자에는 ${knobs.join(', ')}를 넣는다.`
       : '- 이 계산에는 조절할 값이 없다. Slider를 넣지 않는다.',
     ...(series.length ? [`- 이 계산은 시간에 따른 값(${series.join(', ')})을 준다. LineChart로 그린다.`] : [])].join('\n');
@@ -159,11 +192,14 @@ export function homeScreen(text, route, question, answers, result) {
 /* ── 앱 고정 확인 화면: 은행이 돌려준 미리 보기만 보여 준다 ── */
 const AUTH = ['확인', '앱 비밀번호로 승인', 'Face ID로 승인'];
 const show = f => (f.unit === 'won' ? num(f.value) + '원' : f.unit === 'date' ? formatDay(f.value) : f.unit === 'pct' ? '연 ' + f.value + '%' : String(f.value));
-export function Sheet({ sheet, onClose, onNavigate }) {
+// 확인 화면에 보일 인자 이름과 값. 계좌 번호(acc_…)는 내부 코드라 그 고객의 계좌 이름으로 바꾼다
+export const sheetParam = (key, value, accounts = []) => ({ label: { keyword: '검색어', from: '시작일', to: '끝일', product_id: '상품', account_id: '계좌' }[key] ?? key,
+  value: key === 'account_id' ? accounts.find(a => a.account_id === value)?.product_name ?? value : value });
+export function Sheet({ sheet, onClose, onNavigate, accounts }) {
   const [done, setDone] = useState(false);
   const tool = TOOLS.find(t => t.name === sheet.name), r = sheet.result ?? {};
   const screen = REF.screens.find(s => s.screen_id === r.screen_id);
-  const fields = r.fields ?? (screen ? Object.entries(r.params ?? {}).map(([label, value]) => ({ label: { keyword: '검색어', from: '시작일', to: '끝일', product_id: '상품' }[label] ?? label, value }))
+  const fields = r.fields ?? (screen ? Object.entries(r.params ?? {}).map(([key, value]) => sheetParam(key, value, accounts))
     : r.output ? [{ label: '예상 한도', value: r.output.limit, unit: 'won' }, { label: '예상 금리', value: r.output.rate, unit: 'pct' }, { label: '유효 기간', value: r.output.valid_until, unit: 'date' }] : []);
   const blocked = !sheet.ok || r.status === 'blocked';
   return (
@@ -247,7 +283,7 @@ export function ImPane({ text, streaming, persona = 'kim', route, onQuestion }) 
         : p.type === 'text' ? (p.text.trim() && <p key={i} className="im-say">{p.text}</p>)
         : <p key={i} className="im-crash">규격에 맞지 않아 그리지 않았다: {String(p.error?.message ?? '').slice(0, 300)}</p>)}
       {err && <p className="im-crash">{err}</p>}
-      {sheet && <Sheet key={sheet.key} sheet={sheet} onClose={() => setSheet(null)} />}
+      {sheet && <Sheet key={sheet.key} sheet={sheet} accounts={(PERSONAS[persona] ?? PERSONAS.kim).data.accounts} onClose={() => setSheet(null)} />}
     </div>
   );
 }

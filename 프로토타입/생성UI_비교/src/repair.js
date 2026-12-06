@@ -21,7 +21,32 @@ const callOf = raw => {
   const m = /^(\w+)\(([\s\S]*)\)$/.exec(String(raw ?? '').trim());
   return m && { fn: m[1], args: splitTop(m[2]).map(a => { const k = /^(\w+)\s*=(?!=)\s*([\s\S]*)$/.exec(a); return k ? { key: k[1], raw: k[2] } : { raw: a }; }) };
 };
-const parse = body => body.split('\n').map(line => { const m = /^\s*(\$\/[\w/]+|\w+)\s*=\s*(.+?)\s*$/.exec(line); return m ? { name: m[1], raw: m[2] } : { line }; });
+// 줄 끝까지 따옴표·괄호 상태를 센다. 보통 따옴표는 줄을 넘지 않고, """는 넘는다
+const scan = (line, { depth = 0, q = '' } = {}) => {
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { if (c === '\\') i++; else if (line.startsWith(q, i)) { i += q.length - 1; q = ''; } continue; }
+    if (c === '"') { q = line.startsWith('"""', i) ? '"""' : '"'; i += q.length - 1; }
+    else if (OPEN.includes(c)) depth++; else if (CLOSE.includes(c)) depth = Math.max(0, depth - 1);
+  }
+  return { depth, q: q === '"' ? '' : q };
+};
+// 한 줄에 한 문장. 괄호가 닫히지 않은 여러 줄 식은 한 줄로 잇는다. 끝까지 안 닫히면 예전처럼 그 줄만 따로 둔다
+const parse = body => {
+  const lines = body.split('\n'), out = [];
+  for (let i = 0; i < lines.length; i++) {
+    let joined = lines[i], j = i, state = scan(lines[i]);
+    while ((state.depth > 0 || state.q) && j + 1 < lines.length) {
+      const next = lines[++j];
+      joined = state.q ? joined + '\n' + next : joined.trimEnd() + (/[([{]$/.test(joined.trimEnd()) || /^\s*[)\]}]/.test(next) ? '' : ' ') + next.trim();
+      state = scan(next, state);
+    }
+    if (state.depth > 0 || state.q) joined = lines[i]; else i = j;
+    const m = /^\s*(\$\/[\w/]+|\w+)\s*=\s*([\s\S]+?)\s*$/.exec(joined);
+    out.push(m ? { name: m[1], raw: m[2] } : { line: joined });
+  }
+  return out;
+};
 const json = raw => { try { return JSON.parse(raw); } catch { return undefined; } };
 const str = raw => (typeof json(raw) === 'string' ? json(raw) : null);
 const strs = raw => { const v = json(raw); return Array.isArray(v) && v.every(x => typeof x === 'string') ? v : null; };
@@ -60,7 +85,13 @@ function mapCalls(raw, tools, f) {
 
 // 정답 화면에서 은행 계산별로 값의 이름, 조절 부품, 처음 값, 나눠 보기 띠를 뽑는다
 export function harvest(md, tools) {
-  const out = Object.fromEntries(tools.map(t => [t, { names: {}, controls: [], defaults: {}, split: [] }]));
+  const out = Object.fromEntries(tools.map(t => [t, { names: {}, aliases: {}, controls: [], defaults: {}, split: [] }]));
+  // 같은 칸에 정답 화면마다 다른 라벨이 붙으면 모두 별칭으로 두고, 대표 이름은 가장 짧은 것(긴 제목 문장보다 항목명)으로 한다
+  const name = (t, p, label) => {
+    const k = norm(p), o = out[t], seen = (o.aliases[k] ??= []);
+    if (!seen.includes(label)) seen.push(label);
+    if (o.names[k] == null || label.length < o.names[k].length) o.names[k] = label;
+  };
   for (const [, body] of md.matchAll(/<a2ui>([\s\S]*?)<\/a2ui>/g)) {
     const st = parse(body).filter(s => s.name), counts = {};
     for (const s of st) for (const m of s.raw.matchAll(/(\w+)\(/g)) if (tools.includes(m[1])) counts[m[1]] = (counts[m[1]] ?? 0) + 1;
@@ -88,9 +119,9 @@ export function harvest(md, tools) {
         continue;
       }
       const label = str(arg('label')), labels = strs(arg('labels'));
-      for (const v of [arg('value'), arg('total')].map(r => bankCall(r, tools))) if (v?.single && label != null && c.fn !== 'Progress') out[v.tool].names[norm(v.picks[0])] ??= label;
+      for (const v of [arg('value'), arg('total')].map(r => bankCall(r, tools))) if (v?.single && label != null && c.fn !== 'Progress') name(v.tool, v.picks[0], label);
       const vs = bankCall(arg('values'), tools);
-      if (vs && !vs.single && labels?.length === vs.picks.length) vs.picks.forEach((p, i) => { out[vs.tool].names[norm(p)] ??= labels[i]; });
+      if (vs && !vs.single && labels?.length === vs.picks.length) vs.picks.forEach((p, i) => name(vs.tool, p, labels[i]));
     }
     if (!o.split.length) for (const s of st) if (callOf(s.raw)?.fn === 'Share' && paths.some(p => s.raw.includes(p))) { o.split.push(s.name + ' = ' + s.raw); break; }
   }
@@ -99,7 +130,7 @@ export function harvest(md, tools) {
 
 // text: 모델이 쓴 글자. F: 값 사전. args: 질문에서 읽은 계산 인자. question: 고객 질문(질문에 나온 금액은 직접 써도 된다)
 export function repair(text, F, { args = {}, question = '', tool: selected, result } = {}) {
-  const diag = { renamed: 0, unnamed: 0, dropped: [], swapped: 0, inserted: 0, controls: 0, money: 0, unbest: 0, expanded: 0, inlined: 0, unid: 0 };
+  const diag = { renamed: 0, unnamed: 0, dropped: [], swapped: 0, inserted: 0, controls: 0, money: 0, unbest: 0, expanded: 0, inlined: 0, unid: 0, unquoted: 0, surfaced: 0, completed: 0, marked: 0 };
   const tools = Object.keys(F).filter(k => !k.startsWith('$')), parts = F.$components ?? [];
   // "$ /months"처럼 띄어 쓴 경로는 붙인다. 그대로 두면 화면 전체가 문법 오류로 안 그려진다
   if (selected === 'split_bonus') text = text.replace(/성과급\s*300\s*만\s*원/g, '성과급');
@@ -107,6 +138,8 @@ export function repair(text, F, { args = {}, question = '', tool: selected, resu
   if (open < 0) return { text, diag };
   const close = src.indexOf('</a2ui>', open), body = src.slice(open + 6, close < 0 ? undefined : close);
   let st = parse(body.replace(/^\n|\n$/g, ''));
+  // surface(...) 줄이 빠지면 앱이 붙인다
+  if (!st.some(s => /^surface\(/.test(s.line?.trim() ?? ''))) { st.unshift({ line: 'surface("s1")' }); diag.surfaced++; }
   const swap = new Map(); // 부품 이름 → 대신 놓을 이름들. []이면 뺀다
   const drop = (s, why) => { swap.set(s.name, []); diag.dropped.push(s.name + ': ' + why); };
   // 이름 없는 줄은 surface(...)만 남긴다. plan_goal(...)만 있는 줄이나 $goal_won = ... 은 화면 전체를 깨뜨린다
@@ -153,12 +186,14 @@ export function repair(text, F, { args = {}, question = '', tool: selected, resu
       });
     };
     const made = withSplit => parse([...(withSplit ? f.split : []), ...f.controls.map(controlLine)].map(l => 'k_' + l).join('\n'));
+    const modelShares = st.filter(s => callOf(s.raw)?.fn === 'Share');
     let placed = null;
     st = st.flatMap(s => {
       const fn = callOf(s.raw)?.fn;
       if (!['Knobs', 'Split', ...CONTROLS].includes(fn) || s.name?.startsWith('$/')) return [s];
       if (placed) { swap.set(s.name, []); return []; }
       placed = made(fn === 'Split'); swap.set(s.name, placed.map(x => x.name));
+      if (fn === 'Split' && f.split.length) for (const share of modelShares) swap.set(share.name, []);
       if (CONTROLS.includes(fn)) diag.swapped++;
       return placed;
     });
@@ -229,6 +264,24 @@ export function repair(text, F, { args = {}, question = '', tool: selected, resu
     // 3) 값의 이름: 은행 값을 보여 주는 부품의 이름은 은행이 정한 이름으로 쓴다
     const c = callOf(s.raw); if (!c) continue;
     const arg = k => c.args.find(a => a.key === k);
+    // 이름에 단위가 붙은 묶음(monthly_comparison_won {rent, jeonse, supported})은 같은 기준의 선택지다.
+    // Compare가 그중 일부만 고르면 이 고객 결과에 값이 있는 나머지 칸을 더한다. 모델이 쓴 카드 설명은 칸과 어긋날 수 있어 뺀다
+    const vals0 = arg('values'), picked = c.fn === 'Compare' && result && bankMany(vals0?.raw, tools);
+    const group = picked?.length && norm(picked[0].pick).replace(/\.\w+$/, '');
+    if (group && /^\w+_won$/.test(group) && picked.every(x => x.tool === tool && norm(x.pick).replace(/\.\w+$/, '') === group)) {
+      const rest = Object.entries(result[group] ?? {}).filter(([k, v]) => typeof v === 'number' && !picked.some(x => norm(x.pick) === group + '.' + k)).map(([k]) => group + '.' + k);
+      if (rest.length) {
+        const items = vals0.raw.trim().startsWith('[') ? splitTop(vals0.raw.trim().slice(1, -1)) : null;
+        vals0.raw = items ? '[' + [...items, ...rest.map(p => items.at(-1).replace(/pick="[^"]*"/, `pick="${p}"`))].join(', ') + ']'
+          : vals0.raw.replace(/pick=\[[^\]]*\]/, 'pick=' + JSON.stringify([...picked.map(x => x.pick), ...rest]));
+        const ls = arg('labels'), old = strs(ls?.raw);
+        if (old?.length === picked.length) ls.raw = JSON.stringify([...old, ...rest.map(() => '')]);
+        c.args.splice(0, c.args.length, ...c.args.filter(a => a.key !== 'notes'));
+        diag.completed += rest.length;
+      }
+    }
+    // 최저 잔액 칸이 있는 계산의 곡선은 가장 적을 때를 찍는다
+    if (c.fn === 'LineChart' && !arg('mark') && ['min_balance_won', 'min_before_won'].some(p => f?.paths.includes(p))) { c.args.push({ key: 'mark', raw: '"min"' }); diag.marked++; }
     const label = arg('label'), labels = arg('labels'), one = bankCall(arg('value')?.raw ?? arg('total')?.raw, tools), many = bankMany(arg('values')?.raw, tools);
     const nameOf = (t, p) => {
       if (t === 'cut_habit' && args.category) {
@@ -237,14 +290,16 @@ export function repair(text, F, { args = {}, question = '', tool: selected, resu
       }
       return F[t].names[norm(p)] ?? F[t].desc?.[norm(p)];
     };
+    // 항목 이름이 질문마다 바뀌는 칸(cut_habit의 category)은 별칭으로 지키지 않는다. 다른 항목의 라벨이 남기 때문이다
+    const known = (t, p, l) => !(t === 'cut_habit' && args.category) && !!F[t].aliases?.[norm(p)]?.includes(l);
     if (one?.single && F[one.tool].paths.some(x => x.startsWith(norm(one.picks[0]) + '.'))) { drop(s, '숫자 자리에 묶음 칸 ' + one.picks[0]); continue; }
     if (one?.single && label && str(label.raw) != null && c.fn !== 'Progress') {
       const name = nameOf(one.tool, one.picks[0]);
-      if (!name) diag.unnamed++; else if (name !== str(label.raw)) { label.raw = JSON.stringify(name); diag.renamed++; }
+      if (!name) diag.unnamed++; else if (name !== str(label.raw) && !known(one.tool, one.picks[0], str(label.raw))) { label.raw = JSON.stringify(name); diag.renamed++; }
     }
     if (many && labels && strs(labels.raw)?.length === many.length) {
       const names = many.map(x => nameOf(x.tool, x.pick)), old = strs(labels.raw);
-      const next = old.map((x, i) => names[i] ?? x);
+      const next = old.map((x, i) => (known(many[i].tool, many[i].pick, x) ? x : names[i] ?? x));
       diag.unnamed += names.filter(x => !x).length; diag.renamed += next.filter((x, i) => x !== old[i]).length;
       labels.raw = JSON.stringify(next);
     }
@@ -259,11 +314,13 @@ export function repair(text, F, { args = {}, question = '', tool: selected, resu
   }
   // 4) 빠지거나 바뀐 부품을 상자(Column 등)의 자식 목록에 반영한다
   const followUps = new Set(st.filter(s => callOf(s.raw)?.fn === 'FollowUps').map(s => s.name));
-  const trailing = new Set();
+  const trailing = new Set(), declared = new Set(st.map(s => s.name).filter(Boolean));
   for (const s of [...st.filter(s => s.name !== 'root'), ...st.filter(s => s.name === 'root')]) {
     const c = callOf(s.raw); if (!c || !BOX.includes(c.fn) || swap.has(s.name)) continue;
     const kids = c.args.find(a => !a.key && a.raw.startsWith('[')); if (!kids) continue;
-    let list = splitTop(kids.raw.slice(1, -1)).flatMap(k => swap.get(k) ?? [k]);
+    // ["head", "chart"]처럼 따옴표로 감싼 자식 이름은 선언된 부품이면 벗긴다
+    const unquote = k => { const n = str(k); return n != null && (declared.has(n) || swap.has(n)) ? (diag.unquoted++, n) : k; };
+    let list = splitTop(kids.raw.slice(1, -1)).map(unquote).flatMap(k => swap.get(k) ?? [k]);
     if (s.name === 'root' && swap.has('$insert')) list.splice(Math.min(1, list.length), 0, ...swap.get('$insert'));
     if (appButtons.length) {
       list = list.filter(k => !followUps.has(k) || (trailing.add(k), false));
@@ -288,7 +345,7 @@ export function repair(text, F, { args = {}, question = '', tool: selected, resu
   for (const s of st) {
     if (!s.raw || callOf(s.raw)?.fn === 'FollowUps') continue; // 다음 질문 제안에 든 금액은 은행 값이 아니다
     if (CONTROLS.includes(callOf(s.raw)?.fn)) diag.controls++;
-    for (const m of s.raw.replace(/\$\{[^}]*\}/g, '').matchAll(/"((?:[^"\\]|\\.)*)"/g)) for (const amt of m[1].matchAll(/\d[\d,.]*\s?(?:만|억|천)?\s?원/g)) if (!said.includes(amt[0].replace(/\s/g, ''))) diag.money++;
+    for (const m of s.raw.replace(/\$\{[^}]*\}/g, '').matchAll(/"((?:[^"\\]|\\.)*)"/g)) for (const amt of m[1].matchAll(/\d[\d,.]*\s?(?:만|억|천)?\s?원/g)) if (!/^0\s?원$/.test(amt[0]) && !said.includes(amt[0].replace(/\s/g, ''))) diag.money++; // 0원은 고객 금액이 아니다
   }
   const fixed = st.map(s => (s.name ? `${s.name} = ${s.raw}` : s.line)).join('\n');
   return { text: src.slice(0, open) + '<a2ui>\n' + fixed + '\n</a2ui>' + (close < 0 ? '' : src.slice(close + 7)), diag };

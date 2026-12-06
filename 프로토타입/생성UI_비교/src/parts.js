@@ -1,7 +1,7 @@
 // iM 부품 목록의 한 곳짜리 정의. make_catalog.mjs가 설계/catalog/a2ui_catalog.json을 만들 때, im.jsx가 화면을 그릴 때 같이 읽는다.
 // OpenUI 기본 부품(94개)에서 은행 화면에 맞는 것을 골라 A2UI 부품으로 옮겼다. 괄호 안은 본뜬 OpenUI 부품.
 // 속성 표기: t = string | number | strings(글자 배열) | value(아무 값·배열) | bool, e = 고를 수 있는 값
-export const TONES = ['blue', 'teal', 'green', 'violet', 'orange', 'yellow', 'gray'];
+export const TONES = ['blue', 'teal', 'green', 'violet', 'orange', 'red', 'yellow', 'gray'];
 export const STATUS = ['info', 'good', 'warn', 'bad', 'neutral'];
 export const UNITS = ['원', '개월', '년', '일', '%', '%p', '건', '개'];
 const tone = { e: TONES, d: '색. 한 화면에서 2~3가지만 쓰고, 같은 뜻에는 같은 색을 쓴다(기본 blue)' };
@@ -9,7 +9,7 @@ const unit = { e: UNITS, d: '숫자의 단위. 원이면 "1,212만 원"처럼 �
 
 export const PARTS = {
   // (MetricIndicatorInline, BoldText)
-  Stat: { d: '큰 숫자 하나. 질문의 결론 값을 크게 보여 준다. 숫자 여러 개를 나란히 보이려면 Row에 Stat을 2~3개 넣는다.',
+  Stat: { d: '큰 숫자 하나. 질문의 결론 값에 쓴다. 화면 전체에 최대 두 개.',
     req: ['label', 'value'], props: {
       label: { t: 'string', d: '숫자 위의 작은 이름. 예: "월급날까지 쓸 수 있는 돈"' },
       value: { t: 'value', d: '숫자(은행 함수 결과) 또는 글자' }, unit,
@@ -39,13 +39,14 @@ export const PARTS = {
     req: ['dates', 'labels'], props: {
       dates: { t: 'value', d: '날짜(YYYY-MM-DD) 배열' }, labels: { t: 'strings', d: '항목 이름' }, values: { t: 'value', d: '금액(원) 배열' }, tone } },
   // (OverviewCardBlock, OptionCards)
-  Compare: { d: '선택지 2~4개를 카드로 나란히 놓고 비교. 예: 지금 월세 / 전세로 옮기면 / 이자 지원을 받으면.',
+  Compare: { d: '선택지를 카드로 비교한다. 두 개는 나란히, 세 개 이상은 위아래로 놓는다.',
     req: ['labels', 'values'], props: {
       labels: { t: 'strings', d: '카드 이름' }, values: { t: 'value', d: '카드 값 배열' }, unit,
       notes: { t: 'strings', d: '카드마다 한 줄 설명' }, best: { t: 'number', d: '강조할 카드 번호(0부터)' }, tone } },
   // (EntityList)
   KeyValue: { d: '이름과 값을 두 칸으로 나열. 계산에 쓴 값(잔액, 금리, 기한 등)을 보여 줄 때.',
-    req: ['labels', 'values'], props: { labels: { t: 'strings' }, values: { t: 'value', d: '값 배열. 숫자면 unit을 붙인다' }, unit } },
+    req: ['labels', 'values'], props: { labels: { t: 'strings' }, values: { t: 'value', d: '값 배열. 숫자면 unit을 붙인다' }, unit,
+      units: { t: 'strings', d: '값마다 단위. 원과 개월처럼 단위가 섞이면 values 순서대로 쓴다. 예: ["원", "개월"]. 비운 자리는 unit을 쓴다' } } },
   // (HorizontalBarChart, BarChart)
   Bars: { d: '금액 2~8개를 막대로 비교한다. 크기 차이를 보여 줄 때. 화면에서 만 원으로 줄여 보여 준다.',
     req: ['labels', 'values'], props: {

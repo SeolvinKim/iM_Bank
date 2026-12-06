@@ -86,6 +86,25 @@ test('가심사 버튼에는 질문에 맞는 가상 상품을 앱이 넣는다'
   assert.match(result.message, /직장인신용대출/);
 });
 
+test('한국어 카드 청구 타깃은 조회로 복구하고 명시적 이동은 조회로 바꾸지 않는다', () => {
+  const data = {kind:'simple', target:'카드 청구', topic:'card', args:{}};
+  assert.deepEqual(route('이번 달 카드값 얼마 나와?', data), {kind:'simple', target:'get_overview', topic:'card'});
+  assert.equal(route('카드 청구 화면 열어 줘', data).kind, 'ask');
+  assert.equal(route('카드 청구 화면 열어 줘', {...data, target:'card_bill'}).action.args.screen_id, 'card_bill');
+});
+
+test('자동 구성 띠가 생길 때만 모델의 Share와 그 참조를 뺀다', () => {
+  const r = {tool:'split_salary',args:{}};
+  for (const group of ['Split','Knobs']) {
+    const raw = `<a2ui>\nsurface("new")\nhead = Stat(label="남는 돈", value=split_salary("left_won"))\nmodelShare = Share(labels=split_salary("parts[].label"), values=split_salary("parts[].amount_won"))\nctl = ${group}("split_salary")\nbody = Column([modelShare, ctl])\nroot = Column([head, body])\n</a2ui>`;
+    const screen = homeScreen(raw,r,'',answers,calculationFor('kim',r).result);
+    assert.equal(screen.fallbackUsed,false);
+    const shares = components(screen.text).filter(p => p.component === 'Share');
+    assert.equal(shares.length,1);
+    assert.equal(shares[0].id === 'modelShare',group === 'Knobs');
+  }
+});
+
 test('복합 요청은 긴급 우선, 보험료·예방법 문의는 일반 경로', () => {
   for (const q of ['카드 분실했는데 이번 달 얼마까지 써도 돼?', '지갑을 잃어먹었어. 월급도 나눠 줘', '분실 보험은 있는데 방금 제가 안 한 결제가 떴어요']) {
     assert.equal(urgentRoute(q)?.kind, 'urgent');
@@ -248,4 +267,107 @@ test('카페 지출에는 항목 공통 자동이체 버튼을 현재 카테고�
   const fallback = homeScreen('',route,'',answers,calculationFor('kim',route).result);
   assert.equal(fallback.fallbackUsed,true);
   assert.doesNotMatch(fallback.text,/배달|구독/);
+});
+
+test('계산을 simple로 표시해도 계산 도구 이름이면 calc로 보낸다', () => {
+  const said = { kind: 'simple', target: 'simulate_debit_day', topic: '자동이체 날짜 변경 영향', args: {}, order: '월세' };
+  const r = route('월세 나가는 날을 월급 뒤로 옮기면?', said);
+  assert.equal(r.kind, 'calc');
+  assert.equal(r.tool, 'simulate_debit_day');
+  assert.ok(r.bankArgs.order_id);
+  assert.equal(route('이번 달 카드값 얼마 나와?', { kind: 'simple', target: 'get_overview', topic: 'card' }).kind, 'simple');
+});
+
+test('계산 지시문에는 버튼 없는 틀 예시 셋과 구조 힌트가 들어간다', () => {
+  for (const tool of ['project_balance', 'compare_rent_vs_jeonse', 'check_pref_conditions']) {
+    const system = imPrompt({ tool }), shots = (system.match(/<a2ui>[\s\S]*?<\/a2ui>/g) ?? []).filter(s => /surface\("ex\d"\)/.test(s));
+    assert.equal(shots.length, 3, tool);
+    assert.doesNotMatch(system.slice(0, system.indexOf('## 이번 질문')), /Button|some_action|runLabel|goLabel/); // 아래 '이번 질문'의 버튼 금지 안내만 남는다
+    const firsts = shots.map(s => /^(\w+) = (\w+)\(/m.exec(s.replace(/^.*surface.*$/m, ''))[2]);
+    assert.deepEqual(firsts, ['Progress', 'Callout', 'Compare']);
+    for (const s of shots) { // 예시의 root 자식은 모두 선언된 이름이다
+      const names = new Set([...s.matchAll(/^(\w+) = /gm)].map(m => m[1]));
+      for (const k of /^root = Column\(\[([^\]]*)\]/m.exec(s)[1].split(', ')) assert.ok(names.has(k), `${tool}: ${k}`);
+    }
+  }
+  assert.match(imPrompt({ tool: 'project_balance' }), /pace\.short_on/);
+  assert.match(imPrompt({ tool: 'compare_rent_vs_jeonse' }), /monthly_comparison_won\.supported/);
+  assert.match(imPrompt({ tool: 'simulate_debit_day' }), /mark="min"/);
+  assert.doesNotMatch(imPrompt({ tool: 'compare_interest' }), /LineChart로 그린다/); // 대출별 잔액은 시간에 따른 값이 아니다
+  assert.match(imPrompt({ tool: 'plan_goal' }), /LineChart로 그린다/);
+});
+
+test('여러 줄 식, 따옴표 자식 이름, 빠진 surface를 고쳐 화면을 채택한다', () => {
+  const r = { tool: 'plan_goal', args: {} }, result = calculationFor('park', r).result;
+  const multi = '<a2ui>\nctl = Knobs("plan_goal")\n\nhead = Callout(\n  "매달 필요한 돈이 여력을 넘어요",\n  formatString("${plan_goal(pick:\'capacity_message\', goal_won:${/goal_won}, months:${/months})}"),\n  "warn"\n)\nneed = Stat(\n  "매달 필요한 돈",\n  plan_goal("monthly_needed_won", $/goal_won, $/months),\n  unit="원"\n)\nmore = FollowUps([\n  "기한을 늘리면?",\n  "여력대로 넣으면?"\n])\nroot = Column([head, ctl, need, more])\n</a2ui>';
+  const a = homeScreen(multi, r, '', answers, result);
+  assert.equal(a.fallbackUsed, false);
+  const [first, control] = components(a.text).find(p => p.id === 'root').children;
+  assert.equal(first, 'head');
+  assert.ok(control.startsWith('k_'));
+  assert.ok(components(a.text).some(p => p.id === 'need' && p.component === 'Stat'));
+  const s = { tool: 'split_salary', args: {} };
+  const quoted = '<a2ui>\nsurface("q")\nstat = Stat("남는 돈", split_salary("left_won", $/save_won), unit="원")\nctl = Split("split_salary")\nfu = FollowUps(["저축을 줄이면?"])\nroot = Column(["stat", "ctl", "fu"])\n</a2ui>';
+  const b = homeScreen(quoted, s, '', answers, calculationFor('park', s).result);
+  assert.equal(b.fallbackUsed, false);
+  assert.deepEqual(components(b.text).find(p => p.id === 'root').children.slice(0, 2), ['stat', 'k_mix']);
+});
+
+test('정답 화면 22개는 수리기가 빼거나 바꾸지 않는다', async () => {
+  const { repair } = await import('./repair.js');
+  const F = JSON.parse(readFileSync(new URL('../../../설계/catalog/fields.json', import.meta.url), 'utf8'));
+  assert.equal(Object.keys(answers).length, 22);
+  for (const [id, text] of Object.entries(answers)) {
+    const { text: fixed, diag } = repair(text, F);
+    assert.deepEqual([diag.dropped, diag.unquoted, diag.surfaced, diag.renamed], [[], 0, 0, 0], id); // 정답 라벨은 별칭이라 바꾸지 않는다
+    // 조절 부품은 설계대로 은행 조절(k_)로 바뀌거나 더해진다. 그 밖의 부품은 그대로여야 한다
+    const shape = t => components(t).filter(p => !['Slider', 'AmountSlider', 'Choice'].includes(p.component)).map(p => [p.id, p.component]).sort();
+    assert.deepEqual(shape(fixed), shape(text), id);
+  }
+});
+
+test('상황 요약: 박의 이번 달 속도 경고와 우대조건 모두 충족은 숫자 없이 알린다', () => {
+  const sit = (who, tool) => situationOf(tool, calculationFor(who, { tool, args: {} }).result);
+  assert.ok(sit('park', 'project_balance').includes('이번 달 속도면 월급 전 잔액 부족'));
+  assert.ok(!sit('kim', 'project_balance').includes('이번 달 속도면 월급 전 잔액 부족'));
+  assert.deepEqual(sit('park', 'check_pref_conditions'), ['확인된 우대조건 모두 충족']);
+});
+
+test('단위 묶음(…_won)의 일부만 고른 Compare는 그 고객 결과에 있는 나머지 칸을 더한다', () => {
+  const r = { tool: 'compare_rent_vs_jeonse', args: {} };
+  const raw = '<a2ui>\nsurface("m")\ncards = Compare(labels=["지금 월세", "전세로 옮기면"], values=compare_rent_vs_jeonse(["monthly_comparison_won.rent", "monthly_comparison_won.jeonse"], $/deposit_won, $/own_won), unit="원", notes=["월세", "이자 지원 후"])\nroot = Column([cards])\n</a2ui>';
+  const cards = who => components(homeScreen(raw, r, '', answers, calculationFor(who, r).result).text).find(p => p.id === 'cards');
+  const kim = cards('kim');
+  assert.deepEqual(kim.values.args.pick, ['monthly_comparison_won.rent', 'monthly_comparison_won.jeonse', 'monthly_comparison_won.supported']);
+  assert.deepEqual(kim.labels, ['지금 월세', '전세로 옮기면', '대구시 지원 시']);
+  assert.equal(kim.notes, undefined);
+  assert.equal(calculationFor('lee', r).result.policy_available, false);
+  assert.equal(cards('lee').values.args.pick.length, 2); // 지원 대상이 아니면 그대로
+});
+
+test('최저 잔액 칸이 있는 계산의 LineChart에 mark가 없으면 min을 넣는다', () => {
+  const r = { tool: 'project_balance', args: {} }, result = calculationFor('park', r).result;
+  const raw = '<a2ui>\nsurface("p")\ntrend = LineChart(labels=project_balance("points[].on"), values=project_balance("points[].balance_won"), labelUnit="날짜")\nroot = Column([trend])\n</a2ui>';
+  assert.equal(components(homeScreen(raw, r, '', answers, result).text).find(p => p.id === 'trend').mark, 'min');
+  const last = raw.replace('labelUnit="날짜"', 'labelUnit="날짜", mark="last"'); // 모델이 고른 mark는 그대로 둔다
+  assert.equal(components(homeScreen(last, r, '', answers, result).text).find(p => p.id === 'trend').mark, 'last');
+});
+
+test('같은 칸의 라벨이 여럿이면 짧은 항목명을 대표 이름으로 쓴다', () => {
+  const r = { tool: 'compare_break_vs_keep', args: {} }, result = calculationFor('kim', r).result;
+  const raw = '<a2ui>\nsurface("b")\nmix = Share(labels=["남는 돈", "잃는 이자", "수수료"], values=compare_break_vs_keep(["net_won", "lost_interest_won", "fee_won"]), shape="band")\nroot = Column([mix])\n</a2ui>';
+  assert.deepEqual(components(homeScreen(raw, r, '', answers, result).text).find(p => p.id === 'mix').labels, ['깨서 갚으면 남는 돈', '잃는 적금 이자', '중도상환수수료']);
+  const known = raw.replace('"남는 돈"', '"오늘 적금을 깨서 대출을 갚으면 남는 돈"'); // 정답 화면의 다른 라벨은 그대로 둔다
+  assert.equal(components(homeScreen(known, r, '', answers, result).text).find(p => p.id === 'mix').labels[0], '오늘 적금을 깨서 대출을 갚으면 남는 돈');
+});
+
+test('확인 화면은 계좌 번호 대신 그 고객의 계좌 이름을 보인다', async () => {
+  const { sheetParam } = await server.ssrLoadModule('/src/im.jsx');
+  const { accounts } = PERSONAS.kim.data, loan = accounts.find(a => a.kind === 'loan');
+  assert.deepEqual(sheetParam('account_id', loan.account_id, accounts), { label: '계좌', value: loan.product_name });
+  assert.doesNotMatch(String(sheetParam('account_id', loan.account_id, accounts).value), /acc_/);
+  assert.deepEqual(sheetParam('keyword', '넷플릭스', accounts), { label: '검색어', value: '넷플릭스' });
+  const r = lookupHome({ kind: 'simple', target: 'get_overview', topic: 'loan' }, homeBank.kim, { won: String, day: String });
+  const sheet = homeBank.kim.call(r.action.name, r.action.args).result;
+  assert.ok(Object.entries(sheet.params).some(([k, v]) => sheetParam(k, v, accounts).value === loan.product_name));
 });

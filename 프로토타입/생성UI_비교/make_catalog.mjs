@@ -22,7 +22,7 @@ const IM_COMPONENTS = Object.fromEntries(Object.entries(PARTS).map(([name, s]) =
 const OUTPUT = {
   PaymentSearch: 'keyword, count, rows[] {on, merchant, amount_won}, last_on, last_amount_won, pay_day, next_expected_on',
   BalanceProjection: 'balance_won(지금 잔액), until(다음 급여일), days, debits[] {on, label, amount_won}(그때까지 나갈 돈 목록), debits_total_won, spendable_won(쓸 수 있는 돈 = 잔액 − 나갈 돈), safe_daily_won(하루에 쓸 수 있는 돈), daily_spend_won, points[] {on, balance_won}, min_balance_won, short_on(잔액이 0 아래로 가는 첫날, 없으면 비어 있음), pace {daily_won(이번 달 실제 하루 지출), min_balance_won, short_on}(이번 달 속도대로 쓰면)',
-  'PrefCheck[]': '계좌별 배열. [0].account_id, [0].items[] {condition_id, label, status, months_met, missing, rate_add}, [0].conditions_total, [0].conditions_met(채운 조건 수), [0].conditions_unmet(놓친 조건 수), [0].missed_rate(연 %p), [0].missed_interest_won, [0].deadline_on(이번 달 실적 마감일)',
+  'PrefCheck[]': '계좌별 배열. [0].account_id, [0].items[] {condition_id, label, status, months_met, missing, rate_add}, [0].conditions_total, [0].conditions_met(채운 조건 수), [0].conditions_unmet(놓친 조건 수), [0].missed_rate(놓친 우대금리), [0].missed_interest_won, [0].deadline_on(이번 달 실적 마감일)',
   GoalPlan: 'goal_won, months, rate_pct, product_id, start_won(지금 모은 돈), monthly_needed_won(매달 필요한 돈), capacity_won(고객의 저축 여력), capacity_message(여력 안인지, 여력대로면 몇 개월 걸리는지 알리는 문장), within_capacity, over_capacity_won(월 납입 부족액), months_within_capacity(여력만큼 넣으면 걸리는 개월), interest_won, final_balance_won, capacity_balance_won(저축 여력대로 모은 기한 끝 금액), target_shortfall_won(기한 끝에 목표까지 부족한 금액), curve[] {month, balance_won, paid_won(이자를 뺀, 그때까지 넣은 돈), capacity_balance_won(저축 여력대로 모은 금액)}',
   BreakCompare: 'on, net_won(깨서 갚으면 남는 돈 = 아끼는 이자 − 잃는 이자 − 수수료. 0보다 작으면 손해), lost_interest_won, saved_interest_won, fee_won, basis[](비교 기준 문장), termination {account_id, input {on}, output {payout, payout_at_maturity}, valid_until}, prepayment {account_id, input {on, amount}, output {fee, interest_saved}, valid_until}',
   RentVsJeonse: 'deposit_won(전세 보증금), max_deposit_won(가진 돈과 대출 한도로 닿을 수 있는 최대 보증금), cash_won(가진 돈), own_won(보증금 중 내 돈), max_own_won(내 돈 조절 상한), cash_left_won(보증금에 넣고 남는 돈), cash_left_months(그 돈이 한 달 생활비의 몇 달치), loan_won(필요한 전세대출), loan_limit_won, funded_loan_won(한도 내 전세대출), over_limit_won(보증금 부족액), loan_rate_pct, current_rent_won(지금 월세), monthly_comparison_won {rent, jeonse, supported}(보증금 부족 시 비어 있음), decision {warning, label, amount_won, reserve_won}(보증금 부족 안내 또는 월 부담 차이와 비상금), jeonse_monthly_won(가정한 대출액 기준 전세 월 부담), saving_monthly_won(월세보다 덜 드는 돈. 0보다 작으면 더 든다), policy_available(지역·연령 조건 해당), policy {policy_id, name, rate_pct, jeonse_monthly_won, saving_monthly_won}(대구시 이자 지원을 받는 경우), loan_product_id, basis[](비교 기준 문장)',
@@ -76,45 +76,44 @@ const arg = (k, s, req) => k + (req.includes(k) ? '' : '?') + ': ' + (s.enum ? s
 const SCREENS = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../bank/reference/screens.json'), 'utf8')).map(x => '"' + x.screen_id + '"(' + x.title + ')').join(', ');
 // 틀 예시 셋. 구성이 서로 다르다는 것을 보여 준다. 함수·버튼 이름은 자리 표시라 정답 화면을 알려 주지 않는다
 const EXAMPLE = `## 틀 예시 (calc_tool, some_action은 자리 표시다. 위의 실제 은행 함수와 버튼을 쓴다. 구성은 질문마다 달라야 한다. 아래 셋을 그대로 따라 하지 않는다)
+세 예시는 첫 부품·색·배치가 모두 다르다. 상황에 맞는 것을 맨 위에 둔다. 모든 화면을 Stat으로 시작하지 않는다.
 
-예시 1: 결론 숫자 + 기준 대비 게이지 + 조절
+예시 1 (목표·달성): 게이지로 시작 + 결론 숫자 + 조절
 <a2ui>
 surface("ex1")
+gauge = Progress(label="목표 대비", value=calc_tool("total_won", $/amount), max=calc_tool("target_won", $/amount), unit="원", shape="ring", tone="green")
 head = Stat(label="1년 뒤 모이는 돈", value=calc_tool("total_won", $/amount), unit="원", size="lg", style="tinted", tone="teal")
-state = Tag(text="목표까지 조금 남았어요", status="warn")
-gauge = Progress(label="목표 대비", value=calc_tool("total_won", $/amount), max=calc_tool("target_won", $/amount), unit="원", shape="ring", tone="teal")
 control = Knobs("calc_tool")
 runLabel = Text("이 금액으로 자동이체 미리 보기")
 run = Button(runLabel, "primary", Event("some_action", {monthly_won: $/amount}))
 more = FollowUps(["기간을 2년으로 늘리면?", "지금 넣는 돈은 얼마야?"])
-root = Column([head, state, gauge, control, run, more])
+root = Column([gauge, head, control, run, more])
 </a2ui>
 
-예시 2: 숫자 둘 + 구성 + 일정 + 알림
+예시 2 (주의·일정과 구성): 주의 상자로 시작 + 구성 + 일정 + 접어 둔 기준
 <a2ui>
 surface("ex2")
-left = Stat(label="들어온 돈", value=calc_tool("in_won"), unit="원")
-right = Stat(label="나간 돈", value=calc_tool("out_won"), unit="원", tone="orange")
-top = Row([left, right])
+alert = Callout(title="알아 두세요", text=formatString("\${formatDate(value:\${calc_tool(pick:'next_on')}, format:'M월 d일')}에 큰 돈이 나가요"), status="warn")
 mix = Share(labels=calc_tool("parts[].label"), values=calc_tool("parts[].amount_won"), shape="donut", center="이번 달")
-plan = Timeline(dates=calc_tool("items[].on"), labels=calc_tool("items[].label"), values=calc_tool("items[].amount_won"))
-note = Callout(title="알아 두세요", text=formatString("\${formatDate(value:\${calc_tool(pick:'next_on')}, format:'M월 d일')}에 큰 돈이 나가요"), status="warn")
+plan = Timeline(dates=calc_tool("items[].on"), labels=calc_tool("items[].label"), values=calc_tool("items[].amount_won"), tone="orange")
+basis = Notes(items=calc_tool("basis"), title="계산 기준", fold=true)
 goLabel = Text("그 전에 알림 받기")
 go = Button(goLabel, "primary", Event("some_action", {on: calc_tool("next_on")}))
-root = Column([top, mix, plan, note, go])
+more = FollowUps(["다음 달은 어때?", "가장 큰 지출은 뭐야?"])
+root = Column([alert, mix, plan, basis, go, more])
 </a2ui>
 
-예시 3: 선택지 비교 + 변화 + 접어 둔 기준
+예시 3 (선택지 비교와 변화): 비교 카드로 시작 + 가장 적을 때를 찍은 곡선 + 조절 + 접어 둔 기준
 <a2ui>
 surface("ex3")
-head = Text(formatString("\${/years}년 뒤에는 두 번째가 \${formatWon(value:\${calc_tool(pick:'gap_won', years:\${/years})})} 더 남아요"))
 cards = Compare(labels=["지금처럼", "바꾸면"], values=calc_tool(["keep_won", "change_won"], $/years), unit="원", notes=["매달 그대로", "매달 조금 더"], tone="violet")
-trend = LineChart(labels=calc_tool("points[].year", $/years), values=calc_tool("points[].balance_won", $/years), labelUnit="년", shape="area", tone="violet")
-period = Slider("기간(년)", 1, 10, $/years, 9)
-basis = Notes(items=calc_tool("basis", $/years), title="계산 기준", fold=true)
+trend = LineChart(labels=calc_tool("points[].on", $/years), values=calc_tool("points[].balance_won", $/years), labelUnit="날짜", shape="area", mark="min", tone="violet")
+control = Knobs("calc_tool")
+basis = Notes(items=calc_tool("basis", $/years), title="비교 기준", fold=true)
 goLabel = Text("바꾸는 절차 보기")
 go = Button(goLabel, "primary", Event("some_action", {id: calc_tool("id", $/years)}))
-root = Column([head, cards, trend, period, basis, go])
+more = FollowUps(["기간을 늘리면?", "바꾸는 데 수수료가 있어?"])
+root = Column([cards, trend, control, basis, go, more])
 </a2ui>`;
 const BUTTONS = buttons.map(t => '  - ' + t.name + '(' + Object.entries(t.inputSchema.properties).map(([k, s]) => arg(k, s, t.inputSchema.required ?? [])).join(', ') + '): ' + t.description.split('.')[0]).join('\n');
 const INSTRUCTIONS = [
@@ -130,15 +129,16 @@ const INSTRUCTIONS = [
   '- 함수 표기는 두 가지다. 섞으면 값이 비거나 화면이 통째로 그려지지 않는다.',
   "  - formatString 글자 안: ${plan_goal(pick:'monthly_needed_won', goal_won:${/goal_won}, months:${/months})}처럼 '이름:값', 경로는 ${/months}",
   '  - 글자 밖(부품 인자, Event의 context): plan_goal("monthly_needed_won", $/goal_won, $/months)처럼 순서대로, 또는 이름=값. 경로는 $/months',
-  '- root에는 부품을 직접 만든다: root = Column([...]).',
+  '- 한 부품은 한 줄에 쓴다. 괄호 안에서 줄을 바꾸지 않는다. 첫 줄은 surface("이름")다.',
+  '- root에는 부품을 직접 만든다. 자식은 따옴표 없이 부품 이름만 쓴다: root = Column([head, chart]).',
   '- Slider의 label, min, max에는 글자와 숫자를 직접 넣는다. 부품 이름을 넣는 곳은 Button의 child와 Column·Row·Card·List의 자식뿐이다.',
   '- 조건을 바꾸는 값은 Slider를 데이터 모델 경로에 묶고 같은 경로를 함수 인자에 넣는다. 처음 값을 질문에서 알 수 없으면(하루 지출, 전세 보증금, 저축할 돈 등) 경로를 비워 둔다. 앱이 은행 기본값으로 채운다.',
   '',
   '### 화면 구성: 질문마다 다르게, 내용에 맞게',
   '- 정해진 순서나 틀은 없다. 다만 맨 위는 질문에 대한 결론이고, 맨 아래는 은행 기능 버튼과 FollowUps다.',
-  '- 결론은 은행 함수가 여러 데이터를 합쳐서 낸 값(쓸 수 있는 돈, 필요한 돈과 저축 여력, 남는 돈, 달라지는 부담)이다. Stat(size="lg")이나 짧은 한 문장으로 보여 준다. 계산 과정을 설명하는 문장으로 시작하지 않는다.',
+  '- 결론은 은행 계산에서 가져온다. 모든 화면을 Stat + Tag로 시작하지 말고, 한 화면의 Stat은 최대 두 개다. 부족·주의는 Callout(warn/bad)와 orange/red, 달성·여유는 Progress(ring/half)와 teal/green, 비교는 Compare와 violet/blue, 일정은 Timeline처럼 데이터와 상황이 첫 부품과 색을 결정한다.',
   '- 내용의 성격에 맞는 부품을 고른다:',
-  '  - 결론 숫자 하나 → Stat. 숫자 2~3개를 나란히 → Row 안에 Stat 여러 개',
+  '  - 결론 숫자 하나 → Stat. 세 개 이상의 근거 수치 → KeyValue',
   '  - 기준·목표·한도에 얼마나 찼나 → Progress (bar, ring, half 중에서)',
   '  - 전체가 어떻게 나뉘나 → Share (band, donut 중에서)',
   '  - 언제 무엇이 나가나 → Timeline',
@@ -149,11 +149,12 @@ const INSTRUCTIONS = [
   '  - 조건을 채웠나 → Checklist. 계산에 쓴 값 → KeyValue. 기준 문장 → Notes(title, fold=true)',
   '  - 주의·기회 한마디 → Callout. 상태 한 단어 → Tag',
   '- 시각 부품은 한 화면에 2~3가지를 섞고, 같은 부품을 두 번 넘게 쓰지 않는다. 숫자를 글자로만 늘어놓지 않는다.',
+  '- 복잡한 계산 화면에는 글자 목록(KeyValue·Notes)만 두지 말고 시각 부품(그래프·게이지·비율 띠·비교 카드·일정 등)을 1개 이상 넣는다.',
   '- 색(tone)과 모양(shape, style, size)은 내용에 맞게 고른다. 한 화면에 2~3색까지, 같은 뜻에는 같은 색. 모자람·손해·주의는 Tag나 Callout의 status(bad, warn)로 알린다.',
   '- 글은 짧게 쓴다. 한 문장에 숫자를 셋 넘게 넣지 않는다. 숫자는 부품이 보여 준다.',
   '- 슬라이더가 있으면 그 값에 따라 달라지는 부품(Stat, Progress, LineChart 등)에 같은 경로를 넣은 은행 함수를 쓴다.',
   '- 고를 값이 2~4개로 정해져 있으면(기간 1년·2년·3년 등) Slider 대신 Choice를 쓴다. 묶는 방법은 Slider와 같다.',
-  '- 총액을 여러 곳에 나눌 때는 AmountSlider의 max에 은행 도구가 돌려주는 남은 한도를 연결하고, Share로 배분액을 보여 준다.',
+  '- Split은 앱이 조절과 구성 띠(Share)를 함께 펼친다. Split을 쓰는 화면에는 Share를 별도로 넣지 않는다.',
   '- 단순 조회 질문에는 슬라이더와 그래프를 넣지 않는다.',
   '',
   '### 규제',
