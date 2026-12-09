@@ -50,5 +50,23 @@
     "screen_id": "standing_orders",
     "title": "자동이체 관리",
     "params": []
+  },
+  {
+    "screen_id": "installment_apply",
+    "title": "적금 가입",
+    "params": [
+      {
+        "name": "product_id",
+        "type": "string"
+      },
+      {
+        "name": "monthly_won",
+        "type": "number"
+      },
+      {
+        "name": "term_months",
+        "type": "number"
+      }
+    ]
   }
 ]

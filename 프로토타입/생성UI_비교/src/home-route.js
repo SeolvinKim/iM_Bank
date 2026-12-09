@@ -144,13 +144,15 @@ export function lookupHome(route, bank, { won, day }) {
   }
   const { result: r } = bank.call('get_overview');
   if (!r) return fallback();
+  const fullDay = s => (/^\d{4}-\d\d-\d\d/.test(s) ? `${s.slice(0, 4)}년 ${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일` : day(s));
+  const dayWithYear = s => (/^\d{4}-\d\d-\d\d/.test(s) && r.as_of && s.slice(0, 4) !== r.as_of.slice(0, 4) ? fullDay(s) : day(s));
   const loan = r.loans[0], savings = r.savings.find(x => x.paid_count) ?? r.savings[0];
   const [message, destination, args] = {
-    card: [r.card_bill && `${day(r.card_bill.due_on)}에 ${won(r.card_bill.amount_won)}이 나갈 예정이에요.`, 'card_bill'],
-    loan: [loan && `${loan.name}의 다음 납입일은 ${day(loan.next_on)}이고, 예정 금액은 ${won(loan.next_amount_won)}이에요.`, 'account_detail', { account_id: loan?.account_id }],
-    maturity: [savings && `${savings.name} 만기일은 ${day(savings.maturity_on)}이에요.`, 'account_detail', { account_id: savings?.account_id }],
+    card: [r.card_bill && `${dayWithYear(r.card_bill.due_on)}에 ${won(r.card_bill.amount_won)}이 나갈 예정이에요.`, 'card_bill'],
+    loan: [loan && `${loan.name}의 다음 납입일은 ${dayWithYear(loan.next_on)}이고, 예정 금액은 ${won(loan.next_amount_won)}이에요.`, 'account_detail', { account_id: loan?.account_id }],
+    maturity: [savings && `${savings.name} 만기일은 ${fullDay(savings.maturity_on)}이에요.`, 'account_detail', { account_id: savings?.account_id }],
     auto: [r.standing_orders.length && `등록된 자동이체는 ${r.standing_orders.length}건이에요.`, 'standing_orders'],
-    salary: [r.salary && `마지막 급여는 ${day(r.salary.last_on)}에 들어왔고, 다음 예상일은 ${day(r.salary.next_on)}이에요.`, 'tx_history', { keyword: '급여' }],
+    salary: [r.salary && `마지막 급여는 ${dayWithYear(r.salary.last_on)}에 들어왔고, 다음 예상일은 ${dayWithYear(r.salary.next_on)}이에요.`, 'tx_history', { keyword: '급여' }],
   }[route.topic];
   return { message: message || '확인할 수 있는 내역이 없어요.', action: link(destination, args) };
 }

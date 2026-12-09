@@ -21,7 +21,7 @@ export const PARTS = {
     req: ['text'], props: { text: { t: 'string' }, status: { e: STATUS, d: 'good 좋음, warn 주의, bad 모자람·손해, info 안내(기본 neutral)' } } },
   // (TextCallout)
   Callout: { d: '눈에 띄게 알릴 한두 문장 상자. 주의할 점, 기회, 조건을 알릴 때. 한 화면에 하나만.',
-    req: ['text'], props: { title: { t: 'string' }, text: { t: 'string' }, status: { e: STATUS, d: '기본 info' } } },
+    req: ['text'], props: { title: { t: 'string' }, text: { t: 'string' }, status: { t: 'string', d: 'info 안내, good 좋음, warn 주의, bad 모자람·손해, neutral 중립(기본 info). 은행 status_card.status 연결 가능' } } },
   // (RadialChart, Percentage)
   Progress: { d: '목표·한도·기준에 얼마나 찼는지. 예: 저축 여력 54만 / 필요한 돈 103만, 카드 실적 24만 / 30만. 기준을 넘으면 넘친 만큼을 진한 색으로 겹쳐 보여 준다.',
     req: ['value', 'max'], props: {

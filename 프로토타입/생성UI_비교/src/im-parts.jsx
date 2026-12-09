@@ -5,7 +5,7 @@ import { line as d3line, area as d3area, curveBasis, curveLinear } from 'd3-shap
 import { z } from 'zod';
 import { CommonSchemas } from '@a2ui/web_core/v1_0';
 import { createComponentImplementation } from '@a2ui/react';
-import { PARTS } from './parts.js';
+import { PARTS, STATUS } from './parts.js';
 
 /* ── 글자 표기 ── */
 export const num = n => Math.round(n).toLocaleString('ko-KR');
@@ -17,6 +17,7 @@ export function formatWon(v) {
   return (v < 0 ? '-' : '') + [eok && num(eok) + '억', rest && num(rest) + '만'].filter(Boolean).join(' ') + ' 원';
 }
 export const formatDay = s => (/^\d{4}-\d\d-\d\d/.test(s) ? `${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일` : String(s ?? ''));
+export const formatFullDay = s => (/^\d{4}-\d\d-\d\d/.test(s) ? `${s.slice(0, 4)}년 ${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일` : String(s ?? ''));
 // 날짜 목록에 오늘에서 11개월 넘게 떨어진 날이 있으면 "2027.12.2"처럼 연도까지, 아니면 "12월 2일"
 // shortcut: 기기의 오늘을 쓴다. 은행 기준일(as_of)을 화면에 넘기게 되면 그 날로 바꾼다
 const far = s => Math.abs(Date.parse(String(s).slice(0, 10)) - Date.now()) > 330 * 864e5;
@@ -160,9 +161,11 @@ export const IM_PARTS = [
     </div>
   )),
   part('Tag', p => <span className={'im-tag ' + (p.status ?? 'neutral')}>{MARK[p.status] && <i>{MARK[p.status]}</i>}{p.text}</span>),
-  part('Callout', p => !p.title && !p.text ? null : (
-    <div className={'im-callout ' + (p.status ?? 'info')}><i>{MARK[p.status ?? 'info']}</i><p>{p.title && <b>{p.title}</b>}{p.text}</p></div>
-  )),
+  part('Callout', p => {
+    if (!p.text) return null;
+    const st = STATUS.includes(p.status) ? p.status : 'info';
+    return <div className={'im-callout ' + st}><i>{MARK[st]}</i><p>{p.title && <b>{p.title}</b>}{p.text}</p></div>;
+  }),
   part('Progress', p => {
     const v = Number(p.value) || 0, max = Number(p.max) || 1, f = v / max, text = <b>{fmt(v, p.unit)} <small>/ {fmt(max, p.unit)}</small></b>, pct = Math.round(f * 100) + '%';
     const over = f > 1 ? Math.min(1, Math.max(f - 1, 0.03)) : 0; // 기준을 넘으면 넘친 만큼을 진한 색으로 겹친다. 1%처럼 작아도 보이게 최소 3%로 그린다

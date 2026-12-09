@@ -217,6 +217,10 @@ export function repair(text, F, { args = {}, question = '', tool: selected, resu
     if (c0 && /^[A-Z]/.test(c0.fn) && parts.length && !parts.includes(c0.fn)) { drop(s, '없는 부품 ' + c0.fn); continue; }
     if (c0?.fn !== 'FollowUps' && [...s.raw.matchAll(/"((?:[^"\\]|\\.)*)"/g)].some(m => ADVICE.test(m[1]))) { drop(s, '권유 문구(G7)'); continue; }
     if (c0?.fn === 'Compare' && c0.args.some(a => a.key === 'best')) { s.raw = 'Compare(' + c0.args.filter(a => a.key !== 'best').map(a => (a.key ? a.key + '=' : '') + a.raw).join(', ') + ')'; diag.unbest++; }
+    // 조절 값에 따라 결론이 바뀌는 계산의 Callout은 고정 문구 대신 은행의 실시간 status_card에 연결한다
+    if (selected && f?.controls.length && f.paths.includes('status_card.text') && c0?.fn === 'Callout' && !/["'](?:status_card\.text|decision\.warning)["']/.test(s.raw)) {
+      s.raw = `Callout(title=${tool}("status_card.title"), text=${tool}("status_card.text"), status=${tool}("status_card.status"))`;
+    }
     let bad = '';
     // 없는 칸이면 끝이 같은 칸이 하나뿐일 때 그 칸으로 채운다(year_prepay_net_won → allocation.year_prepay_net_won)
     const full = (t, p) => {
@@ -276,7 +280,12 @@ export function repair(text, F, { args = {}, question = '', tool: selected, resu
           : vals0.raw.replace(/pick=\[[^\]]*\]/, 'pick=' + JSON.stringify([...picked.map(x => x.pick), ...rest]));
         const ls = arg('labels'), old = strs(ls?.raw);
         if (old?.length === picked.length) ls.raw = JSON.stringify([...old, ...rest.map(() => '')]);
-        c.args.splice(0, c.args.length, ...c.args.filter(a => a.key !== 'notes'));
+        const notesPath = group.replace(/_won$/, '_notes'), nextArgs = c.args.filter(a => a.key !== 'notes');
+        if (f?.paths.includes(notesPath)) {
+          const notesCall = items ? items[0].replace(/pick="[^"]*"/, `pick="${notesPath}"`) : vals0.raw.replace(/pick=\[[^\]]*\]/, `pick="${notesPath}"`);
+          nextArgs.push({ key: 'notes', raw: notesCall });
+        }
+        c.args.splice(0, c.args.length, ...nextArgs);
         diag.completed += rest.length;
       }
     }

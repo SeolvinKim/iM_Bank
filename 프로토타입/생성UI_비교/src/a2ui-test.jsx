@@ -1,8 +1,9 @@
 // A2UI 정답 화면, 부품 견본, 모델이 생성한 화면을 보는 대시보드다.
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ImPane, imPrompt, imAsk, routerPrompt, parseRoute, situationFor, fix, homeScreen, calculationFor } from './im.jsx';
+import { ImPane, imPrompt, imAsk, routerPrompt, parseRoute, situationFor, fix, homeScreen, calculationFor, formatWon, formatDay } from './im.jsx';
 import { SCENARIOS, PERSONAS } from '../../bank/load.ts';
+import { homeBank, lookupHome } from './home-route.js';
 import { GALLERY } from './gallery.js';
 import { HomeChat, SimpleAnswer } from './home-chat.jsx';
 import examplesMd from '../../../설계/catalog/a2ui_examples.md?raw';
@@ -59,7 +60,13 @@ function App() {
     CASES.forEach(async c => {
       const rec = latest(c.sc.id, src, c.p), full = rec && await read(rec);
       if (!active) return;
-      if (full?.way === 'home_simple') return patch(c.key, { text: '', simple: full.byPersona[c.p], streaming: false, runId: rec.stamp, ms: full.metrics.router, err: full.err, sit: '' });
+      if (full?.way === 'home_simple') {
+        const savedSimple = full.byPersona[c.p];
+        const fresh = savedSimple?.route?.kind === 'simple' && savedSimple.route.target
+          ? { ...lookupHome(savedSimple.route, homeBank[c.p], { won: formatWon, day: formatDay }), route: savedSimple.route, fallbackUsed: savedSimple.fallbackUsed }
+          : savedSimple;
+        return patch(c.key, { text: '', simple: fresh, streaming: false, runId: rec.stamp, ms: full.metrics.router, err: full.err, sit: '' });
+      }
       // v3 기록은 원문을 지금의 수리 단계로 다시 고쳐 그린다. 수리를 고치면 모델을 다시 부르지 않고 효과를 본다
       // home_v4부터는 고객별 화면이 있다. 원문을 지금의 수리기로 그 고객 계산에 맞춰 다시 그린다. 수리를 고치면 모델을 다시 부르지 않고 효과를 본다
       const saved = full?.byPersona?.[c.p], again = saved?.route && full.raw && homeScreen(full.raw, saved.route, c.sc.utterances[0], ANSWERS, calculationFor(c.p, saved.route).result);

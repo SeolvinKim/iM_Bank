@@ -172,6 +172,43 @@ test('스키마 문서(1~6장)와 types.ts의 타입 이름이 같고, 도구 �
   for (const t of TOOLS) assert.ok(tsNames.has(t.output.replace('[]', '')), t.id + ' 출력 ' + t.output);
 });
 
+test('조절값에 따라 은행 status_card 방향이 바뀌고 대구시 지원은 미확인·가정을 명시한다', () => {
+  const s = createSession();
+  const goalOver = ok(s.call('plan_goal', { goal_won: 50_000_000, months: 36 })) as GoalPlan;
+  const goalFit = ok(s.call('plan_goal', { goal_won: 20_000_000, months: 60 })) as GoalPlan;
+  assert.equal(goalOver.status_card.status, 'warn');
+  assert.equal(goalFit.status_card.status, 'good');
+  assert.match(goalFit.status_card.title, /여력 안/);
+
+  const mvOk = ok(s.call('compare_rent_vs_jeonse')) as RentVsJeonse;
+  assert.match(mvOk.status_card.title, /미확인/);
+  assert.match(mvOk.monthly_comparison_notes[2], /미확인/);
+  assert.ok(!situationOf('compare_rent_vs_jeonse', mvOk).includes('이자 지원 대상'));
+  const mvShort = ok(s.call('compare_rent_vs_jeonse', { deposit_won: 150_000_000 })) as RentVsJeonse;
+  assert.equal(mvShort.status_card.status, 'bad');
+  assert.match(mvShort.status_card.title, /부족/);
+
+  const fundShort = ok(s.call('check_emergency_fund', { target_months: 6 })) as EmergencyFund;
+  const fundOk = ok(s.call('check_emergency_fund', { target_months: 2 })) as EmergencyFund;
+  assert.equal(fundShort.status_card.status, 'warn');
+  assert.equal(fundOk.status_card.status, 'good');
+
+  const moveGain = ok(s.call('simulate_debit_day', { day: 26, daily_spend_won: 20_000 })) as DebitDayMove;
+  const moveTight = ok(s.call('simulate_debit_day', { day: 1, daily_spend_won: 100_000 })) as DebitDayMove;
+  assert.equal(moveGain.status_card.status, 'good');
+  assert.equal(moveTight.status_card.status, 'bad');
+
+  const spOver = ok(s.call('split_salary', { save_won: 2_000_000 })) as SalarySplit;
+  const spOk = ok(s.call('split_salary', { save_won: 100_000 })) as SalarySplit;
+  assert.equal(spOver.status_card.status, 'bad');
+  assert.equal(spOk.status_card.status, 'good');
+
+  const w3 = ok(s.call('preview_open_installment', { product_id: goalOver.product_id, monthly_won: 300_000, term_months: 12 })) as { screen_id?: string; auth: number; fields: { label: string; value: string }[] };
+  assert.equal(w3.screen_id, 'installment_apply');
+  assert.equal(w3.auth, 1);
+  assert.ok(w3.fields.some(f => /약관|상품설명/.test(String(f.value))));
+  assert.equal(TOOLS.find(t => t.id === 'W3')?.effect, 'handoff');
+});
 
 for (const { name } of TOOLS.filter(t => t.call === 'model' && !['find_payments', 'get_overview'].includes(t.name))) {
   test(`${name}: 세 고객의 상황 요약은 비어 있지 않고 숫자·권유가 없다`, () => {

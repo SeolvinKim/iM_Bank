@@ -159,12 +159,13 @@ export type BalanceProjection = {
   pace: { daily_won: Won; min_balance_won: Won; short_on?: DateStr };   // 이번 달 실제 쓰는 속도로 굴렸을 때
 };
 export type PrefCheck = { account_id: Id; items: { condition_id: Id; label: string; status: PrefStatus; months_met?: number; missing?: string; rate_add: RatePct }[]; conditions_total: number; conditions_met: number; conditions_unmet: number; missed_rate: RatePct; missed_interest_won: Won; deadline_on: DateStr };
-export type GoalPlan = { goal_won: Won; months: number; rate_pct: RatePct; product_id: Id; start_won: Won; monthly_needed_won: Won; capacity_won: Won; capacity_message: string; within_capacity: boolean; over_capacity_won: Won; months_within_capacity?: number; interest_won: Won; final_balance_won: Won; capacity_balance_won: Won; target_shortfall_won: Won; curve: { month: number; balance_won: Won; paid_won: Won; capacity_balance_won: Won }[] };
+export type GoalPlan = { goal_won: Won; months: number; rate_pct: RatePct; product_id: Id; start_won: Won; monthly_needed_won: Won; capacity_won: Won; capacity_message: string; within_capacity: boolean; over_capacity_won: Won; months_within_capacity?: number; interest_won: Won; final_balance_won: Won; capacity_balance_won: Won; target_shortfall_won: Won; status_card: { status: 'info' | 'good' | 'warn' | 'bad'; title: string; text: string }; curve: { month: number; balance_won: Won; paid_won: Won; capacity_balance_won: Won }[] };
 export type BreakCompare = { on: DateStr; termination: Quote; prepayment: Quote; lost_interest_won: Won; saved_interest_won: Won; fee_won: Won; net_won: Won; basis: string[] };
 export type RentVsJeonse = {
   deposit_won: Won; max_deposit_won: Won; cash_won: Won; own_won: Won; cash_left_won: Won; cash_left_months: number; loan_won: Won; loan_limit_won: Won; over_limit_won: Won; loan_rate_pct: RatePct;
-  max_own_won: Won; funded_loan_won: Won; monthly_comparison_won: { rent?: Won; jeonse?: Won; supported?: Won }; policy_available: boolean;
+  max_own_won: Won; funded_loan_won: Won; monthly_comparison_won: { rent?: Won; jeonse?: Won; supported?: Won }; monthly_comparison_notes: string[]; policy_available: boolean;
   decision: { warning?: string; label?: string; amount_won?: Won; reserve_won?: Won };
+  status_card: { status: 'info' | 'good' | 'warn' | 'bad'; title: string; text: string };
   current_rent_won: Won; jeonse_monthly_won: Won; saving_monthly_won: Won;
   policy?: { policy_id: Id; name: string; rate_pct: RatePct; jeonse_monthly_won: Won; saving_monthly_won: Won };
   loan_product_id: Id; basis: string[];
@@ -172,6 +173,7 @@ export type RentVsJeonse = {
 export type SalarySplit = {
   salary_day?: number; income_won: Won; fixed_won: Won; fixed_items: { label: string; amount_won: Won }[]; living_won: Won;
   saving_now_won: Won; max_save_won: Won; save_won: Won; left_won: Won; parts: { label: string; amount_won: Won }[];
+  status_card: { status: 'info' | 'good' | 'warn' | 'bad'; title: string; text: string };
 };
 export type Overview = {
   as_of: DateStr;
@@ -186,6 +188,7 @@ export type HabitCut = {       // 습관 하나(구독·카페·배달)를 줄�
   cut_pct: number; saved_monthly_won: Won; saved_year_won: Won; interest_won: Won; year_total_won: Won; rate_pct: RatePct; product_id: Id;
   capacity_now_won: Won; capacity_after_won: Won;
   card?: { threshold_won: Won; avg_spend_won: Won; after_won: Won; below_now: boolean; below_after: boolean; interest_won: Won };   // 줄이면 카드 실적 우대조건 기준 아래로 내려가는지
+  status_card?: { status: 'info' | 'good' | 'warn' | 'bad'; title: string; text: string };
 };
 export type InstallmentVsSave = {   // 카드 할부로 사기와 같은 금액을 모아서 사기
   price_won: Won; months: number; card_id: Id; fee_rate_pct: RatePct; installment_monthly_won: Won; installment_fee_won: Won; installment_total_won: Won;
@@ -225,6 +228,7 @@ export type MaturityPayoff = { // 예적금 만기 돈으로 대출 만기 상�
 export type EmergencyFund = {  // 수입이 끊겨도 버티는 개월 수
   monthly_spend_won: Won; demand_won: Won; deposit_won: Won; installment_won: Won; months_demand: number; months_liquid: number; months_all: number;
   target_months: number; target_won: Won; short_won: Won; monthly_to_target_won: Won;
+  status_card: { status: 'info' | 'good' | 'warn' | 'bad'; title: string; text: string };
 };
 export type DebitDayMove = {   // 자동이체 날짜를 옮기기 전과 후의 통장 잔액(월급 포함 40일)
   order_id: Id; payee: string; amount_won: Won; from_day: number; day: number; salary_day: number; daily_spend_won: Won;
@@ -232,6 +236,7 @@ export type DebitDayMove = {   // 자동이체 날짜를 옮기기 전과 후의
   points_before: { on: DateStr; balance_won: Won }[]; points_after: { on: DateStr; balance_won: Won }[];
   min_before_won: Won; min_before_on: DateStr; min_after_won: Won; min_after_on: DateStr; gain_won: Won; short_before_on?: DateStr; short_after_on?: DateStr;
   short_before_won: Won; short_after_won: Won;
+  status_card: { status: 'info' | 'good' | 'warn' | 'bad'; title: string; text: string };
 };
 export type CardTarget = {     // 카드 실적 우대조건까지 이번 달 남은 금액
   account_id: Id; condition_id: Id; label: string; threshold_won: Won; spent_won: Won; remaining_won: Won; deadline_on: DateStr; days_left: number;
@@ -243,6 +248,7 @@ export type Preview = {
   auth: 0 | 1 | 2;
   input: Record<string, unknown>;
   fields: { label: string; value: string | number; unit?: 'won' | 'pct' | 'date' }[];
+  screen_id?: Id;
   reason?: string;
 };
 export type Handoff = { screen_id: Id; params: Record<string, string | number>; auth: 0 | 1 | 2 };

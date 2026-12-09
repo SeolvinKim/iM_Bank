@@ -7,7 +7,7 @@ const RULES: Record<string, (r: R) => (string | false | undefined)[]> = {
   plan_goal: r => [r.capacity_won <= 0 ? '저축 여력 없음' : r.within_capacity ? '저축 여력 안에서 가능' : '저축 여력을 넘음'],
   split_bonus: r => [r.emergency.months_now < EMERGENCY_MONTHS ? '비상금 부족' : '비상금 충분', r.prepay ? '대출 있음' : '대출 없음',
     r.prepay && (r.yearly_per_million_won.prepay > r.yearly_per_million_won.deposit ? '연간 상환 절감액이 예금 이자보다 큼' : r.yearly_per_million_won.prepay < r.yearly_per_million_won.deposit ? '연간 예금 이자가 상환 절감액보다 큼' : '연간 상환 절감액과 예금 이자가 같음')],
-  compare_rent_vs_jeonse: r => [r.over_limit_won > 0 ? '보증금 부족' : '보증금 마련 가능', r.over_limit_won <= 0 && r.cash_left_months < 1 && '보증금을 내면 비상금이 거의 안 남음', r.policy_available && '이자 지원 대상'],
+  compare_rent_vs_jeonse: r => [r.over_limit_won > 0 ? '보증금 부족' : '보증금 마련 가능', r.over_limit_won <= 0 && r.cash_left_months < 1 && '보증금을 내면 비상금이 거의 안 남음', r.policy_available && '이자 지원 지역·연령 해당(자격 미확인)'],
   simulate_debit_day: r => [r.min_before_won < 0 ? '지금 이체일이면 잔액 부족' : '지금도 잔액 부족 없음', r.gain_won > 0 ? '옮기면 최저 잔액이 늘어남' : r.gain_won < 0 ? '옮기면 최저 잔액이 줄어듦' : '옮겨도 최저 잔액이 같음'],
   compare_installment_vs_save: r => [r.burden_pct >= 100 ? '할부금이 저축 여력을 넘음' : '할부금은 저축 여력 안', r.save_fast && '여력을 모으면 더 빨리 살 수 있음'],
   project_balance: r => [r.short_on ? '월급 전에 잔액 부족' : '월급까지 잔액 여유', r.pace?.short_on && '이번 달 속도면 월급 전 잔액 부족'],

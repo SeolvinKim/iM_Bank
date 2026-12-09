@@ -258,8 +258,12 @@
 .im-todo input:checked::after{content:"✓";color:#fff;font-size:13px;font-weight:780}
 .im-todo input:checked+span{opacity:.55}
 
-/* ── 앱 고정 확인 화면 ── */
-.im-sheet{position:sticky;bottom:0;margin:14px -16px -18px;padding:18px 16px;border-radius:20px 20px 18px 18px;background:#fff;box-shadow:0 -8px 28px rgba(21,42,60,.2);border-top:1px solid var(--hair)}
+/* ── 앱 고정 확인 화면(모달) 및 이동 화면 ── */
+.im-sheet-backdrop{--ink:#152a3c;--hair:#e6ecf1;--ease-out:cubic-bezier(0.23,1,0.32,1);
+  position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;padding:12px;
+  background:rgba(21,42,60,.45);touch-action:none;overscroll-behavior:contain;color:var(--ink);font-variant-numeric:tabular-nums}
+.im-sheet{padding:18px 16px;border-radius:20px;background:#fff;box-shadow:0 4px 20px rgba(21,42,60,.14);border:1px solid var(--hair,#e6ecf1)}
+.im-sheet-backdrop .im-sheet{width:100%;max-width:420px;max-height:calc(100dvh - 24px);overflow:auto;margin:0;border-radius:22px;box-shadow:0 12px 36px rgba(21,42,60,.28);outline:none}
 .im-sheet .t{margin:0 0 10px;font-weight:780;font-size:17px;letter-spacing:-.02em}
 .im-sheet dl{margin:0;display:grid;gap:6px}
 .im-sheet dl div{display:flex;justify-content:space-between;gap:12px;font-size:15px}
@@ -267,8 +271,10 @@
 .im-sheet .no{color:#a33439;font-weight:700;margin:10px 0 0}
 .im-sheet .ok{color:#185bb0;font-weight:700;margin:12px 0 0}
 .im-sheet .act{display:flex;gap:8px;margin-top:14px}
-.im-sheet .act button{flex:1;min-height:48px;border:1px solid var(--hair);border-radius:12px;padding:11px;background:#fff;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;transition:transform 140ms var(--ease-out)}
+.im-sheet .act button{flex:1;min-height:48px;border:1px solid var(--hair,#e6ecf1);border-radius:12px;padding:11px;background:#fff;font:inherit;font-weight:700;color:var(--ink,#152a3c);cursor:pointer;transition:transform 140ms var(--ease-out,cubic-bezier(0.23,1,0.32,1))}
 .im-sheet .act .go{flex:2;border-color:transparent;background:linear-gradient(180deg,#2c70c8,#185bb0);color:#fff}
+.im-sheet button:active:not(:disabled){transform:scale(.97)}
+.im-sheet button:focus-visible{outline:2px solid #185bb0;outline-offset:2px}
 
 /* ── 누르는 촉감과 진입 모션 ── */
 .im :is(.a2ui-button,.im-follow button,.im-choice button,.im-steps button,.im-sheet button):active:not(:disabled){transform:scale(.97)}
@@ -286,7 +292,7 @@
   .im a2ui-basic-column>*{animation:im-fade 200ms ease-out both}
   .im *,.im *::before,.im *::after{transition-property:opacity,background-color,border-color,color,box-shadow !important}
   .im input[type=range]::-webkit-slider-thumb{transition-property:box-shadow !important}
-  .im :is(.a2ui-button,button):active:not(:disabled){transform:none}
+  .im :is(.a2ui-button,button):active:not(:disabled),.im-sheet button:active:not(:disabled){transform:none}
   .im-bars.vertical li[data-active] b,.im-share .band i[data-on]{transform:none}
 }
 @keyframes im-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}

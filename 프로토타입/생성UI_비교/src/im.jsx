@@ -2,6 +2,7 @@
 // 숫자는 가짜 은행(프로토타입/bank)이 만든다. 슬라이더가 값을 바꾸면 은행 함수가 AI 없이 다시 계산된다.
 // 버튼을 누르면 앱이 은행 기능을 불러 고정 확인 화면(Sheet)을 띄운다. 확인 화면은 AI가 만들지 않는다.
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { z } from 'zod'; // A2UI와 같은 zod 3이어야 한다. 4와 섞이면 스키마가 깨진다(package.json)
 import { MessageProcessor, createFunctionImplementation } from '@a2ui/web_core';
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
@@ -14,10 +15,10 @@ import { repair } from './repair.js';
 import { situationOf } from '../../bank/situation.ts';
 import { TOOLS, REF, SCENARIOS, PERSONAS } from '../../bank/load.ts';
 import { homeBank } from './home-route.js';
-import { IM_PARTS, num, formatWon, formatDay } from './im-parts.jsx';
+import { IM_PARTS, num, formatWon, formatDay, formatFullDay } from './im-parts.jsx';
 import './im.css';
 
-export { formatWon, formatDay };
+export { formatWon, formatDay, formatFullDay };
 
 // 가상 고객마다 은행 하나. 화면 칸(ImPane)이 persona로 고른다. 기본은 김
 const SESSIONS = homeBank;
@@ -123,7 +124,8 @@ export function imPrompt(route) {
   // 출력 구조에 이 값들이 있으면 빠뜨리지 않는다. 상황 낱말은 질문 쪽에 붙으므로 지시문은 계산마다 같다
   const keep = [
     has('pace.short_on') && "상황에 '이번 달 속도면 월급 전 잔액 부족'이 있으면 맨 위 Callout(status=\"warn\")에 이번 달 하루 지출(pace.daily_won)과 잔액이 바닥나는 날(pace.short_on)을 먼저 알린다. 나갈 돈(debits_total_won)·쓸 수 있는 돈(spendable_won)·하루에 쓸 수 있는 돈(safe_daily_won)도 넣는다",
-    has('monthly_comparison_won.supported') && "상황에 '이자 지원 대상'이 있으면 Compare에 monthly_comparison_won.rent, monthly_comparison_won.jeonse, monthly_comparison_won.supported 셋을 모두 넣는다. 닿을 수 있는 최대 보증금(max_deposit_won)과 남는 돈이 몇 달치인지(cash_left_months, 개월)도 보인다",
+    has('monthly_comparison_won.supported') && "상황에 '이자 지원 지역·연령 해당(자격 미확인)'이 있으면 Compare에 monthly_comparison_won.rent, monthly_comparison_won.jeonse, monthly_comparison_won.supported 셋과 notes=compare_rent_vs_jeonse(\"monthly_comparison_notes\", ...)를 넣는다. 지원 확정·적용으로 단정하지 않는다. 닿을 수 있는 최대 보증금(max_deposit_won)과 남는 돈이 몇 달치인지(cash_left_months, 개월)도 보인다",
+    has('status_card.text') && '조절 값에 따라 결론이 바뀌는 알림 상자(Callout)는 문장을 직접 쓰지 않고 은행이 계산한 status_card.title, status_card.text, status_card.status를 그대로 연결한다',
     has('saved_interest_won') && has('lost_interest_won') && has('fee_won') && "상황이 '순금액 양수'면 아끼는 이자(saved_interest_won)가 어떻게 나뉘는지 Share(shape=\"band\", tones=[\"green\", \"orange\", \"red\"])로 보인다. 조각은 net_won, lost_interest_won, fee_won 셋이고 그 합이 아끼는 이자다. saved_interest_won은 조각에 넣지 않는다",
     series.length && (has('min_before_won') || has('min_balance_won')) && `LineChart에 mark="min"을 넣고 가장 적을 때 금액(${['min_before_won', 'min_after_won', 'min_balance_won'].filter(has).join(', ')})을 함께 보인다`,
     has('yearly_per_million_won.prepay') && '100만 원을 1년 두면 상환으로 아끼는 이자와 예금 이자를 Compare로 나란히 보인다. Compare의 values는 yearly_per_million_won.prepay, yearly_per_million_won.deposit 두 칸이다(배분액에 따른 allocation 값이 아니다). 비상금이 몇 달치인지(emergency.months_now, emergency.months_after)도 보이고 개월 단위를 붙인다(KeyValue에 원과 섞이면 units)',
@@ -189,28 +191,51 @@ export function homeScreen(text, route, question, answers, result) {
   return reference ? { text: prepare(reference), route, fallbackUsed: true } : null;
 }
 
-/* ── 앱 고정 확인 화면: 은행이 돌려준 미리 보기만 보여 준다 ── */
+/* ── 앱 고정 확인 화면: 배경 조작을 막는 모달로 은행 미리 보기만 보여 준다 ── */
 const AUTH = ['확인', '앱 비밀번호로 승인', 'Face ID로 승인'];
-const show = f => (f.unit === 'won' ? num(f.value) + '원' : f.unit === 'date' ? formatDay(f.value) : f.unit === 'pct' ? '연 ' + f.value + '%' : String(f.value));
+const show = f => (f.unit === 'won' ? num(f.value) + '원' : f.unit === 'date' ? (String(f.value).slice(0, 4) !== TODAY.slice(0, 4) ? formatFullDay(f.value) : formatDay(f.value)) : f.unit === 'pct' ? '연 ' + f.value + '%' : String(f.value));
 // 확인 화면에 보일 인자 이름과 값. 계좌 번호(acc_…)는 내부 코드라 그 고객의 계좌 이름으로 바꾼다
 export const sheetParam = (key, value, accounts = []) => ({ label: { keyword: '검색어', from: '시작일', to: '끝일', product_id: '상품', account_id: '계좌' }[key] ?? key,
   value: key === 'account_id' ? accounts.find(a => a.account_id === value)?.product_name ?? value : value });
 export function Sheet({ sheet, onClose, onNavigate, accounts }) {
   const [done, setDone] = useState(false);
+  const dialogRef = useRef(null), closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const prev = document.activeElement;
+    dialogRef.current?.focus();
+    const onKey = e => { if (e.key === 'Escape') closeRef.current?.(); };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (prev && typeof prev.focus === 'function' && prev.isConnected) prev.focus();
+    };
+  }, []);
   const tool = TOOLS.find(t => t.name === sheet.name), r = sheet.result ?? {};
   const screen = REF.screens.find(s => s.screen_id === r.screen_id);
   const fields = r.fields ?? (screen ? Object.entries(r.params ?? {}).map(([key, value]) => sheetParam(key, value, accounts))
     : r.output ? [{ label: '예상 한도', value: r.output.limit, unit: 'won' }, { label: '예상 금리', value: r.output.rate, unit: 'pct' }, { label: '유효 기간', value: r.output.valid_until, unit: 'date' }] : []);
   const blocked = !sheet.ok || r.status === 'blocked';
-  return (
-    <div className="im-sheet" role="dialog" aria-label="확인 화면">
-      <p className="t">{screen ? screen.title + ' 화면으로 이동' : tool?.description.split('.')[0] ?? sheet.name}</p>
-      <dl>{fields.map(f => <div key={f.label}><dt>{f.label}</dt><dd>{show(f)}</dd></div>)}</dl>
-      {blocked && <p className="no">{r.reason ?? '은행이 받지 않은 요청: ' + (sheet.issues ?? []).join(', ')}</p>}
-      {done ? <p className="ok">승인 요청됨. 시연이라 실제로 실행하지 않는다</p>
-        : <div className="act"><button type="button" onClick={onClose}>닫기</button>{!blocked && <button type="button" className="go" onClick={() => screen && onNavigate ? onNavigate(r) : setDone(true)}>{screen ? '이동' : AUTH[r.auth ?? tool?.auth ?? 0]}</button>}</div>}
+  const title = screen && r.fields ? `${screen.title} 조건 확인` : screen ? `${screen.title} 화면으로 이동` : tool?.description.split('.')[0] ?? sheet.name;
+  const goLabel = screen ? (r.fields ? `${screen.title} 화면으로 이동` : '이동') : AUTH[r.auth ?? tool?.auth ?? 0];
+  const modal = (
+    <div className="im-sheet-backdrop" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div ref={dialogRef} className="im-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
+        <p className="t">{title}</p>
+        <dl>{fields.map(f => <div key={f.label}><dt>{f.label}</dt><dd>{show(f)}</dd></div>)}</dl>
+        {blocked && <p className="no">{r.reason ?? '은행이 받지 않은 요청: ' + (sheet.issues ?? []).join(', ')}</p>}
+        {done ? (
+          <>
+            <p className="ok">{screen ? `${screen.title} 화면으로 이동합니다. 약관·상품설명서 확인은 앱 가입 절차에서 진행합니다(시연).` : '승인 요청됨. 시연이라 실제로 실행하지 않는다'}</p>
+            <div className="act"><button type="button" onClick={onClose}>닫기</button></div>
+          </>
+        ) : (
+          <div className="act"><button type="button" onClick={onClose}>닫기</button>{!blocked && <button type="button" className="go" onClick={() => screen && onNavigate ? onNavigate({ screen_id: r.screen_id, params: r.params ?? r.input ?? {} }) : setDone(true)}>{goLabel}</button>}</div>
+        )}
+      </div>
     </div>
   );
+  return typeof document === 'undefined' ? modal : createPortal(modal, document.body);
 }
 
 const pathOf = v => v?.['@path'] ?? v?.path; // A2UI 1.0은 @path, 0.9는 path

@@ -41,7 +41,7 @@ export async function calculate(route, question, persona, model, live, answers, 
 const actionLabel = a => a.name === 'open_screen'
   ? `${REF.screens.find(s => s.screen_id === a.args.screen_id)?.title} 보기`
   : ({ get_prequal: '가심사 조회', register_alert: '알림 설정 미리 보기', preview_auto_transfer: '자동이체 미리 보기',
-    preview_open_installment: '적금 가입 미리 보기', preview_terminate: '적금 해지 미리 보기', preview_prepay: '대출 중도상환 미리 보기' })[a.name];
+    preview_open_installment: '적금 가입 화면으로 이동', preview_terminate: '적금 해지 미리 보기', preview_prepay: '대출 중도상환 미리 보기' })[a.name];
 
 function Destination({ destination, data, onClose, onSupport }) {
   const { screen_id: id, params = {} } = destination;
@@ -58,7 +58,8 @@ function Destination({ destination, data, onClose, onSupport }) {
     {keyword && <p>검색어 {keyword}</p>}
     {rows && (rows.length ? <dl>{rows.map(t => <div key={t.tx_id}><dt>{formatDay(t.at)} {t.merchant?.name || t.memo}</dt><dd>{formatWon(t.amount)}</dd></div>)}</dl> : <p>조회된 거래가 없어요.</p>)}
     {id === 'standing_orders' && <dl>{data.standing_orders.filter(o => o.status === 'active').map(o => <div key={o.order_id}><dt>{o.payee}</dt><dd>매달 {o.day}일</dd></div>)}</dl>}
-    {!['report', 'support', 'tx_history', 'standing_orders'].includes(id) && <p>앱 메뉴 이동 경로 시연입니다.</p>}
+    {id === 'installment_apply' && <p>약관·상품설명서 확인 후 적금 가입을 진행하는 앱 화면 시연입니다.</p>}
+    {!['report', 'support', 'tx_history', 'standing_orders', 'installment_apply'].includes(id) && <p>앱 메뉴 이동 경로 시연입니다.</p>}
     <div className="act"><button type="button" onClick={onClose}>대화로 돌아가기</button>{id === 'report' && <button type="button" onClick={onSupport}>상담 연결</button>}</div>
   </section>;
 }

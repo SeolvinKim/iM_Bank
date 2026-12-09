@@ -215,9 +215,12 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
     const capacity_message = need <= capacity ? `지금 저축 여력 안에서 모을 수 있어요. 매달 ${(capacity - need).toLocaleString('ko-KR')}원이 남아요.`
       : fit ? `지금 저축 여력대로 모으면 ${fit}개월 걸려요. 기한보다 ${fit - n}개월 더 필요해요.`
       : '지금은 매달 남는 돈이 없어서 저축 여력만으로는 모으기 어려워요.';
+    const status_card: GoalPlan['status_card'] = need <= capacity
+      ? { status: 'good', title: '저축 여력 안에서 모을 수 있어요', text: `매달 ${(capacity - need).toLocaleString('ko-KR')}원이 남아요.` }
+      : { status: 'warn', title: capacity <= 0 ? '지금 저축 여력이 없어요' : '저축 여력을 넘어요', text: capacity_message };
     return { goal_won: a.goal_won, months: n, rate_pct: rate, product_id: prd.product_id, start_won: start, monthly_needed_won: need, capacity_won: capacity, capacity_message,
       within_capacity: need <= capacity, over_capacity_won: Math.max(0, need - capacity), ...(fit ? { months_within_capacity: fit } : {}), interest_won: won(bal[n] - start - need * n + w), final_balance_won: won(bal[n]),
-      capacity_balance_won, target_shortfall_won: Math.max(0, a.goal_won - capacity_balance_won), curve };
+      capacity_balance_won, target_shortfall_won: Math.max(0, a.goal_won - capacity_balance_won), status_card, curve };
   }
   function T9(a: { deposit_account_id?: string; loan_account_id?: string; on?: string } = {}): BreakCompare {
     const dep = a.deposit_account_id ?? active('installment')[0]?.account_id ?? active('deposit')[0]?.account_id;
@@ -257,12 +260,21 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
       label: delta > 0 ? '지금 월세보다 매달 덜 드는 돈' : delta < 0 ? '지금 월세보다 매달 더 드는 돈' : '지금 월세와 월 부담 차이',
       amount_won: Math.abs(delta), reserve_won: left,
     };
+    const leftMonths = r1(left / spendMonthly());
+    const monthly_comparison_notes = gap ? [] : ['월 부담', '이자 + 포기한 예금 이자', ...(pol ? ['지원 여부 미확인 · 무주택·모집 기간 별도 확인'] : [])];
+    const status_card: RentVsJeonse['status_card'] = gap > 0
+      ? { status: 'bad', title: '보증금이 부족해요', text: decision.warning! }
+      : pol
+        ? { status: 'info', title: '대구시 이자 지원 · 지원 여부 미확인', text: `주소와 나이만 확인한 가정 계산이에요. 무주택·소득·모집 기간은 ${pol.provider} 기준을 따로 확인해야 해요.` }
+        : leftMonths < 1
+          ? { status: 'warn', title: '보증금을 내면 비상금이 1달치 미만이에요', text: `남는 돈은 ${left.toLocaleString('ko-KR')}원(한 달 생활비의 ${leftMonths}개월치)이에요.` }
+          : { status: 'info', title: '보증금 마련 후 남는 비상금', text: `남는 돈은 ${left.toLocaleString('ko-KR')}원(한 달 생활비의 ${leftMonths}개월치)이에요.` };
     return {
-      deposit_won: deposit, max_deposit_won: max_deposit, cash_won: cash, own_won: own, max_own_won: max_own, cash_left_won: left, cash_left_months: r1(left / spendMonthly()),
+      deposit_won: deposit, max_deposit_won: max_deposit, cash_won: cash, own_won: own, max_own_won: max_own, cash_left_won: left, cash_left_months: leftMonths,
       loan_won: loan, loan_limit_won: limit, funded_loan_won: funded_loan, over_limit_won: gap, loan_rate_pct: r,
       current_rent_won: rent, jeonse_monthly_won: standard, saving_monthly_won: delta,
       ...(pol && supported !== undefined ? { policy: { policy_id: pol.policy_id, name: pol.name, rate_pct: polRate, jeonse_monthly_won: supported, saving_monthly_won: rent - supported } } : {}),
-      monthly_comparison_won: gap ? {} : { rent, jeonse: standard, supported }, decision, policy_available: !!pol,
+      monthly_comparison_won: gap ? {} : { rent, jeonse: standard, supported }, monthly_comparison_notes, decision, status_card, policy_available: !!pol,
       loan_product_id: prd.product_id,
       basis: ['가진 돈(통장·예금·적금) 중 보증금에 넣을 돈을 정하고, 나머지는 전세대출로 충당한다고 가정했다. 예·적금 해지에 따른 손실은 반영하지 않았다', '전세로 옮기면 드는 돈 = 전세대출 이자 + 보증금에 넣느라 못 받는 예금 이자',
         '전세대출은 보증금의 80%까지로 봤다. 실제 한도와 금리는 가심사에서 나온다', '지금 월세 보증금, 관리비, 이사 비용은 넣지 않았다',
@@ -273,10 +285,16 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
     const inc = T1(), sp = T2();
     const saving_now = p.standing_orders.filter(o => o.status === 'active' && o.to_account_id && o.amount).reduce((x, o) => x + (o.amount ?? 0), 0);   // 지금 적금으로 가는 자동이체
     const save = a.save_won ?? saving_now, left = inc.monthly_income_won - sp.fixed_won - sp.variable_avg_won - save;
+    const status_card: SalarySplit['status_card'] = left < 0
+      ? { status: 'bad', title: '배분한 금액이 월급을 넘어요', text: `지출과 저축을 합치면 매달 ${(-left).toLocaleString('ko-KR')}원이 부족해요.` }
+      : left === 0
+        ? { status: 'warn', title: '남는 돈이 없어요', text: '나갈 돈·생활비·저축을 빼면 매달 남는 돈이 0원이에요.' }
+        : { status: 'good', title: '배분 뒤 남는 돈이 있어요', text: `지출과 저축을 빼고 매달 ${left.toLocaleString('ko-KR')}원이 남아요.` };
     return {
       ...(inc.salary_day ? { salary_day: inc.salary_day } : {}), income_won: inc.monthly_income_won, fixed_won: sp.fixed_won, fixed_items: sp.fixed_items.map(f => ({ label: f.label, amount_won: f.amount_won })),
       living_won: sp.variable_avg_won, saving_now_won: saving_now, max_save_won: sp.surplus_won, save_won: save, left_won: left,
       parts: [{ label: '나갈 돈(자동이체·대출 이자)', amount_won: sp.fixed_won }, { label: '생활비(최근 3개월 평균)', amount_won: sp.variable_avg_won }, { label: '저축', amount_won: save }, { label: '남는 돈', amount_won: left }],
+      status_card,
     };
   }
   function T13(): Overview {     // 간단한 질문용: 계산 없이 지금 상태만 모은다
@@ -325,8 +343,13 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
       const c = T24(), avg = won(months.reduce((s, m) => s + cardSpend(m), 0) / months.length);
       card = { threshold_won: c.threshold_won, avg_spend_won: avg, after_won: avg - saved, below_now: avg < c.threshold_won, below_after: avg - saved < c.threshold_won, interest_won: c.interest_won };
     } catch (e) { if (!(e instanceof InputError)) throw e; }   // 카드 실적 우대조건이 없으면 비운다
+    const status_card: HabitCut['status_card'] = card
+      ? (card.below_after
+        ? { status: 'warn', title: '카드 실적 기준 아래로 내려갈 수 있어요', text: `줄이면 최근 3개월 평균 카드 사용액이 ${card.after_won.toLocaleString('ko-KR')}원이 되어 우대 기준(${card.threshold_won.toLocaleString('ko-KR')}원)에 못 미쳐요.` }
+        : { status: 'good', title: '카드 실적 기준을 유지해요', text: `줄여도 최근 3개월 평균 카드 사용액(${card.after_won.toLocaleString('ko-KR')}원)이 우대 기준(${card.threshold_won.toLocaleString('ko-KR')}원) 이상이에요.` })
+      : undefined;
     return { category: a.category, months: months.length, items, monthly_won: monthly, cut_pct: cut, saved_monthly_won: saved, saved_year_won: saved * 12, interest_won: interest,
-      year_total_won: saved * 12 + interest, rate_pct: rate, product_id: prd.product_id, capacity_now_won: cap, capacity_after_won: cap + saved, ...(card ? { card } : {}) };
+      year_total_won: saved * 12 + interest, rate_pct: rate, product_id: prd.product_id, capacity_now_won: cap, capacity_after_won: cap + saved, ...(card ? { card } : {}), ...(status_card ? { status_card } : {}) };
   }
   function T15(a: { price_won?: number; months?: number } = {}): InstallmentVsSave {
     const card = p.cards.find(c => c.card_type === 'credit' && c.installment_fee_rate);
@@ -476,8 +499,11 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
   function T21(a: { target_months?: number } = {}): EmergencyFund {
     const spend = spendMonthly(), d = sumBal('demand'), dp = sumBal('deposit'), ins = sumBal('installment'), t = a.target_months ?? 6;
     const target = spend * t, short = Math.max(0, target - d - dp);
+    const status_card: EmergencyFund['status_card'] = short > 0
+      ? { status: 'warn', title: '목표에 못 미쳐요', text: `목표 ${t}개월치까지 ${short.toLocaleString('ko-KR')}원이 더 필요해요.` }
+      : { status: 'good', title: '목표를 채웠어요', text: `통장과 예금으로 목표 ${t}개월치 이상 버틸 수 있어요.` };
     return { monthly_spend_won: spend, demand_won: d, deposit_won: dp, installment_won: ins, months_demand: r1(d / spend), months_liquid: r1((d + dp) / spend), months_all: r1((d + dp + ins) / spend),
-      target_months: t, target_won: target, short_won: short, monthly_to_target_won: ceilTo(short / 12, 10_000) };
+      target_months: t, target_won: target, short_won: short, monthly_to_target_won: ceilTo(short / 12, 10_000), status_card };
   }
   function T22(a: { day?: number; order_id?: string; daily_spend_won?: number } = {}): DebitDayMove {
     const o = a.order_id ? p.standing_orders.find(x => x.order_id === a.order_id && x.status === 'active') : rentOrder();
@@ -504,11 +530,21 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
       }
       return { points, min, minOn, short };
     };
-    const b = run(debit_before_on), af = run(debit_after_on);
+    const b = run(debit_before_on), af = run(debit_after_on), gain = af.min - b.min;
+    const md = (s: string) => `${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일`;
+    const status_card: DebitDayMove['status_card'] = af.min < 0
+      ? { status: 'bad', title: '옮겨도 잔액이 모자라요', text: `${gain > 0 ? `최저 잔액은 ${gain.toLocaleString('ko-KR')}원 늘지만 ` : gain < 0 ? `최저 잔액이 ${(-gain).toLocaleString('ko-KR')}원 줄어 ` : ''}${md(af.short!)}에 ${(-af.min).toLocaleString('ko-KR')}원이 부족해요.` }
+      : b.min < 0
+        ? { status: 'good', title: '옮기면 잔액 부족이 없어져요', text: `최저 잔액이 ${gain.toLocaleString('ko-KR')}원 늘어 0원 아래로 내려가지 않아요.` }
+        : gain > 0
+          ? { status: 'good', title: '옮기면 최저 잔액이 늘어나요', text: `기존보다 최저 잔액이 ${gain.toLocaleString('ko-KR')}원 늘어요.` }
+          : gain < 0
+            ? { status: 'warn', title: '옮기면 최저 잔액이 줄어들어요', text: `기존보다 최저 잔액이 ${(-gain).toLocaleString('ko-KR')}원 줄어요.` }
+            : { status: 'info', title: '옮겨도 최저 잔액이 같아요', text: '지금도, 옮겨도 잔액이 모자라지 않아요.' };
     return { order_id: o.order_id, payee: o.payee, amount_won: o.amount, from_day: o.day, day: to, salary_day: sal, daily_spend_won: daily,
       salary_on, debit_before_on, debit_after_on,
-      points_before: b.points, points_after: af.points, min_before_won: b.min, min_before_on: b.minOn, min_after_won: af.min, min_after_on: af.minOn, gain_won: af.min - b.min,
-      short_before_won: Math.max(0, -b.min), short_after_won: Math.max(0, -af.min),
+      points_before: b.points, points_after: af.points, min_before_won: b.min, min_before_on: b.minOn, min_after_won: af.min, min_after_on: af.minOn, gain_won: gain,
+      short_before_won: Math.max(0, -b.min), short_after_won: Math.max(0, -af.min), status_card,
       ...(b.short ? { short_before_on: b.short } : {}), ...(af.short ? { short_after_on: af.short } : {}) };
   }
   function T24(): CardTarget {
@@ -564,8 +600,12 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
     const rate = rateFor(prd, a.term_months), n = a.term_months;
     const payout = a.monthly_won * n + a.monthly_won * rate / 100 / 12 * n * (n + 1) / 2 * (1 - TAX.normal);
     const blocked = prd.risk === 'invest' ? '투자성 상품은 투자성향 확인 절차로 넘긴다 (G4)' : prd.kind !== 'installment' ? '적금 상품이 아니다' : undefined;
-    return preview('W3', 2, a, [{ label: '상품', value: prd.name }, { label: '금리', value: rate, unit: 'pct' }, { label: '월 납입액', value: a.monthly_won, unit: 'won' },
-      { label: '기간(개월)', value: n }, { label: '만기 예상 수령액(세후)', value: won(payout), unit: 'won' }], blocked);
+    return {
+      ...preview('W3', 1, a, [{ label: '상품', value: prd.name }, { label: '금리', value: rate, unit: 'pct' }, { label: '월 납입액', value: a.monthly_won, unit: 'won' },
+        { label: '기간(개월)', value: n }, { label: '만기 예상 수령액(세후)', value: won(payout), unit: 'won' },
+        { label: '다음 단계', value: '약관·상품설명서 확인 후 가입' }], blocked),
+      ...(blocked ? {} : { screen_id: 'installment_apply' }),
+    };
   }
   function W4(a: { account_id: string }): Preview {
     const q = T8({ account_id: a.account_id, kind: 'early_termination' });

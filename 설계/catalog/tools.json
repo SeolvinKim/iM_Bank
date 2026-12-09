@@ -840,7 +840,7 @@
       "id": "W3",
       "name": "preview_open_installment",
       "call": "button",
-      "description": "적금 가입을 미리 본다. 금리와 만기 수령액을 보여 준다. 버튼을 눌렀을 때만 부른다.",
+      "description": "적금 가입 조건(금리·만기 예상 수령액)을 미리 보고, 약관·상품설명 확인을 위해 가입 화면으로 넘긴다. 버튼을 눌렀을 때만 부른다.",
       "reads": [
         "P1"
       ],
@@ -872,8 +872,8 @@
         "additionalProperties": false
       },
       "output": "Preview",
-      "effect": "execute",
-      "auth": 2,
+      "effect": "handoff",
+      "auth": 1,
       "risk": "deposit"
     },
     {

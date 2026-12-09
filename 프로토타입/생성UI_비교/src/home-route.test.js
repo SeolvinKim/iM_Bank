@@ -339,8 +339,9 @@ test('단위 묶음(…_won)의 일부만 고른 Compare는 그 고객 결과에
   const cards = who => components(homeScreen(raw, r, '', answers, calculationFor(who, r).result).text).find(p => p.id === 'cards');
   const kim = cards('kim');
   assert.deepEqual(kim.values.args.pick, ['monthly_comparison_won.rent', 'monthly_comparison_won.jeonse', 'monthly_comparison_won.supported']);
-  assert.deepEqual(kim.labels, ['지금 월세', '전세로 옮기면', '대구시 지원 시']);
-  assert.equal(kim.notes, undefined);
+  assert.deepEqual(kim.labels, ['지금 월세', '전세로 옮기면', '대구시 지원 시 (가정)']);
+  assert.equal(kim.notes?.['@call'], 'compare_rent_vs_jeonse');
+  assert.equal(kim.notes?.args?.pick, 'monthly_comparison_notes');
   assert.equal(calculationFor('lee', r).result.policy_available, false);
   assert.equal(cards('lee').values.args.pick.length, 2); // 지원 대상이 아니면 그대로
 });
@@ -370,4 +371,24 @@ test('확인 화면은 계좌 번호 대신 그 고객의 계좌 이름을 보�
   const r = lookupHome({ kind: 'simple', target: 'get_overview', topic: 'loan' }, homeBank.kim, { won: String, day: String });
   const sheet = homeBank.kim.call(r.action.name, r.action.args).result;
   assert.ok(Object.entries(sheet.params).some(([k, v]) => sheetParam(k, v, accounts).value === loan.product_name));
+});
+
+test('적금 만기 조회는 연도를 포함해 답하고, 슬라이더 계산의 Callout은 은행 status_card에 연결된다', () => {
+  const mat = lookupHome({ kind: 'simple', target: 'get_overview', topic: 'maturity' }, homeBank.kim, { won: String, day: s => `${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일` });
+  assert.match(mat.message, /2027년 11월 26일/);
+
+  const goalRaw = '<a2ui>\nsurface("g")\nalert = Callout(title="저축 여력을 넘어요", text="고정 문장", status="warn")\nctl = Knobs("plan_goal")\nroot = Column([alert, ctl])\n</a2ui>';
+  const goalScreen = homeScreen(goalRaw, { tool: 'plan_goal', args: { goal_won: 50_000_000, months: 36 } }, '', answers, calculationFor('kim', { tool: 'plan_goal', args: { goal_won: 50_000_000, months: 36 } }).result);
+  assert.equal(goalScreen.fallbackUsed, false);
+  const callout = components(goalScreen.text).find(p => p.id === 'alert');
+  assert.equal(callout.title?.args?.pick, 'status_card.title');
+  assert.equal(callout.text?.args?.pick, 'status_card.text');
+  assert.equal(callout.status?.args?.pick, 'status_card.status');
+
+  const moveRaw = '<a2ui>\nsurface("m")\npolicy = Callout(title="이자 지원", text="대구시 이자 지원을 적용한 금액이에요", status="info")\nctl = Split("compare_rent_vs_jeonse")\nroot = Column([policy, ctl])\n</a2ui>';
+  const moveScreen = homeScreen(moveRaw, { tool: 'compare_rent_vs_jeonse', args: {} }, '', answers, calculationFor('kim', { tool: 'compare_rent_vs_jeonse', args: {} }).result);
+  assert.equal(moveScreen.fallbackUsed, false);
+  assert.doesNotMatch(moveScreen.text, /적용한 금액이에요/);
+  const policyCallout = components(moveScreen.text).find(p => p.id === 'policy');
+  assert.equal(policyCallout.text?.args?.pick, 'status_card.text');
 });
