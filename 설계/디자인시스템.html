@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iM뱅크 앱 참고 디자인시스템 v0.4</title>
+<style>
+/* ── 토큰: 프로토타입 CSS(src/im.css, src/app.css, src/app-home.css)와 같은 값. 바꿀 때는 같이 고친다 ── */
+:root{
+  /* 브랜드 */
+  --im-mint:#00A18E;        /* [측정] 강조 숫자, "사용해보기 >", 주 버튼 */
+  --im-mint-icon:#00C7A9;   /* [측정] 알림 아이콘 */
+  --im-mint-deep:#008796;   /* [측정] 혜택 '내 쿠폰 3' 숫자 */
+  --im-mint-tint:#F1F7F6;   /* [측정·웹] 민트 옅은 바탕 */
+  --im-home-top:#DEEFEB;    /* [측정] 홈 상단 배너 바탕(12월 캡처는 성탄 장식 #DAEEFE, 계절마다 바뀜) */
+  --im-blue:#2C5EE0;        /* [측정] '자동이체 중' 정보 글자 */
+  --im-blue-tint:#EBF0FC;   /* [측정] 정보 칩 바탕 */
+  /* 글자 */
+  --im-ink:#1A1A1A;         /* [측정] 큰 금액, 제목 */
+  --im-text:#303030;        /* [캡처] 본문, 메뉴 항목 */
+  --im-sub:#666868;         /* [캡처] 보조 글, 행 라벨(입출금·예적금) */
+  --im-label:#8A8F8D;       /* [캡처] 고르지 않은 탭, 날짜 */
+  --im-menu-ink:#5B5E5D;    /* [캡처] 메뉴 분류 글자, 펼친 하위 메뉴 */
+  --im-hint:#818485;        /* [캡처] 검색창 안내 글 */
+  --im-btn-ink:#353837;     /* [캡처] 회색 버튼 글자('가입', '연결') */
+  /* 면과 선 */
+  --im-bg:#FFFFFF;
+  --im-surface:#F5F8F9;     /* [캡처] 펼친 하위 메뉴 상자, 강조 줄 */
+  --im-btn:#F2F4F3;         /* [캡처] 회색 버튼 바탕, 홈 푸터 */
+  --im-line:#E3E5E4;        /* [캡처] 구분선, 탭 아래선 */
+  --im-page:#E8EBEA;        /* [캡처] 홈 카드 사이 바탕 */
+  --im-band:#EBEEEF;        /* [캡처] 메뉴 구역 사이 8px 띠 */
+  --im-search:#F2F5F6;      /* [캡처] 메뉴 검색창 */
+  --im-asset-bg:#F0F7F5;    /* [캡처] 전체계좌조회 바탕 */
+  /* 상태 */
+  --im-good:#00A18E; --im-info:#2C5EE0; --im-warn:#B26A00; --im-bad:#D6453D;
+  /* 모양 */
+  --im-r-btn:8px; --im-r-box:12px; --im-r-card:16px; --im-r-chip:999px;
+  --im-h-btn:52px; --im-h-btn-sm:40px;
+  --im-font:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--im-font);color:var(--im-text);background:#fff;word-break:keep-all;line-height:1.55;-webkit-font-smoothing:antialiased}
+.page{max-width:1080px;margin:0 auto;padding:40px 24px 80px}
+h1{margin:0 0 6px;font-size:30px;font-weight:700;letter-spacing:-.03em;color:var(--im-ink)}
+.lead{margin:0 0 8px;color:var(--im-sub)}
+.note{margin:0;font-size:13px;color:var(--im-label)}
+h2{margin:56px 0 6px;padding-top:24px;border-top:1px solid var(--im-line);font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--im-ink)}
+h2+p{margin:0 0 18px;color:var(--im-sub);font-size:14px}
+h3{margin:28px 0 10px;font-size:16px;font-weight:700;color:var(--im-ink)}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+
+/* 색 견본 */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.sw{display:flex;flex-direction:column;justify-content:flex-start;border:1px solid var(--im-line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit}
+.sw i{display:block;height:76px}
+.sw div{padding:10px 12px 12px;display:grid;gap:2px}
+.sw b{font-size:14px;font-weight:700;color:var(--im-ink)}
+.sw code{color:var(--im-sub)}
+.sw small{font-size:12px;color:var(--im-label);line-height:1.4}
+.sw:focus-visible{outline:2px solid var(--im-mint);outline-offset:2px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 16px;border-radius:8px;background:var(--im-ink);color:#fff;font-size:14px;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+
+/* 글자 */
+.type{display:grid;gap:0;border:1px solid var(--im-line);border-radius:12px;padding:4px 18px}
+.type div{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--im-line)}
+.type div:last-child{border-bottom:0}
+.type small{font-size:12px;color:var(--im-label)}
+
+/* 보기 상자 */
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.demo{flex:1 1 300px;min-width:0;border:1px solid var(--im-line);border-radius:12px;padding:18px;background:#fff}
+.demo.gray{background:var(--im-surface)}
+.demo>p.cap{margin:0 0 12px;font-size:12px;color:var(--im-label)}
+.stack{display:grid;gap:10px}
+
+/* ── 실제 앱 부품 ── */
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:var(--im-h-btn);border:0;border-radius:var(--im-r-btn);padding:12px 16px;font:inherit;font-size:16px;cursor:pointer}
+.btn.primary{background:var(--im-mint);color:#fff;font-weight:700}
+.btn.gray{background:var(--im-btn);color:var(--im-btn-ink);font-weight:500}
+.btn.sm{width:auto;min-height:36px;padding:6px 16px;font-size:14px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:active:not(:disabled){transform:scale(.98)}
+.link{display:inline-flex;align-items:center;gap:2px;border:0;background:none;padding:0;font:inherit;font-size:15px;font-weight:700;color:var(--im-mint);cursor:pointer}
+.chip{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border:1px solid var(--im-line);border-radius:var(--im-r-chip);background:#fff;font:inherit;font-size:14px;color:var(--im-text);cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--im-mint);background:var(--im-mint-tint);color:var(--im-mint)}
+.state{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500}
+.state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.state.info{color:var(--im-info)}.state.good{color:var(--im-good)}.state.warn{color:var(--im-warn)}.state.bad{color:var(--im-bad)}
+.badge{display:inline-flex;padding:3px 10px;border-radius:var(--im-r-chip);font-size:13px;font-weight:500}
+.badge.info{color:var(--im-info);background:var(--im-blue-tint)}.badge.good{color:var(--im-good);background:var(--im-mint-tint)}
+.badge.warn{color:var(--im-warn);background:#FBF3E6}.badge.bad{color:var(--im-bad);background:#FBECEB}
+
+.acc{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--im-line)}
+.acc:last-child{border-bottom:0}
+.acc .ic{width:36px;height:36px;border-radius:50%;background:var(--im-mint-tint);display:grid;place-items:center;color:var(--im-mint);font-weight:700;font-size:14px}
+.acc small{display:block;font-size:13px;color:var(--im-sub)}
+.acc b{font-size:19px;font-weight:700;color:var(--im-ink);letter-spacing:-.02em}
+.card{background:#fff;border-radius:var(--im-r-card);padding:18px}
+.card h4{margin:0 0 4px;font-size:17px;font-weight:700;color:var(--im-ink)}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--im-sub)}
+.toggle i{width:34px;height:20px;border-radius:10px;background:#8E9191;position:relative}
+.toggle i::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+
+.noti{display:grid;grid-template-columns:22px 1fr auto;gap:10px;padding:14px 16px;border-bottom:1px solid var(--im-line)}
+.noti.unread{background:var(--im-surface)}
+.noti .ic{width:20px;height:20px;border-radius:50%;background:var(--im-mint-icon);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.noti .k{font-size:13px;color:var(--im-label)}
+.noti p{margin:2px 0;font-size:15px;font-weight:500;color:var(--im-text)}
+.noti p em{font-style:normal;font-weight:700;color:var(--im-mint)}
+.noti small{font-size:13px;color:var(--im-sub)}
+.noti time{font-size:13px;color:var(--im-label)}
+
+.stat{display:grid;gap:4px;padding:18px;border-radius:var(--im-r-box);background:var(--im-mint-tint)}
+.stat span{font-size:13px;color:var(--im-sub)}
+.stat b{font-size:32px;font-weight:700;letter-spacing:-.04em;color:var(--im-ink);line-height:1.15}
+.callout{padding:14px 16px;border-radius:var(--im-r-box);background:color-mix(in srgb,var(--c) 7%,#fff);font-size:14px}
+.callout b{display:block;color:var(--c)}
+.slider{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:none}
+.slider::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(to right,var(--im-mint) 30%,var(--im-line) 30%)}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;border:2px solid var(--im-mint);box-sizing:border-box;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+
+.sheet-demo{background:rgba(0,0,0,.5);border-radius:12px;padding:40px 12px 12px;display:flex;align-items:flex-end}
+.sheet-demo .card{width:100%}
+.sheet-demo dl{margin:10px 0 0;display:grid;gap:6px;font-size:15px}
+.sheet-demo dl div{display:flex;justify-content:space-between}
+.sheet-demo dd{margin:0;font-weight:700}
+.sheet-demo .act{display:flex;gap:8px;margin-top:16px}
+.sheet-demo .act .btn.gray{flex:1}.sheet-demo .act .btn.primary{flex:2}
+
+.zero{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 8px;border-radius:var(--im-r-chip);background:linear-gradient(90deg,#00B89F,#3D7BE0);color:#fff;font-size:14px;font-weight:700}
+.zero::before{content:"✦"}
+
+/* 해도 되는 것·안 되는 것 */
+.dd{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.dd>div{border-radius:12px;padding:16px 18px}
+.dd .do{background:var(--im-mint-tint)}.dd .dont{background:#FBECEB}
+.dd h4{margin:0 0 8px;font-size:15px}
+.dd .do h4{color:var(--im-mint)}.dd .dont h4{color:var(--im-bad)}
+.dd ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
+.bad-btn{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;background:linear-gradient(180deg,#2c70c8,#185bb0);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 6px 16px rgba(24,91,176,.2);color:#fff;font-weight:700;margin-top:10px}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--im-line);vertical-align:top}
+th{font-size:13px;color:var(--im-label);font-weight:500}
+.m-search{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-radius:14px;background:var(--im-search);color:var(--im-ink);font-size:18px}.m-search span{font-size:15px;color:var(--im-hint)}
+.m-fav{display:inline-flex;align-items:center;height:38px;padding:0 15px;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.09);font-size:14px;color:var(--im-text)}
+.m-tab{display:inline-flex;align-items:center;height:40px;padding:0 14px;border-radius:999px;font-size:15px;color:var(--im-menu-ink)}.m-tab.on{background:var(--im-mint);color:#fff;font-weight:700}
+.m-sec{padding-bottom:12px;border-bottom:1px solid var(--im-line);font-size:20px;font-weight:700;color:var(--im-ink)}
+.m-row{display:flex;justify-content:space-between;align-items:center;height:54px;font-size:17px;color:var(--im-text)}.m-row span{color:#868988}
+.m-sub{padding:6px 0;border-radius:16px;background:var(--im-surface)}.m-sub div{height:44px;display:flex;align-items:center;padding:0 22px;font-size:16px;color:var(--im-menu-ink)}
+.a-card{background:#fff;border-radius:16px;padding:18px}.a-head{display:flex;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid var(--im-line);font-size:18px;color:var(--im-ink)}
+.a-head i{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:6px;border-radius:50%;background:var(--im-mint);color:#fff;font-style:normal;font-size:13px}
+.a-row{display:flex;justify-content:space-between;margin-top:10px;font-size:15px}.a-row span:first-child{color:var(--im-sub)}.a-row span:last-child{color:var(--im-ink)}
+pre{margin:0;padding:14px 16px;border-radius:12px;background:var(--im-surface);font-size:12.5px;line-height:1.6;overflow:auto;white-space:pre}
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>iM뱅크 앱 참고 디자인시스템 <span style="color:var(--im-mint)">v0.4</span></h1>
+  <p class="lead">발표 프로토타입이 실제 iM뱅크 앱처럼 보이게 하려고 측정한 값입니다. iM뱅크의 공식 디자인시스템은 아닙니다.</p>
+  <p class="note">근거: v0.4는 2026-12-15 실제 앱 캡처 20장(홈, 전체계좌조회, 전체 메뉴)에서 잰 값([캡처])으로 글자·선·회색 버튼 색을 고쳤습니다. 그 전 값은 같은 날 App Store 공식 스크린샷 6장([측정])과 웹사이트(v0.2)에서 왔습니다. [추정]은 화면을 보고 근사한 값입니다. 크기(pt)는 캡처 너비를 390pt로 환산했습니다.<br>
+  이 값은 <code>프로토타입/생성UI_비교/src/im.css</code>, <code>app.css</code>, <code>app-home.css</code>, <code>im-parts.jsx</code>(그래프 색)에 들어가 있습니다. 바꿀 때는 이 파일과 함께 고칩니다. 색 견본을 누르면 값이 복사됩니다.</p>
+
+  <h2>1. 색</h2>
+  <p>민트 하나가 브랜드 색입니다. 민트는 강조 숫자, 링크형 버튼, 주 버튼에만 쓰고, 나머지 버튼과 면은 회색입니다.</p>
+  <h3>브랜드</h3>
+  <div class="swatches" data-group></div>
+  <h3>글자</h3>
+  <div class="swatches" data-group></div>
+  <h3>면과 선</h3>
+  <div class="swatches" data-group></div>
+  <h3>상태</h3>
+  <div class="swatches" data-group></div>
+  <h3>그래프 색 순서 (im-parts.jsx SERIES)</h3>
+  <div class="swatches" data-group></div>
+
+  <h2>2. 글자</h2>
+  <p>굵기는 400·500·700 세 가지만 씁니다. 위계는 굵기보다 크기로 냅니다. 서체는 실제 앱 서체를 확인하지 못해 Pretendard(없으면 Apple SD Gothic Neo)를 씁니다. [추정]</p>
+  <div class="type">
+    <div><small>큰 금액 32 · 700</small><b style="font-size:32px;letter-spacing:-.04em;color:var(--im-ink)">1,000,000원</b></div>
+    <div><small>화면 제목 20 · 700</small><b style="font-size:20px;color:var(--im-ink)">이번 달 얼마까지 써도 돼?</b></div>
+    <div><small>계좌 금액 19 · 700</small><b style="font-size:19px;color:var(--im-ink)">62,900,000원</b></div>
+    <div><small>목록 제목 15 · 500</small><span style="font-size:15px;font-weight:500">240,000원 아이엠님이 입금했어요</span></div>
+    <div><small>본문 14 · 400</small><span style="font-size:14px">iM Zero가 모임 장부를 정리하고, 월별 보고서를 제공해요.</span></div>
+    <div><small>보조 13 · 400</small><span style="font-size:13px;color:var(--im-sub)">계좌(3214) 잔액 : 320,000원</span></div>
+    <div><small>라벨 13 · 400</small><span style="font-size:13px;color:var(--im-label)">입금 · 9:45</span></div>
+  </div>
+
+  <h2>3. 버튼</h2>
+  <p>실제 앱 버튼은 평평합니다. 그라데이션·빛나는 그림자가 없고, 대부분 회색입니다.</p>
+  <div class="row">
+    <div class="demo">
+      <p class="cap">주 버튼: 화면 맨 아래 한 개. 민트 채움, 높이 52, 모서리 8 [추정]</p>
+      <div class="stack"><button class="btn primary">이체하기</button><button class="btn primary" disabled>이체하기 (비활성)</button></div>
+    </div>
+    <div class="demo">
+      <p class="cap">회색 버튼: 홈 '가입'·'연결', 계좌 줄의 '이체', 확인 창의 '취소' [캡처 #F2F4F3 / #353837]</p>
+      <div class="stack"><button class="btn gray">취소</button><div><button class="btn gray sm">이체</button></div></div>
+    </div>
+    <div class="demo">
+      <p class="cap">링크형 버튼: 민트 글자 + › [측정]</p>
+      <div class="stack" style="justify-items:start"><button class="link">사용해보기 ›</button><button class="link">캐시백 받기</button></div>
+    </div>
+    <div class="demo">
+      <p class="cap">칩: 이어지는 질문, 고르기. 흰 바탕 + 회색 선. 고르면 민트</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="chip">월세 날을 옮기면?</button><button class="chip" aria-pressed="true">최근 6개월</button><button class="chip">카드값은?</button></div>
+    </div>
+  </div>
+
+  <h2>4. 실제 앱 화면 요소</h2>
+  <p>스크린샷에 있던 구성을 측정값으로 다시 그렸습니다. 화면을 새로 만들 때 이 모양을 그대로 씁니다.</p>
+  <div class="row">
+    <div class="demo gray">
+      <p class="cap">홈 '내 계좌' 카드 (모서리 16, 그림자 없음 [추정])</p>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h4>내 계좌</h4><span class="toggle">금액 숨김 <i></i></span></div>
+        <div class="acc"><span class="ic">iM</span><div><small>저축예금(1123)</small><b>2,630,000원</b></div><button class="btn gray sm">이체</button></div>
+        <div class="acc"><span class="ic">iM</span><div><small>iM 정기예금(7803)</small><b>2,000,000원</b></div><button class="btn gray sm">이체</button></div>
+      </div>
+    </div>
+    <div class="demo" style="padding:0;overflow:hidden">
+      <div class="noti unread"><span class="ic">₩</span><div><span class="k">입금</span><p><em>240,000원</em> 아이엠님이 입금했어요</p><small>계좌(3214) 잔액 : 320,000원</small></div><time>9:45</time></div>
+      <div class="noti"><span class="ic" style="background:var(--im-blue)">↻</span><div><span class="k">자동이체</span><p>자동이체 출금 하루 전이에요</p><small>총 4건(140,000원)</small></div><time>7월 6일</time></div>
+    </div>
+    <div class="demo">
+      <p class="cap">상태 표시: 점 + 글자 [측정 '자동이체 중'], 배지</p>
+      <div class="stack">
+        <div style="display:flex;flex-wrap:wrap;gap:14px"><span class="state info">자동이체 중</span><span class="state good">달성</span><span class="state warn">주의</span><span class="state bad">부족</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="badge info">정보</span><span class="badge good">좋아요</span><span class="badge warn">확인 필요</span><span class="badge bad">모자라요</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:28px">전체 메뉴 · 전체계좌조회 [캡처]</h3>
+  <div class="row">
+    <div class="demo">
+      <p class="cap">검색창(모서리 14, 높이 52) · 즐겨찾기 칩(흰 알약 + 옅은 그림자)</p>
+      <div class="m-search">⌕ <span>메뉴를 검색해보세요</span></div>
+      <div style="display:flex;gap:8px;margin-top:16px"><span class="m-fav">계좌이체</span><span class="m-fav">거래내역조회</span><span class="m-fav">이벤트</span></div>
+    </div>
+    <div class="demo">
+      <p class="cap">분류 탭: 고른 것은 민트 알약 + 흰 굵은 글자, 나머지는 #5B5E5D 글자만</p>
+      <div style="display:flex;gap:4px;flex-wrap:wrap"><span class="m-tab on">조회·관리</span><span class="m-tab">이체</span><span class="m-tab">공과금</span><span class="m-tab">예적금</span></div>
+      <p class="cap" style="margin:18px 0 6px">메뉴 구역: 제목 20 굵게 + 선, 항목 17 · 높이 54, 펼치면 회색 상자</p>
+      <div class="m-sec">조회·관리</div>
+      <div class="m-row">계좌조회 <span>⌃</span></div>
+      <div class="m-sub"><div>전체계좌조회</div><div>거래내역조회</div></div>
+      <div class="m-row">계좌관리</div>
+    </div>
+    <div class="demo" style="background:var(--im-asset-bg)">
+      <p class="cap">전체계좌조회 카드: 흰 카드(모서리 16) + 개수 민트 동그라미, 탭은 검은 밑줄</p>
+      <div style="display:flex;gap:16px;margin-bottom:12px;font-size:16px"><b style="color:var(--im-ink);box-shadow:inset 0 -3px 0 var(--im-ink);padding-bottom:6px">총자산</b><span style="color:var(--im-label)">계좌</span><span style="color:var(--im-label)">대출</span></div>
+      <div class="a-card"><div class="a-head"><b>계좌 <i>3</i></b><b>8,530,000원</b></div><div class="a-row"><span>입출금</span><span>2,630,000원</span></div><div class="a-row"><span>예적금</span><span>5,900,000원</span></div></div>
+    </div>
+  </div>
+
+  <h2>5. 생성형 화면 부품</h2>
+  <p>AI가 조합하는 부품도 같은 값으로 그립니다. 강조는 옅은 단색 바탕으로만 합니다.</p>
+  <div class="row">
+    <div class="demo">
+      <p class="cap">Stat(tinted): 민트 옅은 바탕, 그라데이션 없음</p>
+      <div class="stat"><span>12월 25일 월급날까지 쓸 수 있는 돈</span><b>783,867원</b><span>하루 27,000원꼴이에요</span></div>
+    </div>
+    <div class="demo">
+      <p class="cap">Callout: 상태색 7% 바탕 + 상태색 제목</p>
+      <div class="stack">
+        <div class="callout" style="--c:var(--im-info)"><b>알아 두세요</b>만기 예금이 반년 안에 있어요.</div>
+        <div class="callout" style="--c:var(--im-bad)"><b>모자라요</b>월세 날 잔액이 45,000원 모자라요.</div>
+      </div>
+    </div>
+    <div class="demo">
+      <p class="cap">Slider: 민트 트랙 + 흰 손잡이(민트 테두리)</p>
+      <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--im-sub)"><span>하루 지출(가정)</span><b style="font-size:20px;color:var(--im-ink)">16,000원</b></div>
+      <input class="slider" type="range" value="30">
+    </div>
+  </div>
+  <div class="row" style="margin-top:24px">
+    <div class="demo">
+      <p class="cap">확인 창(바텀시트): 딤 rgba(0,0,0,.5), 모서리 16, 버튼 회색 1 : 민트 2</p>
+      <div class="sheet-demo"><div class="card">
+        <h4>이렇게 보낼까요?</h4>
+        <dl><div><dt>받는 분</dt><dd>어머니</dd></div><div><dt>금액</dt><dd>300,000원</dd></div><div><dt>출금 계좌</dt><dd>저축예금(1123)</dd></div></dl>
+        <div class="act"><button class="btn gray">취소</button><button class="btn primary">보내기</button></div>
+      </div></div>
+    </div>
+    <div class="demo">
+      <p class="cap">AI 표시: 실제 앱의 'iM Zero' 칩만 그라데이션을 씁니다 [측정 모양, 색은 추정]. 화면에 한 번, 이 칩에만 씁니다.</p>
+      <span class="zero">AI</span>
+      <p style="font-size:13px;color:var(--im-sub);margin:12px 0 0">iM뱅크는 2026년에 AI 브랜드 'iM Zero'로 모임통장 AI 총무(5월)와 음성송금(11월 30일)을 냈습니다. 우리 서비스도 이 이름 아래에 들어가는 기능으로 보이게 합니다.</p>
+    </div>
+  </div>
+
+  <h2>6. 해도 되는 것 · 안 되는 것</h2>
+  <div class="dd">
+    <div class="do"><h4>이렇게</h4><ul>
+      <li>민트는 한 화면에 주 버튼 하나 + 강조 숫자·링크에만</li>
+      <li>기능 버튼은 회색 #F2F4F3 바탕, 글자 #353837</li>
+      <li>강조는 옅은 단색 바탕(#F1F7F6, #F5F8F9)</li>
+      <li>카드 그림자 없음, 구분은 선 #E3E5E4. 그림자는 메뉴 즐겨찾기 칩·분류 펼침 단추에만 옅게</li>
+      <li>알약 모양은 칩(이어지는 질문, 즐겨찾기)과 메뉴 분류 탭에만</li>
+    </ul></div>
+    <div class="dont"><h4>이렇게 하지 않기</h4><ul>
+      <li>그라데이션 버튼·카드, 빛나는 그림자</li>
+      <li>파란 메인색(#185bb0) — v0.2 이전 프로토타입 색</li>
+      <li>580·650·780 같은 중간 굵기</li>
+      <li>버튼을 알약 모양으로</li>
+      <li>AI 반짝이를 여러 곳에</li>
+    </ul><div class="bad-btn">이런 버튼 금지</div></div>
+  </div>
+
+  <h2>7. 측정 근거</h2>
+  <p>App Store 스크린샷에서 영역을 잡아 가장 많이 나온 색(바탕)과 가장 진한 색(글자)을 뽑았습니다.</p>
+  <table>
+    <thead><tr><th>요소</th><th>스크린샷</th><th>값</th></tr></thead>
+    <tbody>
+      <tr><td>강조 금액·"사용해보기 >"·"캐시백 받기"</td><td>모임통장, 알림, 혜택</td><td>#00A18E (안티에일리어싱 가운데 #009E8A)</td></tr>
+      <tr><td>알림 아이콘</td><td>알림</td><td>#00C7A9</td></tr>
+      <tr><td>'내 쿠폰 3' 숫자</td><td>혜택</td><td>#008796</td></tr>
+      <tr><td>홈 상단 배너 바탕</td><td>홈</td><td>#DEEFEB</td></tr>
+      <tr><td>'이체' 버튼 바탕·글자</td><td>홈 내 계좌</td><td>#F1F3F3 · #636666</td></tr>
+      <tr><td>'금액 숨김' 토글 트랙</td><td>홈</td><td>#8E9191</td></tr>
+      <tr><td>'자동이체 중' 글자·바탕</td><td>모임통장</td><td>#2C5EE0 · #EBF0FC</td></tr>
+      <tr><td>큰 금액 / 본문 / 보조 / 라벨</td><td>캡처: 홈, 전체계좌조회, 메뉴</td><td>#1A1A1A / #303030 / #666868 / #8A8F8D (v0.3: #262828 / #5F6262 / #828787)</td></tr>
+      <tr><td>구분선 / 탭 아래선</td><td>캡처: 전체계좌조회</td><td>#E3E5E4 (v0.3: #EBEDED)</td></tr>
+      <tr><td>'가입'·'연결' 버튼 바탕·글자</td><td>캡처: 홈</td><td>#F2F4F3 · #353837 (글자가 v0.3보다 진함)</td></tr>
+      <tr><td>홈 카드 사이 바탕 / 하단 탭 위선</td><td>캡처: 홈</td><td>#E8EBEA / #DEE5E3, 하단 탭 고른 것 #1A1A1A · 기본 #666868</td></tr>
+      <tr><td>전체계좌조회 바탕 / 개수 동그라미 / '설정'</td><td>캡처: 전체계좌조회</td><td>#F0F7F5 / #00A18F / #00A18D</td></tr>
+      <tr><td>메뉴 분류 알약(고름) / 기본 글자</td><td>캡처: 메뉴</td><td>#00A08E 바탕 흰 글자 / #5B5E5D</td></tr>
+      <tr><td>검색창 / 안내 글 / 하위 메뉴 상자 / 구역 띠</td><td>캡처: 메뉴</td><td>#F2F5F6 / #818485 / #F5F8F9 / #EBEEEF</td></tr>
+      <tr><td>메뉴 항목 / 펼침 꺾쇠</td><td>캡처: 메뉴</td><td>#303030 17pt / #868988</td></tr>
+      <tr><td>이벤트 버튼(이벤트 배너 전용, 쓰지 않음)</td><td>홈</td><td>#23B4D5 알약</td></tr>
+    </tbody>
+  </table>
+  <p class="note" style="margin-top:10px">출처: <a href="https://apps.apple.com/kr/app/id1067748687" style="color:var(--im-blue)">App Store iM뱅크</a>(Google Play도 같은 6장), 사용자가 찍은 실제 앱 캡처 20장(저장소 밖 <code>iM뱅크/디자인시스템/캡처_2026-12-15/</code>, 이름 가림). 원본은 저장소에 넣지 않았습니다.</p>
+
+  <h2>8. CSS 토큰</h2>
+  <p>새 화면을 만들 때 아래를 그대로 붙여 씁니다.</p>
+  <pre id="tokens"></pre>
+</main>
+<div class="toast" role="status" aria-live="polite"></div>
+<script>
+const groups=[
+  [['--im-mint','메인 민트','강조 숫자, 링크형 버튼, 주 버튼'],['--im-mint-icon','아이콘 민트','알림 아이콘'],['--im-mint-deep','짙은 민트','숫자 강조(쿠폰 개수)'],['--im-mint-tint','민트 바탕','Stat 강조, 고른 칩'],['--im-home-top','홈 상단','홈 배너 바탕'],['--im-blue','정보 블루','자동이체 중, 정보'],['--im-blue-tint','블루 바탕','정보 칩']],
+  [['--im-ink','제목·큰 금액',''],['--im-text','본문','메뉴 항목'],['--im-sub','보조','행 라벨, 계좌 잔액 줄'],['--im-label','라벨','고르지 않은 탭, 날짜'],['--im-menu-ink','메뉴 보조','분류 글자, 하위 메뉴'],['--im-hint','안내 글','검색창'],['--im-btn-ink','회색 버튼 글자','가입, 이체, 취소']],
+  [['--im-bg','바탕','화면, 카드'],['--im-surface','옅은 상자','하위 메뉴, 강조 줄'],['--im-btn','회색 버튼','가입, 이체, 홈 푸터'],['--im-line','선','구분선, 탭 아래선'],['--im-page','홈 바탕','카드 사이'],['--im-band','구역 띠','메뉴 구역 사이 8px'],['--im-search','검색창',''],['--im-asset-bg','자산 바탕','전체계좌조회']],
+  [['--im-good','좋음','= 메인 민트'],['--im-info','정보','= 정보 블루'],['--im-warn','주의','[웹 v0.2]'],['--im-bad','나쁨','[웹 v0.2]']],
+  [['#00A18E','1 민트',''],['#eb6834','2 주황','[추정]'],['#2C5EE0','3 블루',''],['#8b5cf6','4 보라','[추정]'],['#d9a514','5 노랑','[추정]'],['#008796','6 짙은 민트','']]
+];
+const cs=getComputedStyle(document.documentElement), toast=document.querySelector('.toast');
+document.querySelectorAll('[data-group]').forEach((el,i)=>groups[i].forEach(([v,name,use])=>{
+  const hex=v.startsWith('#')?v.toUpperCase():cs.getPropertyValue(v).trim().toUpperCase();
+  const b=document.createElement('button');b.className='sw';b.type='button';
+  b.innerHTML=`<i style="background:${hex};${hex==='#FFFFFF'?'border-bottom:1px solid var(--im-line)':''}"></i><div><b>${name}</b><code>${hex}${v.startsWith('--')?' · '+v:''}</code>${use?`<small>${use}</small>`:''}</div>`;
+  b.onclick=()=>{navigator.clipboard?.writeText(hex);toast.textContent=hex+' 복사함';toast.classList.add('on');clearTimeout(b.t);b.t=setTimeout(()=>toast.classList.remove('on'),1200)};
+  el.append(b)}));
+document.getElementById('tokens').textContent=':root{\n'+[...document.styleSheets[0].cssRules[0].style].filter(p=>p.startsWith('--im')).map(p=>`  ${p}:${cs.getPropertyValue(p).trim()};`).join('\n')+'\n}';
+</script>
+</body>
+</html>

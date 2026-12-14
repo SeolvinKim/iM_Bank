@@ -1,29 +1,30 @@
-:root{--paper:#fff;--ink:#152a3c;--line:#dbe2e9;--soft:#f5f7f9;--blue:#185bb0;--wash:#eef5ff;--red:#a33439}
+/* 색은 실제 iM뱅크 앱 측정값(설계/디자인시스템.html). --blue는 이름만 남은 메인 민트 */
+:root{--paper:#fff;--ink:#1A1A1A;--line:#E3E5E4;--soft:#F5F8F9;--blue:#00A18E;--wash:#F1F7F6;--red:#D6453D;--btn:#F2F4F3;--btn-ink:#353837}
 body{margin:0;font-family:"Pretendard Variable",Pretendard,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:var(--ink);background:var(--paper);word-break:keep-all;line-height:1.55;font-size:16px;-webkit-font-smoothing:antialiased}
 .page{max-width:1680px;margin:0 auto;padding:36px 24px 70px}
 .page>.k{font-weight:700;color:var(--blue);margin:0 0 6px}
-.page>h1{font-size:30px;font-weight:780;letter-spacing:-.04em;line-height:1.2;margin:0 0 20px}
-h2.sec{font-size:22px;font-weight:780;letter-spacing:-.03em;margin:44px 0 14px;padding-top:24px;border-top:1px solid var(--line)}
+.page>h1{font-size:30px;font-weight:700;letter-spacing:-.04em;line-height:1.2;margin:0 0 20px}
+h2.sec{font-size:22px;font-weight:700;letter-spacing:-.03em;margin:44px 0 14px;padding-top:24px;border-top:1px solid var(--line)}
 .page :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:999px;padding:3px}
 .seg button{border:0;background:none;border-radius:999px;padding:7px 16px;font:inherit;font-weight:700;color:inherit;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
-.go{border:0;border-radius:999px;padding:10px 22px;background:var(--blue);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.go{border:0;border-radius:8px;padding:10px 22px;background:var(--blue);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .bar button:disabled{opacity:.45;cursor:default}
 .busy{font-weight:700;color:var(--blue)}
-.say{display:inline-block;margin:18px 0 20px;border-radius:14px 14px 4px 14px;padding:9px 16px;background:var(--blue);color:#fff;font-weight:650}
+.say{display:inline-block;margin:18px 0 20px;border-radius:14px 14px 4px 14px;padding:9px 16px;background:var(--blue);color:#fff;font-weight:500}
 .q{margin-top:36px;padding-top:8px;border-top:1px solid var(--line)}
 .q .shots{margin-top:0}
-.who{margin:0 0 6px;font-size:13px;font-weight:700;color:#5b6b7a}
+.who{margin:0 0 6px;font-size:13px;font-weight:700;color:#666868}
 
-.sub{margin:2px 0 10px;font-weight:600}
+.sub{margin:2px 0 10px;font-weight:500}
 .phone{border:1px solid var(--line);border-radius:22px;background:var(--soft);padding:12px;height:620px;overflow:auto}
 .home-chat{max-width:460px;margin:24px 0 0}
 .home-settings,.home-form div,.home-actions{display:flex;gap:8px;flex-wrap:wrap}
 .home-settings{margin-bottom:12px;font-size:14px}
-.home-settings label,.home-form label{display:block;font-weight:650}
+.home-settings label,.home-form label{display:block;font-weight:500}
 .home-settings select,.home-form input{border:1px solid var(--line);background:var(--paper);color:inherit;border-radius:10px;padding:8px;font:inherit}
 .home-phone{height:auto;min-height:260px;padding:16px}
 .home-balance{display:grid;gap:2px;margin-bottom:16px;font-size:14px}
@@ -34,12 +35,12 @@ h2.sec{font-size:22px;font-weight:780;letter-spacing:-.03em;margin:44px 0 14px;p
 .home-form:focus-within .home-examples{display:flex}
 .home-examples button{border:1px solid var(--line);background:var(--paper);color:var(--blue);border-radius:999px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
 .home-form button{padding-inline:14px;white-space:nowrap}
-.home-link,.home-actions button{border:1px solid var(--line);background:var(--paper);color:var(--blue);border-radius:10px;padding:7px 10px;font:inherit;cursor:pointer}
+.home-link,.home-actions button{border:0;background:var(--btn);color:var(--btn-ink);border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer}
 .home-link{margin-top:8px}
 .home-message{margin:0 0 12px}
-.home-reused{display:block;margin-bottom:8px;color:#516578}
+.home-reused{display:block;margin-bottom:8px;color:#666868}
 .home-skel{display:grid;gap:12px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
-.home-skel i{height:12px;border-radius:6px;background:linear-gradient(100deg,#e4ebef 25%,#f3f6f8 45%,#e4ebef 65%);background-size:220% 100%;animation:home-shimmer 1.8s ease-in-out infinite}
+.home-skel i{height:12px;border-radius:6px;background:linear-gradient(100deg,#E3E5E4 25%,#F5F8F9 45%,#E3E5E4 65%);background-size:220% 100%;animation:home-shimmer 1.8s ease-in-out infinite}
 .home-skel i:first-child{width:50%;height:22px}.home-skel i:last-child{width:70%}
 @keyframes home-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
 @media(prefers-reduced-motion:reduce){.home-skel i{animation:none}}

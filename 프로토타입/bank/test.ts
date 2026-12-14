@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createSession, modelTools, type ToolResult } from './tools.ts';
 import { situationOf } from './situation.ts';
 import { KIM, PERSONAS, RULES, SCENARIOS, TOOLS } from './load.ts';
-import type { BalanceProjection, BonusPlan, BreakCompare, CardTarget, InstallmentVsSave, DebitDayMove, EmergencyFund, MaturityPayoff, Overview, PaymentSearch, PrefCheck, GoalPlan, RentVsJeonse, SalarySplit } from './types.ts';
+import type { TxExplore, RateChange, BalanceProjection, BonusPlan, BreakCompare, CardTarget, InstallmentVsSave, DebitDayMove, EmergencyFund, MaturityPayoff, Overview, PaymentSearch, PrefCheck, GoalPlan, RentVsJeonse, SalarySplit } from './types.ts';
 
 type Obj = Record<string, unknown>;
 const ok = (r: ToolResult): unknown => { assert.equal(r.ok, true, JSON.stringify(r)); return (r as { result: unknown }).result; };
@@ -21,12 +21,12 @@ function at(outs: Obj, path: string): unknown {     // 'T9.prepayment.account_id
 const spec = (id: string) => { const t = TOOLS.find(x => x.id === id); assert.ok(t, id); return t; };
 const props = (id: string) => (spec(id).inputSchema as { properties: Record<string, { minimum?: number; maximum?: number; type?: string }> }).properties;
 
-test('카탈로그 도구 31개가 모두 구현돼 있다', () => {
+test('카탈로그 도구 32개가 모두 구현돼 있다', () => {
   assert.deepEqual([...createSession().ids].sort(), TOOLS.map(t => t.id).sort());
 });
 
-test('AI에게는 질문 단위 도구 18개만 보이고, 내부 함수는 밖에서 못 부른다', () => {
-  assert.equal(modelTools().length, 18);
+test('AI에게는 질문 단위 도구 20개만 보이고, 내부 함수는 밖에서 못 부른다', () => {
+  assert.equal(modelTools().length, 20);
   const s = createSession();
   for (const t of TOOLS.filter(x => x.call === 'internal')) assert.equal((s.call(t.id) as { error?: string }).error, 'not_callable');
 });
@@ -222,3 +222,51 @@ for (const { name } of TOOLS.filter(t => t.call === 'model' && !['find_payments'
     if (name === 'split_bonus') assert.notDeepEqual(summaries[0], summaries[2], '비상금이 얇은 김과 넉넉한 이');
   });
 }
+
+test('금리 변동: 금리 유형마다 바뀌는 때가 다르고, 마이데이터를 켜면 답이 달라진다', () => {
+  const s = createSession(), rc = (a: Obj = {}) => ok(s.call('simulate_rate_change', { rate_change_pct: 1, ...a })) as RateChange;
+  const all = rc(), im = rc({ include_mydata: false }), zero = rc({ rate_change_pct: 0 });
+  const by = (r: RateChange, label: string) => { const x = r.accounts.find(a => a.label.startsWith(label)); assert.ok(x, label); return x; };
+  assert.equal(all.own_count, 4);
+  assert.equal(all.mydata_count, 4, '김은 다른 금융사 계좌 4개');
+  assert.equal(im.mydata_count, 0);
+  assert.notEqual(all.diff_won, im.diff_won, '마이데이터를 켜면 순이자 차이가 달라진다');
+  assert.equal(zero.diff_won, 0, '변동 폭 0이면 차이 없음');
+  assert.equal(by(all, '현대캐피탈').monthly_diff_won, 0, '고정금리 대출은 그대로');
+  assert.equal(by(all, 'IBK').changes_on, '2027-04-20', '변동금리 대출은 금리 변경일부터');
+  assert.equal(by(all, '신한').changes_on, '2027-02-15', '정기예금은 만기 뒤부터');
+  assert.equal(by(all, '카카오뱅크').changes_on, all.start_on, '수시입출금은 바로');
+  assert.equal(all.next_change_on, '2026-12-02', '가장 먼저 바뀌는 대출은 iM 신용대출');
+  assert.deepEqual(all.unchecked, [{ org_name: '토스뱅크', status: 'failed' }]);
+  assert.match(all.status_card.text, /토스뱅크/);
+  assert.equal(all.curve.length, 12);
+  assert.equal(all.diff_won, all.net_won - all.base_net_won);
+  const more = rc({ extra_won: 3_000_000, deposit_to: 'other' });
+  assert.equal(more.deposit_to_name, '카카오뱅크 세이프박스(가상)');
+  assert.ok(more.extra_gain_won > rc({ extra_won: 3_000_000 }).extra_gain_won, '금리가 높은 통장에 넣으면 이자가 더 늘어난다');
+  assert.equal(rc({ months: 6 }).curve.length, 6);
+  const lee = ok(createSession(PERSONAS.lee.data).call('simulate_rate_change', { rate_change_pct: 1 })) as RateChange;
+  assert.equal(lee.variable_loan_count, 0);
+  assert.ok(lee.diff_won > 0, '이는 대출이 고정금리라 금리가 오르면 순이자가 늘어난다');
+  assert.ok(!situationOf('simulate_rate_change', lee).includes('변동금리 대출 있음'));
+});
+
+test('범용 데이터 블록(T26): 고른 거래만 세고, 묶음 합이 합계와 같고, 같은 돈을 두 번 세지 않는다', () => {
+  const s = createSession(PERSONAS.park.data), x = (a: Obj = {}) => ok(s.call('explore_transactions', a)) as TxExplore;
+  for (const a of [{}, { group_by: 'category' }, { group_by: 'merchant', months: 12 }, { group_by: 'weekday', category: '배달' }, { direction: 'in', months: 6 }]) {
+    const r = x(a);
+    assert.equal(r.rows.reduce((t, row) => t + row.amount_won, 0), r.total_won, JSON.stringify(a));
+    assert.equal(r.rows.reduce((t, row) => t + row.count, 0), r.count, JSON.stringify(a));
+  }
+  const all = x({ group_by: 'merchant', months: 12 });
+  assert.ok(!all.rows.some(row => ['iM카드', 'iM 스마트적금', 'iM 정기예금'].includes(row.label)), '카드 대금과 내 계좌 이체는 빼고 센다');
+  assert.equal(x({ group_by: 'month', months: 6 }).rows.length, 6, '거래가 없는 달도 보인다');
+  const mom = x({ keyword: '어머니', months: 12 });
+  assert.equal(mom.total_won, 600_000, '박종호가 어머니께 보낸 돈은 설·추석 30만 원씩');
+  const cafe = x({ category: '카페' }), both = x({ category: '카페,배달' });
+  assert.ok(cafe.total_won > 0 && both.total_won > cafe.total_won);
+  assert.notEqual(x({ months: 3 }).total_won, x({ months: 6 }).total_won, '기간 슬라이더가 결과를 바꾼다');
+  assert.equal(x({ keyword: '없는가맹점' }).count, 0);
+  assert.ok(situationOf('explore_transactions', x({ keyword: '없는가맹점' })).includes('조건에 맞는 거래 없음'));
+  assert.equal(s.call('explore_transactions', { group_by: 'year' }).ok, false, '모르는 묶음은 되묻는다');
+});

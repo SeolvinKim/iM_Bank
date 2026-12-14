@@ -1,0 +1,46 @@
+[
+  {
+    "payee_id": "py_1001",
+    "name": "어머니",
+    "relation": "가족",
+    "bank_name": "NH농협은행",
+    "masked_number": "352-****-1182",
+    "favorite": true,
+    "customer_id": "cus_0002",
+    "last_sent_at": "2026-09-23T20:00:00+09:00",
+    "last_amount": 300000
+  },
+  {
+    "payee_id": "py_1002",
+    "name": "박지호",
+    "relation": "가족",
+    "bank_name": "카카오뱅크",
+    "masked_number": "3333-**-***5021",
+    "favorite": true,
+    "customer_id": "cus_0002",
+    "last_sent_at": "2026-06-12T21:00:00+09:00",
+    "last_amount": 100000
+  },
+  {
+    "payee_id": "py_1003",
+    "name": "김민수",
+    "relation": "친구",
+    "bank_name": "신한은행",
+    "masked_number": "110-***-482913",
+    "favorite": false,
+    "customer_id": "cus_0002",
+    "last_sent_at": "2026-11-08T22:00:00+09:00",
+    "last_amount": 45000
+  },
+  {
+    "payee_id": "py_1004",
+    "name": "집주인 최○○",
+    "relation": "집주인",
+    "bank_name": "iM뱅크",
+    "masked_number": "508-****-2210",
+    "favorite": false,
+    "customer_id": "cus_0002",
+    "last_sent_at": "2026-11-23T09:00:00+09:00",
+    "last_amount": 650000
+  }
+]

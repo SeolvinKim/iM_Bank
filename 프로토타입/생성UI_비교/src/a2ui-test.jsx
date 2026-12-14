@@ -6,7 +6,7 @@ import { SCENARIOS, PERSONAS } from '../../bank/load.ts';
 import { homeBank, lookupHome } from './home-route.js';
 import { GALLERY } from './gallery.js';
 import { HomeChat, SimpleAnswer } from './home-chat.jsx';
-import examplesMd from '../../../설계/catalog/a2ui_examples.md?raw';
+import { ANSWERS, live } from './live.js';
 import STATIC from 'virtual:records'; // 대시보드.html로 묶을 때만 기록이 들어 있다. 개발 서버에서는 null
 import './app.css';
 
@@ -14,32 +14,12 @@ import './app.css';
 // home_simple = 간단한 조회. 모델은 분류만 하고 앱이 은행 조회 답과 메뉴 버튼을 만든다
 const WAYS = ['a2ui_v2', 'a2ui_v3', 'home_simple'];
 const stampNow = () => new Date().toLocaleString('sv-SE').replace(/[: ]/g, '-') + '-' + String(Date.now() % 1000).padStart(3, '0');
-const ANSWERS = Object.fromEntries([...examplesMd.matchAll(/^## (\w+)[\s\S]*?(<a2ui>[\s\S]*?<\/a2ui>)/gm)].map(m => [m[1], m[2]]));
 const getJson = u => fetch(u).then(r => r.json());
 const sec = ms => (ms == null ? '' : (ms / 1000).toFixed(1) + '초');
 // 질문 × 가상 고객. 모델은 고객 숫자를 보지 않는다. 은행이 준 상황 요약이 같은 고객끼리는 같은 화면을 쓰고, 숫자는 고객마다 은행이 채운다
 const CASES = SCENARIOS.flatMap(sc => sc.personas.map(p => ({ sc, p, key: sc.id + '@' + p })));
 const casesOf = sc => CASES.filter(c => c.sc === sc);
 
-// 구독 도구를 불러 글자가 오는 대로 onChunk에 넘긴다
-async function live(model, system, user, onChunk) {
-  const res = await fetch('/api/run', { method: 'POST', body: JSON.stringify({ model, system, user }) });
-  if (!res.ok) return { usage: null, err: `모델 요청 오류 (${res.status})` };
-  const reader = res.body.getReader(), dec = new TextDecoder();
-  let buf = '', end = { usage: null, err: '' };
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += dec.decode(value, { stream: true });
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
-      if (m.done) end = { usage: m.usage, err: m.err }; else if (m.d) onChunk(m.d);
-      if (m.error) end.err = m.error;
-    }
-  }
-  return end;
-}
 
 function App() {
   const [models, setModels] = useState([]), [runs, setRuns] = useState(null), [src, setSrc] = useState(STATIC ? 'answer' : 'home');

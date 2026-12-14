@@ -37,6 +37,7 @@ export const homePrompt = `iM뱅크 홈 대화의 질문 분류기다. 고객의
 성과급 배분액이나 할부의 가격·기간처럼 화면에서 바꿀 선택값은 묻지 않는다. '성과급을 상환과 비상금에 나눠 보고 싶어'는 split_bonus, '휴대폰 할부와 모아서 사기 비교'는 compare_installment_vs_save다. 두 경우 모두 개별 조건이 없어도 계산한다.
 대출 한도를 확인하는 요청은 simple의 get_prequal로 보낸다. 앱이 조회 대상으로 이어 준다. 승인 여부를 대신 판정하는 요청은 ask다.
 simulate_debit_day는 날짜 변경의 영향을 계산한다. order는 월세나 관리비 같은 대상의 질문 원문이다. 대상이 없으면 clarify. '25일 뒤로'처럼 날짜가 모호하면 day를 비운다.
+위 계산 가운데 딱 맞는 것이 없는 거래 합계·비교·추세·순위 질문(기간·항목·가맹점·요일 조합)은 explore_transactions로 보낸다. 한 가맹점의 최근 결제일·금액만 묻는 질문은 find_payments다.
 계산: ${calculations.map(signature).join('\n')}
 조회: find_payments는 args.keyword에 고객이 쓴 가맹점 이름, get_overview는 topic에 ${topics.join(', ')} 중 하나(카드 청구, 대출 납입, 예적금 만기, 자동이체, 월급 순).
 이동 화면: ${screens.join(', ')}. 거래내역의 검색어나 날짜를 아는 경우만 args에 keyword, from, to를 쓴다.

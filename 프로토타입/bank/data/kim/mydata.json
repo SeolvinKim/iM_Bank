@@ -1,0 +1,174 @@
+{
+  "consent": [
+    {
+      "customer_id": "cus_0001",
+      "scope": "은행·카드·할부금융 계좌 기본정보와 금리",
+      "granted_at": "2026-09-01T10:00:00+09:00",
+      "expires_on": "2027-09-01"
+    }
+  ],
+  "accounts": [
+    {
+      "account_id": "md_0101",
+      "customer_id": "cus_0001",
+      "origin": {
+        "institution": "SHINHAN",
+        "as_of": "2026-11-27T08:30:00+09:00",
+        "via": "mydata"
+      },
+      "kind": "deposit",
+      "product_name": "신한 쏠편한 정기예금(가상)",
+      "opened_on": "2026-02-15",
+      "status": "active",
+      "balance": 5000000,
+      "masked_number": "110-***-1001",
+      "org_name": "신한은행",
+      "sector": "은행"
+    },
+    {
+      "account_id": "md_0102",
+      "customer_id": "cus_0001",
+      "origin": {
+        "institution": "KAKAOBANK",
+        "as_of": "2026-11-27T08:30:00+09:00",
+        "via": "mydata"
+      },
+      "kind": "demand",
+      "product_name": "카카오뱅크 세이프박스(가상)",
+      "opened_on": "2024-05-02",
+      "status": "active",
+      "balance": 3000000,
+      "masked_number": "3333-**-1002",
+      "org_name": "카카오뱅크",
+      "sector": "은행",
+      "rate_pct": 2
+    },
+    {
+      "account_id": "md_0103",
+      "customer_id": "cus_0001",
+      "origin": {
+        "institution": "IBK",
+        "as_of": "2026-11-27T08:30:00+09:00",
+        "via": "mydata"
+      },
+      "kind": "loan",
+      "product_name": "IBK 직장인신용대출(가상)",
+      "opened_on": "2025-04-20",
+      "status": "active",
+      "balance": 10000000,
+      "masked_number": "010-***-1003",
+      "org_name": "IBK기업은행",
+      "sector": "은행"
+    },
+    {
+      "account_id": "md_0104",
+      "customer_id": "cus_0001",
+      "origin": {
+        "institution": "HYUNDAICAP",
+        "as_of": "2026-11-27T08:30:00+09:00",
+        "via": "mydata"
+      },
+      "kind": "loan",
+      "product_name": "현대캐피탈 자동차 할부(가상)",
+      "opened_on": "2025-09-01",
+      "status": "active",
+      "balance": 6000000,
+      "masked_number": "HC-****-1004",
+      "org_name": "현대캐피탈",
+      "sector": "할부금융"
+    }
+  ],
+  "details": {
+    "deposit": [
+      {
+        "account_id": "md_0101",
+        "base_rate": 3.1,
+        "pref_rate_applied": 3.1,
+        "pref_conditions": [],
+        "maturity_on": "2027-02-15",
+        "early_termination_rate": 1,
+        "tax_type": "normal"
+      }
+    ],
+    "loan": [
+      {
+        "account_id": "md_0103",
+        "loan_type": "credit",
+        "rate": 5.1,
+        "rate_type": "variable",
+        "repay_type": "bullet",
+        "next_payment": {
+          "on": "2026-12-20",
+          "amount": 42500
+        },
+        "maturity_on": "2028-04-20",
+        "prepay_fee_rate": 0.7,
+        "pref_conditions": [],
+        "rate_reset": {
+          "months": 6,
+          "next_on": "2027-04-20"
+        }
+      },
+      {
+        "account_id": "md_0104",
+        "loan_type": "credit",
+        "rate": 5.9,
+        "rate_type": "fixed",
+        "repay_type": "equal_payment",
+        "next_payment": {
+          "on": "2026-12-01",
+          "amount": 141000
+        },
+        "maturity_on": "2029-09-01",
+        "prepay_fee_rate": 1,
+        "pref_conditions": []
+      }
+    ]
+  },
+  "fetched": [
+    {
+      "customer_id": "cus_0001",
+      "source": "mydata",
+      "institution": "SHINHAN",
+      "org_name": "신한은행",
+      "status": "ok",
+      "count": 1,
+      "as_of": "2026-11-27T08:30:00+09:00"
+    },
+    {
+      "customer_id": "cus_0001",
+      "source": "mydata",
+      "institution": "KAKAOBANK",
+      "org_name": "카카오뱅크",
+      "status": "ok",
+      "count": 1,
+      "as_of": "2026-11-27T08:30:00+09:00"
+    },
+    {
+      "customer_id": "cus_0001",
+      "source": "mydata",
+      "institution": "IBK",
+      "org_name": "IBK기업은행",
+      "status": "ok",
+      "count": 1,
+      "as_of": "2026-11-27T08:30:00+09:00"
+    },
+    {
+      "customer_id": "cus_0001",
+      "source": "mydata",
+      "institution": "HYUNDAICAP",
+      "org_name": "현대캐피탈",
+      "status": "ok",
+      "count": 1,
+      "as_of": "2026-11-27T08:30:00+09:00"
+    },
+    {
+      "customer_id": "cus_0001",
+      "source": "mydata",
+      "institution": "TOSSBANK",
+      "org_name": "토스뱅크",
+      "status": "failed",
+      "as_of": "2026-11-27T08:30:00+09:00"
+    }
+  ]
+}

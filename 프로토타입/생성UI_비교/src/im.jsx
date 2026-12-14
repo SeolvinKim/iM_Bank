@@ -120,7 +120,8 @@ export function imPrompt(route) {
     has('basis[]') && route.tool.startsWith('compare_') && '대안별 비용 → Compare, 비교 근거 → Notes(fold=true)',
     has('parts[].amount_won') && (f.split.length ? '나가는 돈과 남는 돈 → Waterfall (구성 띠는 Split에 포함)' : '전체 중 구성 → Share(donut)'),
     has('capacity_won') && has('monthly_needed_won') && '여력과 필요액 → Progress(ring/half)',
-    has('allocation') && '배분 전후 차이 → Compare', has('items[].monthly_won') && '항목 금액 순위 → Bars'].filter(Boolean);
+    has('allocation') && '배분 전후 차이 → Compare', has('items[].monthly_won') && '항목 금액 순위 → Bars',
+    has('rows[].share_pct') && "묶음별 합계 rows[].label·rows[].amount_won → 달별 묶음이면 LineChart나 Bars, 항목·가맹점별이면 Bars나 Share(donut), 요일별이면 Bars. 가장 큰 묶음 top.label·top.share_pct → Stat이나 Callout. 최근 거래 recent[] → KeyValue"].filter(Boolean);
   // 출력 구조에 이 값들이 있으면 빠뜨리지 않는다. 상황 낱말은 질문 쪽에 붙으므로 지시문은 계산마다 같다
   const keep = [
     has('pace.short_on') && "상황에 '이번 달 속도면 월급 전 잔액 부족'이 있으면 맨 위 Callout(status=\"warn\")에 이번 달 하루 지출(pace.daily_won)과 잔액이 바닥나는 날(pace.short_on)을 먼저 알린다. 나갈 돈(debits_total_won)·쓸 수 있는 돈(spendable_won)·하루에 쓸 수 있는 돈(safe_daily_won)도 넣는다",
@@ -134,6 +135,8 @@ export function imPrompt(route) {
     // 은행이 만든 안내 문장이 있으면 크기 비교를 모델이 다시 쓰지 않는다. 다시 쓰다 "여력보다 커요"처럼 뒤집힌 적이 있다
     has('save_fast.message') && '은행이 만든 안내 문장 save_fast.message와 구매 시점 문구 purchase_view.labels, purchase_view.notes는 그대로 쓴다. 할부금과 저축 여력의 크기 관계를 따로 문장으로 쓰지 않는다. 크기는 burden_pct(할부금이 여력의 몇 %)를 Progress로 보인다',
     has('installment_fee_won') && has('save_months') && '할부 수수료 합계(installment_fee_won)와 모으는 데 걸리는 개월(save_months, 개월)을 빠뜨리지 않는다',
+    has('accounts[].effect_won') && "계좌별 한 달 순이자 영향(accounts[].label, accounts[].effect_won)을 KeyValue로, 금리가 바뀌는 날(events[].on, events[].label, events[].amount_won)을 Timeline으로, 월별 순이자(curve[].on과 curve[].base_net_won·curve[].net_won 두 선, names=[\"금리 그대로\", \"변동 반영\"])를 LineChart로 보인다. 다음 달 받는 이자와 내는 이자(first_month.got_won, first_month.paid_won)를 빠뜨리지 않는다. 다른 금융사로 옮기라는 문장을 쓰지 않는다(G7)",
+    has('rows[].share_pct') && "합계(total_won)와 무엇을 어떻게 묶었는지(title)를 결론에 함께 보인다. 상황에 '최근 달이 그 전 달보다 늘어남/줄어듦'이 있으면 그 차이(change_won)를 알린다. '조건에 맞는 거래 없음'이면 그래프 없이 Callout(status=\"info\")로 그 사실만 알린다",
     has('items[].status') && "상황이 '확인된 우대조건 모두 충족'이면 Progress(shape=\"ring\", tone=\"green\")로 채운 조건 수(conditions_met / conditions_total)를 먼저 보인다. '미충족 우대조건 있음'이면 놓친 금리(missed_rate, %p)와 이자(missed_interest_won)를 먼저 보이고 Checklist를 둔다",
   ].filter(Boolean);
   return [HEAD, '', new A2uiRequestProcessor([catalogFor(route.tool)]).promptSnippet, '', '## 이번 질문',
@@ -241,7 +244,7 @@ export function Sheet({ sheet, onClose, onNavigate, accounts }) {
 const pathOf = v => v?.['@path'] ?? v?.path; // A2UI 1.0은 @path, 0.9는 path
 const walk = (o, f) => { f(o); if (o && typeof o === 'object') Object.values(o).forEach(v => walk(v, f)); };
 /* ── 화면 칸: A2UI 글자(text)를 받아 그린다 ── */
-export function ImPane({ text, streaming, persona = 'kim', route, onQuestion }) {
+export function ImPane({ text, streaming, persona = 'kim', route, onQuestion, onNavigate }) { // onNavigate: 이동 버튼을 앱 화면으로 여는 곳(없으면 확인 화면에서 끝난다)
   const ref = useRef();
   const [parts, setParts] = useState([]), [err, setErr] = useState(''), [sheet, setSheet] = useState(null);
   const [s] = useState(() => {
@@ -308,7 +311,7 @@ export function ImPane({ text, streaming, persona = 'kim', route, onQuestion }) 
         : p.type === 'text' ? (p.text.trim() && <p key={i} className="im-say">{p.text}</p>)
         : <p key={i} className="im-crash">규격에 맞지 않아 그리지 않았다: {String(p.error?.message ?? '').slice(0, 300)}</p>)}
       {err && <p className="im-crash">{err}</p>}
-      {sheet && <Sheet key={sheet.key} sheet={sheet} accounts={(PERSONAS[persona] ?? PERSONAS.kim).data.accounts} onClose={() => setSheet(null)} />}
+      {sheet && <Sheet key={sheet.key} sheet={sheet} accounts={(PERSONAS[persona] ?? PERSONAS.kim).data.accounts} onClose={() => setSheet(null)} onNavigate={onNavigate && (h => { setSheet(null); onNavigate(h); })} />}
     </div>
   );
 }

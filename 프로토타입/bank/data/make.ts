@@ -2,7 +2,7 @@
 // 같은 씨앗이면 늘 같은 데이터가 나온다. 숫자는 모두 가상이다.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Account, Card, Customer, DepositDetail, LoanDetail, PersonaData, Policy, Product, Reference, Screen, StandingOrder, Transaction } from '../types.ts';
+import type { Account, Card, Customer, DepositDetail, LoanDetail, Mydata, MydataAccount, Payee, PersonaData, Policy, Product, Reference, Screen, StandingOrder, Transaction } from '../types.ts';
 
 const TODAY = '2026-11-27';
 const AS_OF = '2026-11-27T09:00:00+09:00';
@@ -22,7 +22,7 @@ const at = (month: string, day: number, hh = 9) => month + '-' + pad(day) + 'T' 
 
 // ---------- 고객 3명. 한 사람의 1년 치 거래를 아래 생성기 하나로 만든다 ----------
 // 김: 대구 29세. 조금 여유, 카드 실적이 모자라고 신용대출이 있다 (처음부터 있던 고객. 숫자가 바뀌지 않게 난수 순서를 지킨다)
-// 박: 대구 34세. 빠듯하다. 구독·배달·카페가 많고 월세가 월급 이틀 전에 나간다
+// 박: 대구 34세. 빠듯하다. 구독·배달·카페가 많고 월세가 월급 이틀 전에 나간다. 발표 고객 '박종호'(2026-12-15부터 화면에는 이 고객 한 명만 쓴다)
 // 이: 경북 경산 26세. 사회초년생, 저축이 많고 대출이 작다. 대구시 정책 지역 밖이다
 type Shop = [name: string, category: string, lo?: number, hi?: number];
 type Flow = { day: number; dir: 'in' | 'out'; amount: number; memo: string; tx_type: Transaction['tx_type']; counterparty?: string; hh?: number; from?: string };
@@ -37,6 +37,8 @@ type Spec = {
   check_shops: Shop[]; check_range: [number, number];
   credit_due_day: number; first_credit_due: number; fee_rate: number;
   standing_orders: StandingOrder[]; accounts: Account[]; details: PersonaData['details'];
+  payees?: Omit<Payee, 'customer_id' | 'last_sent_at' | 'last_amount'>[];   // 즉시이체 받는 사람. 최근 보낸 날·금액은 거래에서 찾는다
+  limit?: { once: number; daily: number };                                    // 입출금 계좌 이체 한도
 };
 const lastDay = (m: string) => (m === '2026-11' ? 27 : 28);
 
@@ -86,11 +88,20 @@ function makePersona(s: Spec): PersonaData {
     return t;
   });
   const cid = s.customer.customer_id;
+  const tail = (id: string) => id.slice(-4);   // 화면에 보이는 카드 번호 끝 4자리(가상)
   const cards: Card[] = [
-    { card_id: s.chk, customer_id: cid, card_type: 'check', linked_account_id: s.dem, month_spend: checkByMonth['2026-11'] },
-    { card_id: s.crd, customer_id: cid, card_type: 'credit', linked_account_id: s.dem, due_on: '2026-12-' + pad(s.credit_due_day), due_amount: creditByMonth['2026-11'], month_spend: creditByMonth['2026-11'], installment_fee_rate: s.fee_rate },
+    { card_id: s.chk, customer_id: cid, card_type: 'check', card_name: 'iM 체크카드(가상)', masked_number: '9410-****-****-' + tail(s.chk), brand: 'iM카드', linked_account_id: s.dem, month_spend: checkByMonth['2026-11'] },
+    { card_id: s.crd, customer_id: cid, card_type: 'credit', card_name: 'iM 신용카드(가상)', masked_number: '9420-****-****-' + tail(s.crd), brand: 'iM카드', linked_account_id: s.dem, due_on: '2026-12-' + pad(s.credit_due_day), due_amount: creditByMonth['2026-11'], month_spend: creditByMonth['2026-11'], installment_fee_rate: s.fee_rate },
   ];
-  return { customer: s.customer, accounts: s.accounts, details: s.details, transactions, standing_orders: s.standing_orders, cards };
+  // 이체 한도와 받는 사람은 발표 고객에게만 있다. 오늘 쓴 한도와 최근 보낸 돈은 거래에서 계산한다
+  const sent = transactions.filter(t => t.account_id === s.dem && t.direction === 'out' && (t.tx_type === 'transfer' || t.tx_type === 'standing_order'));
+  const accounts = s.limit ? s.accounts.map(a => a.account_id !== s.dem ? a
+    : { ...a, transfer_limit: { ...s.limit!, used_today: sent.filter(t => t.at.startsWith(TODAY)).reduce((x, t) => x + t.amount, 0) } }) : s.accounts;
+  const payees: Payee[] | undefined = s.payees?.map(p => {
+    const last = sent.filter(t => t.counterparty === p.name).at(-1);
+    return { ...p, customer_id: cid, ...(last ? { last_sent_at: last.at, last_amount: last.amount } : {}) };
+  });
+  return { customer: s.customer, accounts, details: s.details, transactions, standing_orders: s.standing_orders, cards, ...(payees ? { payees } : {}) };
 }
 
 const so = (order_id: string, account_id: string, order_type: StandingOrder['order_type'], payee: string, amount: number, day: number, to_account_id?: string): StandingOrder =>
@@ -141,18 +152,18 @@ const kim = (() => {
         { account_id: DEP, base_rate: 3.0, pref_rate_applied: 3.0, pref_conditions: [], maturity_on: '2027-08-10', early_termination_rate: 1.0, tax_type: 'normal' } satisfies DepositDetail,
       ],
       loan: [{ account_id: LOAN, loan_type: 'credit', rate: LOAN_RATE, rate_type: 'variable', repay_type: 'bullet', next_payment: { on: '2026-12-05', amount: LOAN_INTEREST },
-        maturity_on: '2027-12-02', prepay_fee_rate: 0.7, prepay_fee_waived_from: '2027-12-02', pref_conditions: [] } satisfies LoanDetail],
+        maturity_on: '2027-12-02', prepay_fee_rate: 0.7, prepay_fee_waived_from: '2027-12-02', pref_conditions: [], rate_reset: { months: 6, next_on: '2026-12-02' } } satisfies LoanDetail],
     },
   });
 })();
 
 // 박. 월급은 많지만 카드를 많이 쓰고 월세가 월급 이틀 전에 나가 월말이 빠듯하다. 우대조건은 모두 채운다
 const park = (() => {
-  const DEM = 'acc_1001', INS = 'acc_1002', LOAN = 'acc_1004', C = 'cus_0002';
+  const DEM = 'acc_1001', INS = 'acc_1002', DEP = 'acc_1003', LOAN = 'acc_1004', C = 'cus_0002';
   const LOAN_BAL = 20_000_000, LOAN_RATE = 7.4, LOAN_INTEREST = Math.round(LOAN_BAL * LOAN_RATE / 100 / 12), INS_MONTHLY = 300_000, INS_PAID = 13;
   const SUBS: [number, string, number][] = [[5, '넷플릭스', 17_000], [8, '유튜브 프리미엄', 14_900], [12, '쿠팡와우', 7_890], [18, '멜론', 10_900], [21, '디즈니플러스', 9_900]];
   return makePersona({
-    seed: 20261128, customer: { customer_id: C, birth_date: '1992-06-02', address: { sido: '대구광역시', sigungu: '달서구' }, job_type: 'employee' },
+    seed: 20261128, customer: { customer_id: C, name: '박종호', birth_date: '1992-06-02', address: { sido: '대구광역시', sigungu: '달서구' }, job_type: 'employee' },
     dem: DEM, chk: 'card_1001', crd: 'card_1002',
     flows: [
       { day: 2, dir: 'out', amount: 69_000, memo: 'KT 통신요금', tx_type: 'cms', counterparty: 'KT' },
@@ -164,7 +175,22 @@ const park = (() => {
       { day: 25, dir: 'in', amount: 2_800_000, memo: '급여 (주)성서정밀', tx_type: 'transfer', counterparty: '(주)성서정밀', hh: 8 },
       { day: 26, dir: 'out', amount: INS_MONTHLY, memo: 'iM 스마트적금', tx_type: 'standing_order', counterparty: 'iM 스마트적금' },
     ],
-    once: [], subs: SUBS,
+    // 가족·친구에게 보낸 돈(받는 사람 목록의 최근 보낸 돈이 여기서 나온다)
+    once: [
+      { month: '2026-02', day: 13, dir: 'out', amount: 300_000, memo: '설 용돈', tx_type: 'transfer', counterparty: '어머니', hh: 20 },
+      { month: '2026-04', day: 18, dir: 'out', amount: 100_000, memo: '결혼 축의금', tx_type: 'transfer', counterparty: '김민수', hh: 10 },
+      { month: '2026-06', day: 12, dir: 'out', amount: 100_000, memo: '생일 축하', tx_type: 'transfer', counterparty: '박지호', hh: 21 },
+      { month: '2026-09', day: 23, dir: 'out', amount: 300_000, memo: '추석 용돈', tx_type: 'transfer', counterparty: '어머니', hh: 20 },
+      { month: '2026-11', day: 8, dir: 'out', amount: 45_000, memo: '저녁 더치페이', tx_type: 'transfer', counterparty: '김민수', hh: 22 },
+    ],
+    subs: SUBS,
+    payees: [
+      { payee_id: 'py_1001', name: '어머니', relation: '가족', bank_name: 'NH농협은행', masked_number: '352-****-1182', favorite: true },
+      { payee_id: 'py_1002', name: '박지호', relation: '가족', bank_name: '카카오뱅크', masked_number: '3333-**-***5021', favorite: true },
+      { payee_id: 'py_1003', name: '김민수', relation: '친구', bank_name: '신한은행', masked_number: '110-***-482913', favorite: false },
+      { payee_id: 'py_1004', name: '집주인 최○○', relation: '집주인', bank_name: 'iM뱅크', masked_number: '508-****-2210', favorite: false },
+    ],
+    limit: { once: 5_000_000, daily: 10_000_000 },
     card_total: { '2026-09': 1_320_000, '2026-10': 1_280_000, '2026-11': 1_520_000 }, card_range: [1_150_000, 1_400_000],
     big: [['여행·경조사', '여가'], ['가전', '쇼핑']], big_range: [150_000, 400_000],
     credit_shops: [['쿠팡', '쇼핑', 15_000, 90_000], ['무신사', '쇼핑', 30_000, 120_000], ['배달의민족', '배달', 18_000, 35_000], ['마켓컬리', '마트', 25_000, 70_000], ['CGV', '여가', 14_000, 30_000]],
@@ -180,14 +206,16 @@ const park = (() => {
     ],
     accounts: [
       acct(DEM, C, 'demand', 'iM 주거래통장', '2018-05-14', 2_630_000, '508-****-7781'), acct(INS, C, 'installment', INSTALL, '2025-11-26', INS_MONTHLY * INS_PAID, '508-****-7792', 'prd_ins'),
+      acct(DEP, C, 'deposit', 'iM 정기예금(가상)', '2025-09-15', 2_000_000, '508-****-7803', 'prd_dep'),   // 18개월. 반년 안에 만기(금리 변동의 재예치 장면)
       acct(LOAN, C, 'loan', CREDIT, '2025-03-10', LOAN_BAL, '508-****-7814', 'prd_credit'),
     ],
     details: {
       deposit: [{ account_id: INS, monthly_amount: INS_MONTHLY, paid_count: INS_PAID, total_count: 24, base_rate: 3.0, pref_rate_applied: 3.6,
         pref_conditions: [{ condition_id: 'pc_salary', status: 'met' }, { condition_id: 'pc_card', status: 'met' }, { condition_id: 'pc_auto', status: 'met' }],
-        maturity_on: '2027-11-26', early_termination_rate: 1.0, tax_type: 'normal' }],
+        maturity_on: '2027-11-26', early_termination_rate: 1.0, tax_type: 'normal' },
+        { account_id: DEP, base_rate: 3.0, pref_rate_applied: 3.0, pref_conditions: [], maturity_on: '2027-03-15', early_termination_rate: 1.0, tax_type: 'normal' }],
       loan: [{ account_id: LOAN, loan_type: 'credit', rate: LOAN_RATE, rate_type: 'variable', repay_type: 'bullet', next_payment: { on: '2026-12-10', amount: LOAN_INTEREST },
-        maturity_on: '2028-03-10', prepay_fee_rate: 0.8, prepay_fee_waived_from: '2028-03-10', pref_conditions: [] }],
+        maturity_on: '2028-03-10', prepay_fee_rate: 0.8, prepay_fee_waived_from: '2028-03-10', pref_conditions: [], rate_reset: { months: 6, next_on: '2027-03-10' } }],
     },
   });
 })();
@@ -239,6 +267,55 @@ const lee = (() => {
 })();
 const PERSONAS = { kim, park, lee };
 
+// ---------- 마이데이터 (합성) ----------
+// 다른 금융사 계좌를 마이데이터로 조회했다고 가정한 값이다. 1차 도구는 읽지 않고 금리 변동 계산(simulate_rate_change)만 읽는다.
+// 마이데이터는 조회 전용이라 이 계좌들로 이체·해지·상환을 하지 않는다. 실행은 iM 기능으로만 잇는다.
+const MD_ASOF = '2026-11-27T08:30:00+09:00';
+const mdAcct = (account_id: string, customer_id: string, institution: string, org_name: string, sector: MydataAccount['sector'], kind: Account['kind'], product_name: string, opened_on: string, balance: number, masked_number: string, rate_pct?: number): MydataAccount =>
+  ({ account_id, customer_id, origin: { institution, as_of: MD_ASOF, via: 'mydata' }, kind, product_name, opened_on, status: 'active', balance, masked_number, org_name, sector, ...(rate_pct != null ? { rate_pct } : {}) });
+const fetched = (customer_id: string, rows: [institution: string, org_name: string, status: 'ok' | 'failed' | 'not_linked', count?: number][]) =>
+  rows.map(([institution, org_name, status, count]) => ({ customer_id, source: 'mydata', institution, org_name, status, ...(count != null ? { count } : {}), as_of: MD_ASOF }));
+const consent = (customer_id: string) => [{ customer_id, scope: '은행·카드·할부금융 계좌 기본정보와 금리', granted_at: '2026-09-01T10:00:00+09:00', expires_on: '2027-09-01' }];
+const MYDATA: Record<keyof typeof PERSONAS, Mydata> = {
+  // 김: 다른 은행에 고정금리 예금(곧 만기)과 수시입출금, 변동금리 신용대출, 할부금융 자동차 할부(고정)가 있다. 토스뱅크는 조회 실패
+  kim: { consent: consent('cus_0001'),
+    accounts: [
+      mdAcct('md_0101', 'cus_0001', 'SHINHAN', '신한은행', '은행', 'deposit', '신한 쏠편한 정기예금(가상)', '2026-02-15', 5_000_000, '110-***-1001'),
+      mdAcct('md_0102', 'cus_0001', 'KAKAOBANK', '카카오뱅크', '은행', 'demand', '카카오뱅크 세이프박스(가상)', '2024-05-02', 3_000_000, '3333-**-1002', 2.0),
+      mdAcct('md_0103', 'cus_0001', 'IBK', 'IBK기업은행', '은행', 'loan', 'IBK 직장인신용대출(가상)', '2025-04-20', 10_000_000, '010-***-1003'),
+      mdAcct('md_0104', 'cus_0001', 'HYUNDAICAP', '현대캐피탈', '할부금융', 'loan', '현대캐피탈 자동차 할부(가상)', '2025-09-01', 6_000_000, 'HC-****-1004'),
+    ],
+    details: {
+      deposit: [{ account_id: 'md_0101', base_rate: 3.1, pref_rate_applied: 3.1, pref_conditions: [], maturity_on: '2027-02-15', early_termination_rate: 1.0, tax_type: 'normal' }],
+      loan: [
+        { account_id: 'md_0103', loan_type: 'credit', rate: 5.1, rate_type: 'variable', repay_type: 'bullet', next_payment: { on: '2026-12-20', amount: 42_500 }, maturity_on: '2028-04-20', prepay_fee_rate: 0.7, pref_conditions: [], rate_reset: { months: 6, next_on: '2027-04-20' } },
+        { account_id: 'md_0104', loan_type: 'credit', rate: 5.9, rate_type: 'fixed', repay_type: 'equal_payment', next_payment: { on: '2026-12-01', amount: 141_000 }, maturity_on: '2029-09-01', prepay_fee_rate: 1.0, pref_conditions: [] },
+      ] },
+    fetched: fetched('cus_0001', [['SHINHAN', '신한은행', 'ok', 1], ['KAKAOBANK', '카카오뱅크', 'ok', 1], ['IBK', 'IBK기업은행', 'ok', 1], ['HYUNDAICAP', '현대캐피탈', 'ok', 1], ['TOSSBANK', '토스뱅크', 'failed']]) },
+  // 박: 예금은 거의 없고 다른 곳의 대출이 많다. 하나은행 마이너스통장은 변동금리, 카드론은 고정. 신한카드는 연결하지 않았다
+  park: { consent: consent('cus_0002'),
+    accounts: [
+      mdAcct('md_0201', 'cus_0002', 'WOORI', '우리은행', '은행', 'demand', '우리 WON 통장(가상)', '2016-03-02', 400_000, '1002-***-2001', 0.1),
+      mdAcct('md_0202', 'cus_0002', 'HANA', '하나은행', '은행', 'loan', '하나 마이너스통장(가상)', '2025-01-15', 2_500_000, '620-***-2002'),
+      mdAcct('md_0203', 'cus_0002', 'KBCARD', 'KB국민카드', '카드', 'loan', 'KB국민카드 카드론(가상)', '2026-05-08', 3_000_000, 'KB-****-2003'),
+    ],
+    details: {
+      deposit: [],
+      loan: [
+        { account_id: 'md_0202', loan_type: 'overdraft', rate: 7.2, rate_type: 'variable', repay_type: 'bullet', next_payment: { on: '2026-12-15', amount: 15_000 }, maturity_on: '2027-01-15', limit: 5_000_000, prepay_fee_rate: 0, pref_conditions: [], rate_reset: { months: 3, next_on: '2027-01-15' } },
+        { account_id: 'md_0203', loan_type: 'credit', rate: 13.9, rate_type: 'fixed', repay_type: 'equal_payment', next_payment: { on: '2026-12-08', amount: 145_000 }, maturity_on: '2028-05-08', prepay_fee_rate: 1.5, pref_conditions: [] },
+      ] },
+    fetched: fetched('cus_0002', [['WOORI', '우리은행', 'ok', 1], ['HANA', '하나은행', 'ok', 1], ['KBCARD', 'KB국민카드', 'ok', 1], ['SHINHANCARD', '신한카드', 'not_linked']]) },
+  // 이: 대출은 iM 고정금리뿐이고 다른 은행에 수시입출금과 곧 만기인 정기예금이 있다
+  lee: { consent: consent('cus_0003'),
+    accounts: [
+      mdAcct('md_0301', 'cus_0003', 'TOSSBANK', '토스뱅크', '은행', 'demand', '토스뱅크 통장(가상)', '2023-08-01', 2_000_000, '1000-**-3001', 1.8),
+      mdAcct('md_0302', 'cus_0003', 'KAKAOBANK', '카카오뱅크', '은행', 'deposit', '카카오뱅크 정기예금(가상)', '2026-01-20', 3_000_000, '3333-**-3002'),
+    ],
+    details: { deposit: [{ account_id: 'md_0302', base_rate: 3.3, pref_rate_applied: 3.3, pref_conditions: [], maturity_on: '2027-01-20', early_termination_rate: 1.0, tax_type: 'normal' }], loan: [] },
+    fetched: fetched('cus_0003', [['TOSSBANK', '토스뱅크', 'ok', 1], ['KAKAOBANK', '카카오뱅크', 'ok', 1]]) },
+};
+
 // ---------- 상품·기준 (가상 상품. 실제 iM 금리가 아니다) ----------
 const products: Product[] = [
   { product_id: 'prd_ins', kind: 'installment', name: 'iM 스마트적금(가상)', risk: 'deposit', rate_table: [{ term_months: 12, rate: 2.8 }, { term_months: 24, rate: 3.0 }, { term_months: 36, rate: 3.1 }],
@@ -262,6 +339,7 @@ const screens: Screen[] = [
   { screen_id: 'account_detail', title: '계좌 상세', params: [{ name: 'account_id', type: 'string' }] },
   { screen_id: 'card_bill', title: '카드 청구서', params: [] },
   { screen_id: 'standing_orders', title: '자동이체 관리', params: [] },
+  { screen_id: 'installment_apply', title: '적금 가입', params: [{ name: 'product_id', type: 'string' }, { name: 'monthly_won', type: 'number' }, { name: 'term_months', type: 'number' }] },   // 12-09 W3 바뀜(json에만 있던 것을 생성기에 맞춤)
 ];
 const reference: Reference = { products, policies, screens };
 
@@ -271,6 +349,8 @@ const write = (dir: string, name: string, v: unknown) => { mkdirSync(dir, { recu
 for (const [id, p] of Object.entries(PERSONAS)) {
   const dir = join(here, id);
   for (const k of ['customer', 'accounts', 'details', 'transactions', 'standing_orders', 'cards'] as const) write(dir, k, p[k]);
+  write(dir, 'mydata', MYDATA[id as keyof typeof PERSONAS]);
+  if (p.payees) write(dir, 'payees', p.payees);
   const dem = p.transactions.filter(t => t.balance_after !== undefined);
   console.log(id + ': 거래 ' + p.transactions.length + '건, 오늘 잔액 ' + p.accounts[0].balance + '원, 가장 적었던 잔액 ' + Math.min(...dem.map(t => t.balance_after!)) + '원');
 }

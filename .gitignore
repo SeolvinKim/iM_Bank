@@ -15,3 +15,6 @@ node_modules/
 
 # 기록을 묶어 만든 파일 (프로토타입/생성UI_비교에서 npm run dashboard)
 대시보드.html
+
+# API 키 (프로토타입/생성UI_비교/.env)
+.env

@@ -750,6 +750,108 @@
       "output": "CardTarget"
     },
     {
+      "id": "T25",
+      "name": "simulate_rate_change",
+      "call": "model",
+      "description": "시장금리가 바뀐다고 가정할 때 iM 계좌와 마이데이터로 조회한 다른 금융사 예금·대출의 이자가 언제 얼마나 바뀌는지 계좌별·월별로 준다. 수시입출금은 바로, 정기예금·적금은 만기 뒤 다시 맡길 때부터, 변동금리 대출은 금리 변경일부터 바뀌고 고정금리 대출은 그대로다. 수시입출금 통장에 더 넣을 돈과 계산 기간도 바꿔 볼 수 있다. \"금리 오르면 내 예금이랑 대출 이자 어떻게 돼?\", \"금리 4%에서 5%로 오르면?\"에 쓴다.",
+      "reads": [
+        "R2",
+        "R6",
+        "R7",
+        "M1",
+        "M2"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "rate_change_pct": {
+            "type": "number",
+            "minimum": -2,
+            "maximum": 2,
+            "description": "시장금리 변동 폭(%p). 오르면 양수, 내리면 음수. '4%에서 5%로'면 1. 기본 0.25",
+            "x-user-assumption": true
+          },
+          "extra_won": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "수시입출금 통장에 더 넣을 돈(원). 기본 0"
+          },
+          "deposit_to": {
+            "type": "string",
+            "enum": [
+              "iM",
+              "other"
+            ],
+            "description": "더 넣을 통장. iM = iM뱅크 통장, other = 마이데이터로 조회한 다른 은행 통장. 기본 iM"
+          },
+          "months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24,
+            "description": "계산 기간(개월). 기본 12"
+          },
+          "include_mydata": {
+            "type": "boolean",
+            "description": "마이데이터로 조회한 다른 금융사 계좌를 함께 계산할지. 기본 포함"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "RateChange"
+    },
+    {
+      "id": "T26",
+      "name": "explore_transactions",
+      "call": "model",
+      "description": "거래를 항목·가맹점(받는 사람)·기간·방향(나간 돈/들어온 돈)으로 골라 달별·항목별·가맹점별·요일별 합계와 비중, 추세를 보여 준다(다른 계산에 딱 맞지 않는 거래 조회·집계 질문에 쓰는 범용 데이터 블록). 한 달 평균, 가장 큰 묶음, 최근 거래도 준다. \"지난 6개월 카페랑 배달 달별로 비교해 줘\", \"올해 어머니한테 보낸 돈 얼마야?\", \"요일별로 배달 언제 많이 시켜?\", \"이번 달 어디에 제일 많이 썼어?\"에 쓴다. 신용카드 대금 결제와 내 적금·예금으로 옮긴 돈은 빼고 센다.",
+      "reads": [
+        "R3",
+        "R5"
+      ],
+      "uses": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "group_by": {
+            "type": "string",
+            "enum": [
+              "month",
+              "category",
+              "merchant",
+              "weekday"
+            ],
+            "description": "묶는 기준. month 달별(기본), category 항목별, merchant 가맹점·받는 사람별, weekday 요일별"
+          },
+          "category": {
+            "type": "string",
+            "description": "고를 항목. 카페, 배달, 구독, 쇼핑, 마트, 편의점, 여가, 생활, 주거, 통신, 보험, 공과금, 대출이자, 송금, 현금 인출, 급여 중에서. 여럿이면 쉼표로 잇는다. 비우면 전체"
+          },
+          "keyword": {
+            "type": "string",
+            "description": "고를 가맹점이나 받는 사람 이름 일부(예: 스타벅스, 어머니). 비우면 전체"
+          },
+          "months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "최근 몇 개월(이번 달 포함). 비우면 3"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "out",
+              "in"
+            ],
+            "description": "out 나간 돈(기본), in 들어온 돈"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "TxExplore"
+    },
+    {
       "id": "W1",
       "name": "preview_auto_transfer",
       "call": "button",

@@ -1,5 +1,5 @@
 {
-  "$comment": "평가 질문 22개(1차 6, 생활 5, 추가 5, 간단한 질문 6)와 정답. numbers = 화면에 보여야 하는 은행 결론 값. 모양은 설계/데이터스키마.md 6장 Scenario·Expect.",
+  "$comment": "평가 질문 23개(1차 6, 생활 5, 추가 5, 마이데이터 1, 간단한 질문 6)와 정답. numbers = 화면에 보여야 하는 은행 결론 값. 모양은 설계/데이터스키마.md 6장 Scenario·Expect.",
   "scenarios": [
     {
       "id": "safe",
@@ -1021,6 +1021,80 @@
       }
     },
     {
+      "id": "rate",
+      "utterances": [
+        "금리가 4%에서 5%로 오르면 내 예금이랑 대출 이자 어떻게 변해?"
+      ],
+      "personas": [
+        "kim",
+        "park",
+        "lee"
+      ],
+      "tools": [
+        "T25"
+      ],
+      "buttons": [
+        "W2"
+      ],
+      "rules": [
+        "G1",
+        "G2",
+        "G5",
+        "G7"
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "T25",
+            "args": {
+              "rate_change_pct": 1
+            }
+          }
+        ],
+        "parts": {
+          "chart": [
+            1,
+            3
+          ],
+          "slider": [
+            1,
+            3
+          ],
+          "button": [
+            1,
+            3
+          ]
+        },
+        "numbers": [
+          {
+            "path": "T25.diff_won",
+            "label": "금리 그대로일 때와 순이자 차이"
+          },
+          {
+            "path": "T25.first_month.paid_won",
+            "label": "다음 달 내는 이자"
+          },
+          {
+            "path": "T25.first_month.got_won",
+            "label": "다음 달 받는 이자"
+          }
+        ],
+        "slider": {
+          "tool": "T25",
+          "arg": "rate_change_pct"
+        },
+        "button": {
+          "tool": "W2",
+          "with": {
+            "kind": "date"
+          },
+          "bind": {
+            "on": "T25.next_change_on"
+          }
+        }
+      }
+    },
+    {
       "id": "pay",
       "utterances": [
         "이번 달 넷플릭스 언제 결제됐지?",
@@ -1359,6 +1433,71 @@
           "with": {
             "screen_id": "tx_history",
             "keyword": "급여"
+          }
+        }
+      }
+    },
+    {
+      "id": "explore",
+      "utterances": [
+        "최근 3개월 지출 달별로 보여줘"
+      ],
+      "personas": [
+        "kim",
+        "park",
+        "lee"
+      ],
+      "tools": [
+        "T26"
+      ],
+      "buttons": [
+        "W7"
+      ],
+      "rules": [
+        "G2"
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "T26"
+          }
+        ],
+        "parts": {
+          "chart": [
+            1,
+            3
+          ],
+          "slider": [
+            0,
+            1
+          ],
+          "button": [
+            1,
+            2
+          ]
+        },
+        "numbers": [
+          {
+            "path": "T26.total_won",
+            "label": "합계"
+          },
+          {
+            "path": "T26.avg_month_won",
+            "label": "한 달 평균"
+          },
+          {
+            "path": "T26.rows",
+            "label": "묶음별 합계"
+          }
+        ],
+        "slider": {
+          "tool": "T26",
+          "arg": "months"
+        },
+        "button": {
+          "tool": "W7",
+          "with": {
+            "screen_id": "tx_history"
           }
         }
       }

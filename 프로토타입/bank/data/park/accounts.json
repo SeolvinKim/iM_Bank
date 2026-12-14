@@ -11,7 +11,12 @@
     "opened_on": "2018-05-14",
     "status": "active",
     "balance": 2630000,
-    "masked_number": "508-****-7781"
+    "masked_number": "508-****-7781",
+    "transfer_limit": {
+      "once": 5000000,
+      "daily": 10000000,
+      "used_today": 0
+    }
   },
   {
     "account_id": "acc_1002",
@@ -27,6 +32,21 @@
     "status": "active",
     "balance": 3900000,
     "masked_number": "508-****-7792"
+  },
+  {
+    "account_id": "acc_1003",
+    "customer_id": "cus_0002",
+    "origin": {
+      "institution": "IM",
+      "as_of": "2026-11-27T09:00:00+09:00"
+    },
+    "kind": "deposit",
+    "product_id": "prd_dep",
+    "product_name": "iM 정기예금(가상)",
+    "opened_on": "2025-09-15",
+    "status": "active",
+    "balance": 2000000,
+    "masked_number": "508-****-7803"
   },
   {
     "account_id": "acc_1004",

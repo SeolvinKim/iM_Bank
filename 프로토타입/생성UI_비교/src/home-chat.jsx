@@ -5,7 +5,7 @@ import { calculationFor, formatDay, formatWon, homeScreen, ImPane, imAsk, imProm
 import { homeBank, homePrompt, lookupHome, resolveHomeRoute, urgentRoute } from './home-route.js';
 
 const unavailable = '지금은 답을 준비하지 못했어요. 다시 질문하시거나 상담을 이용해 주세요.';
-const examples = ['월급날까지 버틸 수 있어?', '나 우대금리 다 받고 있어?', '월급에서 얼마나 저축할 수 있어?', '이번 달 카드값 얼마야?', '자동이체 뭐 걸려 있어?'];
+const examples = ['월급날까지 버틸 수 있어?', '금리 1%p 오르면 내 예금이랑 대출 이자 어떻게 돼?', '나 우대금리 다 받고 있어?', '월급에서 얼마나 저축할 수 있어?', '이번 달 카드값 얼마야?', '자동이체 뭐 걸려 있어?'];
 
 async function modelText(live, model, system, question) {
   let text = '';
@@ -78,7 +78,7 @@ export function SimpleAnswer({ persona, entry }) {
 
 export function HomeChat({ live, models, answers }) {
   const field = useRef(null);
-  const [persona, setPersona] = useState('kim'), [model, setModel] = useState('haiku');
+  const [persona, setPersona] = useState('kim'), [model, setModel] = useState('haiku_api');
   const [draft, setDraft] = useState(''), [entry, setEntry] = useState(null), [status, setStatus] = useState('');
   const [pending, setPending] = useState(''), [sheet, setSheet] = useState(null), [destination, setDestination] = useState(null);
   const { data } = PERSONAS[persona], bank = homeBank[persona];

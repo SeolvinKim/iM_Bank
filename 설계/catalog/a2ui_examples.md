@@ -1,4 +1,4 @@
-# A2UI 예시 화면 (1차 시나리오 6개 + 생활 질문 5개 + 추가 질문 5개 + 간단한 질문 6개)
+# A2UI 예시 화면 (1차 시나리오 6개 + 생활 질문 5개 + 추가 질문 5개 + 마이데이터 질문 1개 + 간단한 질문 6개)
 
 [a2ui_catalog.json](a2ui_catalog.json)의 부품과 함수만으로 쓴 정답 화면이다. 제목의 id는 [scenarios.json](scenarios.json)의 시나리오 id다. 검사: 프로토타입/생성UI_비교에서 npm run catalog (A2UI 형식, 쓰는 도구, 버튼, 부품 개수를 scenarios.json의 정답과 맞춘다).
 
@@ -220,6 +220,30 @@ more = FollowUps(["일부만 갚으면?", "적금 깨서 갚으면?"])
 root = Column([head, have, lines, gap, basis, pay, alert, more])
 </a2ui>
 
+## rate
+
+마이데이터 질문. iM 계좌와 마이데이터로 조회한 다른 금융사 예금·대출을 함께 계산한다. 금리 변동 폭은 고객이 넣는 가정값이다(G1). 다른 금융사로 옮기라고 권하지 않고 결과만 보인다(G7). 실행 버튼은 iM 기능(알림)뿐이다.
+
+<a2ui>
+surface("rate")
+head = Callout(title=simulate_rate_change(pick="status_card.title", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), text=simulate_rate_change(pick="status_card.text", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), status=simulate_rate_change(pick="status_card.status", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months))
+month1 = Compare(labels=["다음 달 받는 이자(세후)", "다음 달 내는 이자"], values=simulate_rate_change(pick=["first_month.got_won", "first_month.paid_won"], rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), unit="원", notes=["예금·통장", "대출"], tone="blue")
+whenTitle = Text("금리가 바뀌는 때와 한 달 이자 변화")
+when = Timeline(dates=simulate_rate_change(pick="events[].on", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), labels=simulate_rate_change(pick="events[].label", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), values=simulate_rate_change(pick="events[].amount_won", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), tone="orange")
+perTitle = Text("계좌별 한 달 순이자 영향 (받는 이자 증가는 +, 내는 이자 증가는 −)", "caption")
+per = KeyValue(labels=simulate_rate_change(pick="accounts[].label", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), values=simulate_rate_change(pick="accounts[].effect_won", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), unit="원")
+trend = LineChart(labels=simulate_rate_change(pick="curve[].on", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), values=simulate_rate_change(pick=["curve[].base_net_won", "curve[].net_won"], rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), names=["금리 그대로", "변동 반영"], labelUnit="날짜", shape="line", axis=true, tone="blue")
+rate = Slider("금리 변동 폭(%p, 가정)", -2, 2, $/rate_change_pct, 16)
+extra = Slider("수시입출금 통장에 더 넣을 돈", 0, 10000000, $/extra_won, 100)
+term = Choice(label="계산 기간", labels=["6개월", "12개월", "24개월"], values=[6, 12, 24], value=$/months)
+sums = KeyValue(labels=["기간 동안 받는 이자(세후)", "기간 동안 내는 이자", "금리 그대로일 때와 차이", "더 넣은 돈으로 늘어나는 이자"], values=simulate_rate_change(pick=["got_won", "paid_won", "diff_won", "extra_gain_won"], rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), unit="원")
+basis = Notes(items=simulate_rate_change(pick="basis", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), title="계산 기준", fold=true)
+alertLabel = Text("다음 금리 변경일에 알림 받기")
+alert = Button(alertLabel, "primary", Event("register_alert", {kind: "date", on: simulate_rate_change(pick="next_change_on", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months)}))
+more = FollowUps(["iM 계좌만으로 보면?", "금리가 0.5%p 내리면?", "1년 동안 이자 받은 돈이랑 낸 돈 비교해 줘"])
+root = Column([head, month1, whenTitle, when, perTitle, per, trend, rate, extra, term, sums, basis, alert, more])
+</a2ui>
+
 ## payoff
 
 적금 만기와 대출 만기를 날짜순으로 보여 준다. 대출 상환액이 모자랄 때만 월별 저축 계획을 표시한다.
@@ -362,4 +386,20 @@ head = Stat(label="지난 월급", value=get_overview("salary.last_amount_won"),
 goLabel = Text("거래내역에서 보기")
 go = Button(goLabel, "default", Event("open_screen", {screen_id: "tx_history", keyword: "급여"}))
 root = Column([head, go])
+</a2ui>
+
+## explore
+
+범용 데이터 블록(2026-12-15). 미리 만든 계산에 없는 조합의 정답 화면이다. 고른 조건(항목·가맹점·묶는 기준)은 앱이 질문 값으로 묶고, 기간만 조절한다(처음 값 3개월). 묶는 기준이 달별이면 막대가 달 순서로, 항목별이면 큰 순서로 나온다.
+
+<a2ui>
+surface("explore")
+head = Stat(label="합계", value=explore_transactions(pick="total_won", months=$/months), unit="원", sub=formatString("${explore_transactions(pick:'title', months:${/months})} · 한 달 평균 ${formatWon(value:${explore_transactions(pick:'avg_month_won', months:${/months})})}"), size="lg", tone="blue")
+bars = Bars(labels=explore_transactions(pick="rows[].label", months=$/months), values=explore_transactions(pick="rows[].amount_won", months=$/months), tone="blue")
+term = Slider("기간(개월)", 1, 12, $/months, 11)
+basis = Notes(items=explore_transactions(pick="basis", months=$/months), title="묶은 기준", fold=true)
+goLabel = Text("거래내역에서 보기")
+go = Button(goLabel, "default", Event("open_screen", {screen_id: "tx_history", keyword: explore_transactions(pick="keyword", months=$/months), from: explore_transactions(pick="from", months=$/months), to: explore_transactions(pick="to", months=$/months)}))
+more = FollowUps(["항목별로 나눠 보면?", "가장 많이 쓴 곳은 어디야?"])
+root = Column([head, bars, term, basis, go, more])
 </a2ui>

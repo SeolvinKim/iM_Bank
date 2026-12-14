@@ -147,7 +147,7 @@ for (const [who, { data }] of Object.entries(PERSONAS)) {
   });
 }
 
-for (const sc of SCENARIOS.slice(0, 16)) {
+for (const sc of SCENARIOS.filter(s => !["T13", "T6"].includes(s.tools[0]))) {   // 계산 질문 17개(간단한 조회 제외)
   test(`homeScreen · ${sc.id}: 본문 유지, 버튼 자동 부착 및 깨진 본문 폴백`, () => {
     const tool = TOOLS.find(t => t.id === sc.tools[0]).name, args = sc.expect.calls[0].args ?? {};
     const r = { tool, args }, result = calculationFor(sc.personas[0], r).result;
@@ -313,10 +313,10 @@ test('여러 줄 식, 따옴표 자식 이름, 빠진 surface를 고쳐 화면�
   assert.deepEqual(components(b.text).find(p => p.id === 'root').children.slice(0, 2), ['stat', 'k_mix']);
 });
 
-test('정답 화면 22개는 수리기가 빼거나 바꾸지 않는다', async () => {
+test('정답 화면 24개는 수리기가 빼거나 바꾸지 않는다', async () => {
   const { repair } = await import('./repair.js');
   const F = JSON.parse(readFileSync(new URL('../../../설계/catalog/fields.json', import.meta.url), 'utf8'));
-  assert.equal(Object.keys(answers).length, 22);
+  assert.equal(Object.keys(answers).length, 24);
   for (const [id, text] of Object.entries(answers)) {
     const { text: fixed, diag } = repair(text, F);
     assert.deepEqual([diag.dropped, diag.unquoted, diag.surfaced, diag.renamed], [[], 0, 0, 0], id); // 정답 라벨은 별칭이라 바꾸지 않는다
@@ -391,4 +391,21 @@ test('적금 만기 조회는 연도를 포함해 답하고, 슬라이더 계산
   assert.doesNotMatch(moveScreen.text, /적용한 금액이에요/);
   const policyCallout = components(moveScreen.text).find(p => p.id === 'policy');
   assert.equal(policyCallout.text?.args?.pick, 'status_card.text');
+});
+
+test('범용 데이터 블록: 미리 만든 계산에 없는 조합도 질문 값으로 화면이 나오고 버튼이 붙는다', async () => {
+  const route = { tool: 'explore_transactions', args: { category: '카페,배달', group_by: 'month', months: 6 } };
+  // 모델이 빈 글을 내도 정답 틀에 질문 값을 묶어 보인다
+  const fallback = await calculate(route, '지난 6개월 카페랑 배달 달별로 비교해 줘', 'park', 'haiku', async () => ({}), answers, () => {}, new Map());
+  assert.equal(fallback.fallbackUsed, true);
+  assert.ok(fallback.text.includes('"카페,배달"') && !/months=\d/.test(fallback.text.replace(/\$\/months = \d+/, '')), fallback.text);
+  // 모델이 쓴 본문에는 앱이 거래내역 버튼을 붙인다
+  const raw = '<a2ui>\nsurface("x")\nhead = Stat(label="합계", value=explore_transactions("total_won"), unit="원")\nchart = LineChart(labels=explore_transactions("rows[].label"), values=explore_transactions("rows[].amount_won"))\nroot = Column([head, chart])\n</a2ui>';
+  const screen = await calculate(route, '지난 6개월 카페랑 배달 달별로 비교해 줘', 'park', 'haiku', async (_, __, ___, emit) => { emit(raw); return {}; }, answers, () => {}, new Map());
+  assert.equal(screen.fallbackUsed, false);
+  const btn = components(screen.text).find(p => p.component === 'Button');
+  assert.equal(btn.action.event.name, 'open_screen');
+  assert.equal(btn.action.event.context.screen_id, 'tx_history');
+  const sit = situationOf('explore_transactions', calculationFor('park', screen.route).result);
+  assert.ok(sit.includes('고른 항목만') && sit.includes('달별 묶음') && !sit.some(w => /\d/.test(w)), sit.join(' · '));
 });

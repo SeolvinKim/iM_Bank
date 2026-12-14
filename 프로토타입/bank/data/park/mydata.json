@@ -1,0 +1,139 @@
+{
+  "consent": [
+    {
+      "customer_id": "cus_0002",
+      "scope": "은행·카드·할부금융 계좌 기본정보와 금리",
+      "granted_at": "2026-09-01T10:00:00+09:00",
+      "expires_on": "2027-09-01"
+    }
+  ],
+  "accounts": [
+    {
+      "account_id": "md_0201",
+      "customer_id": "cus_0002",
+      "origin": {
+        "institution": "WOORI",
+        "as_of": "2026-11-27T08:30:00+09:00",
+        "via": "mydata"
+      },
+      "kind": "demand",
+      "product_name": "우리 WON 통장(가상)",
+      "opened_on": "2016-03-02",
+      "status": "active",
+      "balance": 400000,
+      "masked_number": "1002-***-2001",
+      "org_name": "우리은행",
+      "sector": "은행",
+      "rate_pct": 0.1
+    },
+    {
+      "account_id": "md_0202",
+      "customer_id": "cus_0002",
+      "origin": {
+        "institution": "HANA",
+        "as_of": "2026-11-27T08:30:00+09:00",
+        "via": "mydata"
+      },
+      "kind": "loan",
+      "product_name": "하나 마이너스통장(가상)",
+      "opened_on": "2025-01-15",
+      "status": "active",
+      "balance": 2500000,
+      "masked_number": "620-***-2002",
+      "org_name": "하나은행",
+      "sector": "은행"
+    },
+    {
+      "account_id": "md_0203",
+      "customer_id": "cus_0002",
+      "origin": {
+        "institution": "KBCARD",
+        "as_of": "2026-11-27T08:30:00+09:00",
+        "via": "mydata"
+      },
+      "kind": "loan",
+      "product_name": "KB국민카드 카드론(가상)",
+      "opened_on": "2026-05-08",
+      "status": "active",
+      "balance": 3000000,
+      "masked_number": "KB-****-2003",
+      "org_name": "KB국민카드",
+      "sector": "카드"
+    }
+  ],
+  "details": {
+    "deposit": [],
+    "loan": [
+      {
+        "account_id": "md_0202",
+        "loan_type": "overdraft",
+        "rate": 7.2,
+        "rate_type": "variable",
+        "repay_type": "bullet",
+        "next_payment": {
+          "on": "2026-12-15",
+          "amount": 15000
+        },
+        "maturity_on": "2027-01-15",
+        "limit": 5000000,
+        "prepay_fee_rate": 0,
+        "pref_conditions": [],
+        "rate_reset": {
+          "months": 3,
+          "next_on": "2027-01-15"
+        }
+      },
+      {
+        "account_id": "md_0203",
+        "loan_type": "credit",
+        "rate": 13.9,
+        "rate_type": "fixed",
+        "repay_type": "equal_payment",
+        "next_payment": {
+          "on": "2026-12-08",
+          "amount": 145000
+        },
+        "maturity_on": "2028-05-08",
+        "prepay_fee_rate": 1.5,
+        "pref_conditions": []
+      }
+    ]
+  },
+  "fetched": [
+    {
+      "customer_id": "cus_0002",
+      "source": "mydata",
+      "institution": "WOORI",
+      "org_name": "우리은행",
+      "status": "ok",
+      "count": 1,
+      "as_of": "2026-11-27T08:30:00+09:00"
+    },
+    {
+      "customer_id": "cus_0002",
+      "source": "mydata",
+      "institution": "HANA",
+      "org_name": "하나은행",
+      "status": "ok",
+      "count": 1,
+      "as_of": "2026-11-27T08:30:00+09:00"
+    },
+    {
+      "customer_id": "cus_0002",
+      "source": "mydata",
+      "institution": "KBCARD",
+      "org_name": "KB국민카드",
+      "status": "ok",
+      "count": 1,
+      "as_of": "2026-11-27T08:30:00+09:00"
+    },
+    {
+      "customer_id": "cus_0002",
+      "source": "mydata",
+      "institution": "SHINHANCARD",
+      "org_name": "신한카드",
+      "status": "not_linked",
+      "as_of": "2026-11-27T08:30:00+09:00"
+    }
+  ]
+}

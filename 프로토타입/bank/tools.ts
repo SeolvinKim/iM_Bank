@@ -2,7 +2,7 @@
 // 은행 API 몫(견적 T8, 가심사 T11)은 진짜 API가 오기 전까지 단순한 식으로 흉내 낸다.
 import type {
   Account, BalanceProjection, BonusPlan, BreakCompare, CardTarget, DebitDayMove, DepositDetail, EmergencyFund, GoalPlan, HabitCut, Handoff, IncomeSummary, InstallmentVsSave, InterestFlow, LoanDetail,
-  MaturityPayoff, Overview, PaymentSearch, PrepayTiming, RentShare,
+  MaturityPayoff, Overview, PaymentSearch, PrepayTiming, RateChange, RentShare, TxExplore,
   PersonaData, PrefCheck, PrefCondition, Prequal, Preview, Product, Quote, Reference, RentVsJeonse, SalarySplit, SpendSummary, StandingOrder, Tool, UpcomingDebits,
 } from './types.ts';
 import { KIM, REF, TOOLS } from './load.ts';
@@ -562,6 +562,106 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
     throw new InputError('카드 실적 우대조건이 있는 예적금이 없다');
   }
 
+  // 시장금리가 rate_change_pct만큼 바뀐다고 가정하고(G1) iM 계좌와 마이데이터 계좌의 이자를 다음 달부터 월별로 굴린다.
+  // 수시입출금은 바로, 정기예금·적금은 만기 뒤 같은 금리 + 변동 폭으로 다시 맡길 때부터, 변동금리 대출은 금리 변경일이 든 달부터 바뀐다. 고정금리 대출은 그대로다.
+  // shortcut: 잔액은 그대로 둔다(적금만 매달 납입을 더한다). 할부 원금 상환은 반영하지 않는다
+  const DEMAND_RATE = 0.1;   // 가정: iM 수시입출금 금리(데이터에 없음)
+  function T25(a: { rate_change_pct?: number; extra_won?: number; deposit_to?: 'iM' | 'other'; months?: number; include_mydata?: boolean } = {}): RateChange {
+    const d = a.rate_change_pct ?? 0.25, months = a.months ?? 12, extra = a.extra_won ?? 0, withMd = a.include_mydata ?? true;
+    const start = addMonths(today.slice(0, 8) + '01', 1), end = addMonths(start, months);
+    const md = withMd ? p.mydata : undefined;
+    type Row = { id: string; name: string; org: string; via: 'own' | 'mydata'; sector: string; kind: 'deposit' | 'loan'; type: 'demand' | 'fixed' | 'variable'; bal: number; rate: number;
+      tax: number; mat?: string; monthly?: number; left?: number; reset?: string };
+    const rows: Row[] = [];
+    const own = (x: Account) => x.status === 'active';
+    for (const x of p.accounts.filter(own)) {
+      const base = { id: x.account_id, name: x.product_name, org: 'iM뱅크', via: 'own' as const, sector: '은행', bal: x.balance };
+      if (x.kind === 'demand') rows.push({ ...base, kind: 'deposit', type: 'demand', rate: DEMAND_RATE, tax: TAX.normal });
+      else if (x.kind === 'loan') { const ld = loanDetail(x.account_id); if (ld) rows.push({ ...base, kind: 'loan', type: ld.rate_type, rate: ld.rate, tax: 0, reset: ld.rate_reset?.next_on }); }
+      else { const dd = depDetail(x.account_id); if (dd) rows.push({ ...base, kind: 'deposit', type: 'fixed', rate: dd.pref_rate_applied, tax: TAX[dd.tax_type], mat: dd.maturity_on,
+        monthly: dd.monthly_amount, left: (dd.total_count ?? 0) - (dd.paid_count ?? 0) }); }
+    }
+    for (const x of md?.accounts.filter(own) ?? []) {
+      const base = { id: x.account_id, name: x.product_name, org: x.org_name, via: 'mydata' as const, sector: x.sector, bal: x.balance };
+      if (x.kind === 'demand') rows.push({ ...base, kind: 'deposit', type: 'demand', rate: x.rate_pct ?? DEMAND_RATE, tax: TAX.normal });
+      else if (x.kind === 'loan') { const ld = md!.details.loan.find(y => y.account_id === x.account_id); if (ld) rows.push({ ...base, kind: 'loan', type: ld.rate_type, rate: ld.rate, tax: 0, reset: ld.rate_reset?.next_on }); }
+      else { const dd = md!.details.deposit.find(y => y.account_id === x.account_id); if (dd) rows.push({ ...base, kind: 'deposit', type: 'fixed', rate: dd.pref_rate_applied, tax: TAX[dd.tax_type], mat: dd.maturity_on,
+        monthly: dd.monthly_amount, left: (dd.total_count ?? 0) - (dd.paid_count ?? 0) }); }
+    }
+    const demands = rows.filter(r => r.type === 'demand');
+    const target = (a.deposit_to === 'other' && demands.find(r => r.via === 'mydata')) || demands.find(r => r.via === 'own') || demands[0];
+    // 변동금리 대출의 첫 변경일: 다음 변경일에서 주기만큼 더해 계산 시작일 이후로 맞춘다
+    const resetOn = (r: Row) => { let on = r.reset ?? start; const m = [...p.details.loan, ...(md?.details.loan ?? [])].find(l => l.account_id === r.id)?.rate_reset?.months ?? 12; while (on < start) on = addMonths(on, m); return on; };
+    const changesOn = (r: Row) => r.type === 'demand' ? start : r.type === 'variable' ? resetOn(r) : r.kind === 'deposit' ? r.mat : undefined;
+    const rateAt = (r: Row, on: string, dd: number) => {
+      if (r.type === 'demand') return Math.max(0, r.rate + dd);
+      if (r.type === 'variable') return monthOf(on) >= monthOf(resetOn(r)) ? Math.max(0, r.rate + dd) : r.rate;
+      if (r.kind === 'deposit' && r.mat && on > r.mat) return Math.max(0, r.rate + dd);   // 만기 뒤 다시 맡긴다고 가정
+      return r.rate;
+    };
+    const monthInterest = (r: Row, bal: number, rate: number) => bal * rate / 100 / 12 * (r.kind === 'deposit' ? 1 - r.tax : 1);
+    const run = (dd: number, add: number) => {
+      const bal = new Map(rows.map(r => [r.id, r.bal + (r === target ? add : 0)])), left = new Map(rows.map(r => [r.id, r.left ?? 0]));
+      return Array.from({ length: months }, (_, i) => {
+        const on = addMonths(start, i);
+        let got = 0, paid = 0;
+        for (const r of rows) {
+          const v = monthInterest(r, bal.get(r.id)!, rateAt(r, on, dd));
+          if (r.kind === 'deposit') got += v; else paid += v;
+          if (r.monthly && left.get(r.id)! > 0 && (!r.mat || on <= r.mat)) { bal.set(r.id, bal.get(r.id)! + r.monthly); left.set(r.id, left.get(r.id)! - 1); }
+        }
+        return { month: i + 1, on, got: won(got), paid: won(paid) };
+      });
+    };
+    const chg = run(d, extra), base = run(0, extra), noExtra = run(d, 0);
+    const sum = (xs: { got: number; paid: number }[], k: 'got' | 'paid') => xs.reduce((s, x) => s + x[k], 0);
+    const got = sum(chg, 'got'), paid = sum(chg, 'paid'), bGot = sum(base, 'got'), bPaid = sum(base, 'paid');
+    const md2 = (s: string) => (s.slice(0, 4) !== today.slice(0, 4) ? s.slice(0, 4) + '년 ' : '') + `${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일`;
+    const accounts: RateChange['accounts'] = rows.map(r => {
+      const on = changesOn(r), bal = r.bal + (r === target ? extra : 0);
+      const after = on ? Math.max(0, r.rate + d) : r.rate;   // 바뀌는 날 이후의 금리
+      const now = won(monthInterest(r, bal, r.rate)), next = won(monthInterest(r, bal, after));
+      const note = r.type === 'demand' ? '수시입출금: 은행 고시 금리가 같은 폭으로 바로 바뀐다고 가정'
+        : r.type === 'variable' ? `변동금리: ${md2(on!)} 금리 변경일부터 반영`
+        : r.kind === 'deposit' ? `고정금리: 만기(${md2(r.mat!)})까지 가입 금리 유지, 다시 맡기면 바뀐다고 가정`
+        : '고정금리 대출: 금리가 바뀌지 않음';
+      const kindWord = r.type === 'demand' ? '수시입출금, 바로' : r.type === 'variable' ? `변동, ${md2(on!)}부터` : r.kind === 'deposit' ? '고정, 만기 뒤' : '고정, 그대로';
+      return { account_id: r.id, label: `${r.name.replace('(가상)', '')} (${kindWord})`, name: r.name, org_name: r.org, via: r.via, sector: r.sector, kind: r.kind, rate_type: r.type, balance_won: bal, rate_now_pct: r.rate,
+        rate_after_pct: Math.round(after * 100) / 100, ...(on ? { changes_on: on } : {}), monthly_now_won: now, monthly_after_won: next, monthly_diff_won: next - now, effect_won: r.kind === 'deposit' ? next - now : now - next, note };   // effect_won: 받는 이자 − 내는 이자에 더해지는 한 달 금액
+    });
+    const changing = accounts.filter(x => x.changes_on && x.rate_type !== 'demand' && x.changes_on < end).sort((x, y) => x.changes_on!.localeCompare(y.changes_on!));
+    const way = (n: number) => (n > 0 ? '늘어남' : n < 0 ? '줄어듦' : '변동 없음');
+    const events = changing.map(x => ({ on: x.changes_on!, amount_won: Math.abs(x.monthly_diff_won),
+      label: x.kind === 'loan' ? `${x.org_name} 대출 금리 변경 · 내는 이자 ${way(x.monthly_diff_won)}` : `${x.org_name} 예금 만기 · 다시 맡기면 받는 이자 ${way(x.monthly_diff_won)}` }));
+    const firstLoan = changing.find(x => x.kind === 'loan');
+    const diff = (got - paid) - (bGot - bPaid);
+    const dTxt = (d > 0 ? '+' : '') + d + '%p', fmt = (n: number) => Math.abs(n).toLocaleString('ko-KR') + '원';
+    const when = firstLoan ? `대출 이자는 ${md2(firstLoan.changes_on!)}부터 바뀌고` : '대출 이자는 그대로이고';
+    const unchecked = (md?.fetched ?? []).filter(f => f.status !== 'ok').map(f => ({ org_name: f.org_name, status: f.status }));
+    const missing = unchecked.length ? ` ${unchecked.map(x => x.org_name).join(', ')}는 ${unchecked.every(x => x.status === 'not_linked') ? '연결하지 않아' : '조회하지 못해'} 계산에서 빠졌어요.` : '';
+    const status_card: RateChange['status_card'] = d === 0
+      ? { status: 'info', title: '금리 변동 폭이 0이에요', text: '변동 폭을 바꾸면 계좌마다 언제 얼마나 바뀌는지 다시 계산해요.' + missing }
+      : diff < 0 ? { status: 'warn', title: `${months}개월 동안 받는 이자 − 내는 이자가 ${fmt(diff)} 줄어요`, text: `금리 ${dTxt} 가정. ${when}, 예금은 만기 뒤 다시 맡길 때부터 바뀌어요.${missing}` }
+      : diff > 0 ? { status: 'good', title: `${months}개월 동안 받는 이자 − 내는 이자가 ${fmt(diff)} 늘어요`, text: `금리 ${dTxt} 가정. ${when}, 예금은 만기 뒤 다시 맡길 때부터 바뀌어요.${missing}` }
+      : { status: 'info', title: `${months}개월 동안 순이자가 같아요`, text: `금리 ${dTxt} 가정에서도 계산 기간 안에 바뀌는 계좌가 없어요.${missing}` };
+    return {
+      rate_change_pct: d, months, start_on: start, extra_won: extra, deposit_to: target?.via === 'mydata' ? 'other' : 'iM', deposit_to_name: target?.name ?? '', include_mydata: withMd,
+      accounts, first_month: { on: start, got_won: chg[0].got, paid_won: chg[0].paid, net_won: chg[0].got - chg[0].paid, got_diff_won: chg[0].got - base[0].got, paid_diff_won: chg[0].paid - base[0].paid },
+      got_won: got, paid_won: paid, net_won: got - paid, base_net_won: bGot - bPaid, diff_won: diff, got_diff_won: got - bGot, paid_diff_won: paid - bPaid,
+      extra_gain_won: got - sum(noExtra, 'got'),
+      curve: chg.map((x, i) => ({ month: x.month, on: x.on, net_won: x.got - x.paid, base_net_won: base[i].got - base[i].paid })),
+      events, next_change_on: firstLoan?.changes_on ?? events[0]?.on ?? start,
+      own_count: rows.filter(r => r.via === 'own').length, mydata_count: rows.filter(r => r.via === 'mydata').length,
+      variable_loan_count: rows.filter(r => r.type === 'variable').length, maturing_count: rows.filter(r => r.mat && r.mat <= addMonths(today, 6)).length,
+      unchecked, status_card,
+      basis: ['금리 변동 폭은 고객이 넣는 가정값이다. 기준금리가 바뀌어도 예금·대출 금리가 같은 폭으로 바뀐다는 보장은 없다',
+        '수시입출금은 다음 달부터, 정기예금·적금은 만기 뒤 같은 금리 + 변동 폭으로 다시 맡길 때부터, 변동금리 대출은 금리 변경일이 든 달부터 바뀐다. 고정금리 대출은 그대로다',
+        '한 달 이자 = 잔액 × 금리 ÷ 12. 예금 이자는 세후, 잔액은 그대로(적금만 매달 납입 반영)',
+        `iM 수시입출금 금리는 연 ${DEMAND_RATE}%로 가정했다`,
+        ...(withMd ? ['다른 금융사 계좌는 마이데이터로 조회한 값이다(조회 전용). 조회하지 못한 곳은 계산에서 빠진다'] : ['iM뱅크 계좌만 계산했다'])],
+    };
+  }
+
   // ---------- 버튼 도구 (미리 보기까지만) ----------
   const preview = (tool: string, auth: 0 | 1 | 2, input: object, fields: Preview['fields'], reason?: string): Preview =>
     ({ tool, status: reason ? 'blocked' : 'needs_approval', auth, input: { ...input }, fields, ...(reason ? { reason } : {}) });
@@ -630,7 +730,59 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
     return { screen_id: sc.screen_id, params, auth: 1 };
   }
 
-  const impl: Record<string, (a: never) => unknown> = { T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T24, W1, W2, W3, W4, W5, W6, W7 };
+  // ---------- 범용 데이터 블록 (2026-12-15) ----------
+  // 미리 만든 계산(T4~T25)에 없는 조합을 위해, 거래를 조건으로 골라(항목·가맹점·기간·방향) 묶고(달·항목·가맹점·요일) 합계·비교·추세를 낸다.
+  // 같은 돈을 두 번 세지 않게 신용카드 대금 결제와 내 계좌로 옮긴 돈(적금·예금 납입)은 뺀다. 카드 승인은 승인 건으로 센다
+  const CAT_RULES: [RegExp, string][] = [[/급여/, '급여'], [/월세|관리비/, '주거'], [/통신/, '통신'], [/보험/, '보험'], [/가스|전기|수도/, '공과금'],
+    [/대출이자/, '대출이자'], [/ATM|출금/, '현금 인출'], [/용돈|축의|생일|더치|축하/, '송금'], [/이자/, '이자']];
+  const catOf = (t: PersonaData['transactions'][number]) => t.merchant?.category ?? CAT_RULES.find(([re]) => re.test(t.memo + ' ' + (t.counterparty ?? '')))?.[1] ?? '기타';
+  const ownNames = p.accounts.filter(a => a.kind === 'deposit' || a.kind === 'installment').map(a => a.product_name.replace(/\(가상\)$/, ''));   // 대출 이자는 지출이라 빼지 않는다
+  const isMove = (t: PersonaData['transactions'][number]) => t.counterparty === 'iM카드' || (!!t.counterparty && ownNames.some(n => t.counterparty!.startsWith(n) || n.startsWith(t.counterparty!.replace(/ 가입$/, ''))));
+  const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+  function T26(a: { group_by?: TxExplore['group_by']; category?: string; keyword?: string; months?: number; direction?: 'in' | 'out' } = {}): TxExplore {
+    const months = a.months ?? 3, dir = a.direction ?? 'out', group = a.group_by ?? 'month';
+    const span = lastMonths(today, months), from = span[0] + '-01', to = today;
+    const cats = (a.category ?? '').split(/[,·/ ]+/).map(x => x.trim()).filter(Boolean), kw = (a.keyword ?? '').trim();
+    const picked = p.transactions.filter(t => t.direction === dir && t.at.slice(0, 10) >= from && t.at.slice(0, 10) <= to && !isMove(t)
+      && (!cats.length || cats.includes(catOf(t)))
+      && (!kw || [t.merchant?.name, t.counterparty, t.memo].some(v => v?.includes(kw))));
+    const keyOf = (t: typeof picked[number]) => group === 'month' ? monthOf(t.at) : group === 'category' ? catOf(t)
+      : group === 'weekday' ? WEEK[new Date(t.at).getDay()] + '요일' : (t.merchant?.name ?? t.counterparty ?? t.memo);
+    const by = new Map<string, { won: number; count: number }>();
+    if (group === 'month') for (const m of span) by.set(m, { won: 0, count: 0 });   // 거래가 없는 달도 0으로 보인다
+    for (const t of picked) { const k = keyOf(t), x = by.get(k) ?? { won: 0, count: 0 }; x.won += t.amount; x.count++; by.set(k, x); }
+    const total = picked.reduce((x, t) => x + t.amount, 0);
+    const share = (v: number) => total ? Math.round(v / total * 1000) / 10 : 0;
+    const label = (k: string) => group === 'month' ? Number(k.slice(5)) + '월' + (k === monthOf(today) ? '(' + Number(today.slice(8)) + '일까지)' : '') : k;
+    let rows = [...by].map(([k, x]) => ({ key: k, label: label(k), amount_won: x.won, count: x.count, share_pct: share(x.won) }));
+    rows = group === 'month' ? rows.sort((x, y) => x.key.localeCompare(y.key))
+      : group === 'weekday' ? rows.sort((x, y) => (WEEK.indexOf(x.key[0]) + 6) % 7 - (WEEK.indexOf(y.key[0]) + 6) % 7)
+      : rows.sort((x, y) => y.amount_won - x.amount_won);
+    if (rows.length > 8) {   // 항목·가맹점이 많으면 큰 7개와 '그 밖'으로 줄인다
+      const rest = rows.slice(7), won_ = rest.reduce((x, r) => x + r.amount_won, 0);
+      rows = [...rows.slice(0, 7), { key: '그 밖', label: '그 밖', amount_won: won_, count: rest.reduce((x, r) => x + r.count, 0), share_pct: share(won_) }];
+    }
+    const big = rows.filter(r => r.key !== '그 밖').sort((x, y) => y.amount_won - x.amount_won)[0];
+    // 추세: 이번 달은 아직 끝나지 않았으므로 마지막 온전한 달과 그 전 달을 비교한다
+    const full = group === 'month' ? rows.filter(r => r.key !== monthOf(today)) : [];
+    const [prev, last] = full.slice(-2), change = prev && last ? last.amount_won - prev.amount_won : 0;
+    const trend: TxExplore['trend'] = !(prev && last) ? 'none' : Math.abs(change) <= Math.max(prev.amount_won, 1) * 0.05 ? 'flat' : change > 0 ? 'up' : 'down';
+    const what = [cats.join('·'), kw].filter(Boolean).join(' ');
+    const groupName = { month: '달별', category: '항목별', merchant: '가맹점·받는 곳별', weekday: '요일별' }[group];
+    return {
+      title: `최근 ${months}개월 ${what ? what + ' ' : ''}${dir === 'out' ? '지출' : '들어온 돈'}, ${groupName}`,
+      direction: dir, group_by: group, ...(cats.length ? { category: cats.join(',') } : {}), keyword: kw, months, from, to,
+      rows: rows.map(({ key, ...r }) => r), total_won: total, count: picked.length, avg_month_won: won(total / months),
+      ...(big && big.amount_won ? { top: { label: big.label, amount_won: big.amount_won, share_pct: big.share_pct } } : {}),
+      trend, change_won: change,
+      recent: picked.toSorted((x, y) => y.at.localeCompare(x.at)).slice(0, 5).map(t => ({ on: t.at.slice(0, 10), name: t.merchant?.name ?? t.counterparty ?? t.memo, amount_won: t.amount })),
+      basis: [`${from}부터 ${to}까지 통장·카드 거래 기준이에요. 이번 달은 ${Number(today.slice(8))}일까지예요.`,
+        '신용카드 대금 결제와 내 계좌로 옮긴 돈(적금·예금 납입)은 같은 돈을 두 번 세지 않도록 뺐어요.',
+        '항목은 카드 가맹점 업종과 거래 적요로 나눴어요.'],
+    };
+  }
+
+  const impl: Record<string, (a: never) => unknown> = { T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T24, T25, T26, W1, W2, W3, W4, W5, W6, W7 };
 
   // 바깥(AI·버튼)에서 들어오는 유일한 입구. 입력 검사는 여기서만 한다.
   function call(idOrName: string, args: Record<string, unknown> = {}): ToolResult {

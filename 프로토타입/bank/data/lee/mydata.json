@@ -1,0 +1,81 @@
+{
+  "consent": [
+    {
+      "customer_id": "cus_0003",
+      "scope": "은행·카드·할부금융 계좌 기본정보와 금리",
+      "granted_at": "2026-09-01T10:00:00+09:00",
+      "expires_on": "2027-09-01"
+    }
+  ],
+  "accounts": [
+    {
+      "account_id": "md_0301",
+      "customer_id": "cus_0003",
+      "origin": {
+        "institution": "TOSSBANK",
+        "as_of": "2026-11-27T08:30:00+09:00",
+        "via": "mydata"
+      },
+      "kind": "demand",
+      "product_name": "토스뱅크 통장(가상)",
+      "opened_on": "2023-08-01",
+      "status": "active",
+      "balance": 2000000,
+      "masked_number": "1000-**-3001",
+      "org_name": "토스뱅크",
+      "sector": "은행",
+      "rate_pct": 1.8
+    },
+    {
+      "account_id": "md_0302",
+      "customer_id": "cus_0003",
+      "origin": {
+        "institution": "KAKAOBANK",
+        "as_of": "2026-11-27T08:30:00+09:00",
+        "via": "mydata"
+      },
+      "kind": "deposit",
+      "product_name": "카카오뱅크 정기예금(가상)",
+      "opened_on": "2026-01-20",
+      "status": "active",
+      "balance": 3000000,
+      "masked_number": "3333-**-3002",
+      "org_name": "카카오뱅크",
+      "sector": "은행"
+    }
+  ],
+  "details": {
+    "deposit": [
+      {
+        "account_id": "md_0302",
+        "base_rate": 3.3,
+        "pref_rate_applied": 3.3,
+        "pref_conditions": [],
+        "maturity_on": "2027-01-20",
+        "early_termination_rate": 1,
+        "tax_type": "normal"
+      }
+    ],
+    "loan": []
+  },
+  "fetched": [
+    {
+      "customer_id": "cus_0003",
+      "source": "mydata",
+      "institution": "TOSSBANK",
+      "org_name": "토스뱅크",
+      "status": "ok",
+      "count": 1,
+      "as_of": "2026-11-27T08:30:00+09:00"
+    },
+    {
+      "customer_id": "cus_0003",
+      "source": "mydata",
+      "institution": "KAKAOBANK",
+      "org_name": "카카오뱅크",
+      "status": "ok",
+      "count": 1,
+      "as_of": "2026-11-27T08:30:00+09:00"
+    }
+  ]
+}

@@ -5,12 +5,13 @@ export type DateStr = string;
 export type DateTimeStr = string;
 export type Id = string;
 
-export type Origin = { institution: string; as_of: DateTimeStr };
+export type Origin = { institution: string; as_of: DateTimeStr; via?: 'own' | 'mydata' };   // via가 없으면 iM 자체 데이터
 export type PrefStatus = 'met' | 'unmet' | 'unknown';
 
 // 3장 고객 데이터
 export type Customer = {
   customer_id: Id;
+  name?: string;                 // 화면 인사에 쓰는 가상 이름(발표 고객 박종호)
   birth_date: DateStr;
   address: { sido: string; sigungu: string };
   job_type: 'employee' | 'self_employed' | 'student' | 'none';
@@ -27,6 +28,7 @@ export type Account = {
   status: 'active' | 'dormant' | 'closed';
   balance: Won;
   masked_number: string;
+  transfer_limit?: { once: Won; daily: Won; used_today: Won };   // 입출금 계좌의 이체 한도(가상)
 };
 
 export type DepositDetail = {
@@ -54,6 +56,7 @@ export type LoanDetail = {
   prepay_fee_rate: RatePct;
   prepay_fee_waived_from?: DateStr;
   pref_conditions: { condition_id: Id; status: PrefStatus }[];
+  rate_reset?: { months: number; next_on: DateStr };   // 변동금리: 금리를 다시 정하는 주기와 다음 변경일
 };
 
 export type Transaction = {
@@ -88,12 +91,24 @@ export type Card = {
   card_id: Id;
   customer_id: Id;
   card_type: 'check' | 'credit';
+  card_name?: string;            // 화면에 보이는 카드 이름(가상)
+  masked_number?: string;
+  brand?: string;
   linked_account_id?: Id;
   due_on?: DateStr;
   due_amount?: Won;
   month_spend: Won;
   installment_fee_rate?: RatePct;   // 신용카드 할부 수수료율(연 %)
 };
+
+// 즉시이체에서 고르는 받는 사람. last_*는 거래내역(counterparty)에서 계산한다
+export type Payee = { payee_id: Id; customer_id: Id; name: string; relation: '가족' | '친구' | '집주인' | '기타'; bank_name: string; masked_number: string; favorite: boolean; last_sent_at?: DateTimeStr; last_amount?: Won };
+
+// 3장 끝: 마이데이터 묶음. 다른 금융사 계좌는 여기로만 들어온다. 지금은 금리 변동 계산(T25)만 읽는다
+export type MydataAccount = Account & { org_name: string; sector: '은행' | '카드' | '할부금융' | '보험' | '증권' | '전자금융'; rate_pct?: RatePct };   // rate_pct: 수시입출금 금리
+export type FetchResult = { customer_id: Id; source: string; institution: string; org_name: string; status: 'ok' | 'failed' | 'not_linked'; count?: number; as_of: DateTimeStr };
+export type Consent = { customer_id: Id; scope: string; granted_at: DateTimeStr; expires_on?: DateStr };
+export type Mydata = { consent: Consent[]; accounts: MydataAccount[]; details: { deposit: DepositDetail[]; loan: LoanDetail[] }; fetched: FetchResult[] };
 
 // 4장 상품·기준 데이터
 export type Product = {
@@ -242,6 +257,37 @@ export type CardTarget = {     // 카드 실적 우대조건까지 이번 달 �
   account_id: Id; condition_id: Id; label: string; threshold_won: Won; spent_won: Won; remaining_won: Won; deadline_on: DateStr; days_left: number;
   window_months: number; required: number; months_met_before: number; met_now: boolean; counts: boolean; rate_add: RatePct; interest_won: Won;
 };
+export type TxExplore = {     // 범용 데이터 블록(2026-12-15): 거래를 조건으로 골라 묶고 합계·비교·추세를 낸다. 미리 만든 계산에 없는 조합에 쓴다
+  title: string;                 // 무엇을 묶었는지 한 줄(예: '최근 3개월 카페 지출, 달별')
+  direction: 'in' | 'out';
+  group_by: 'month' | 'category' | 'merchant' | 'weekday';
+  category?: string;             // 고른 항목(쉼표로 여럿)
+  keyword: string;               // 고른 가맹점·받는 사람. 거래내역 화면 검색어로 넘긴다
+  months: number;
+  from: DateStr; to: DateStr;
+  rows: { label: string; amount_won: Won; count: number; share_pct: number }[];   // 달별이면 달 순서, 그 밖에는 큰 순서
+  total_won: Won;
+  count: number;
+  avg_month_won: Won;            // 한 달 평균
+  top?: { label: string; amount_won: Won; share_pct: number };   // 가장 큰 묶음
+  trend: 'up' | 'down' | 'flat' | 'none';   // 달별일 때 마지막 온전한 달과 그 전 달 비교. 그 밖에는 none
+  change_won: Won;               // 그 두 달의 차이(늘면 양수)
+  recent: { on: DateStr; name: string; amount_won: Won }[];   // 최근 거래 5건
+  basis: string[];               // 묶은 기준 문장
+};
+
+export type RateChange = {     // 시장금리가 바뀐다고 가정할 때 iM 계좌와 마이데이터 계좌의 이자가 언제 얼마나 바뀌나
+  rate_change_pct: number; months: number; start_on: DateStr; extra_won: Won; deposit_to: 'iM' | 'other'; deposit_to_name: string; include_mydata: boolean;
+  accounts: { account_id: Id; label: string; name: string; org_name: string; via: 'own' | 'mydata'; sector: string; kind: 'deposit' | 'loan'; rate_type: 'demand' | 'fixed' | 'variable';
+    balance_won: Won; rate_now_pct: RatePct; rate_after_pct: RatePct; changes_on?: DateStr; monthly_now_won: Won; monthly_after_won: Won; monthly_diff_won: Won; effect_won: Won; note: string }[];
+  first_month: { on: DateStr; got_won: Won; paid_won: Won; net_won: Won; got_diff_won: Won; paid_diff_won: Won };
+  got_won: Won; paid_won: Won; net_won: Won; base_net_won: Won; diff_won: Won; got_diff_won: Won; paid_diff_won: Won; extra_gain_won: Won;
+  curve: { month: number; on: DateStr; net_won: Won; base_net_won: Won }[];
+  events: { on: DateStr; label: string; amount_won: Won }[]; next_change_on: DateStr;
+  own_count: number; mydata_count: number; variable_loan_count: number; maturing_count: number;
+  unchecked: { org_name: string; status: FetchResult['status'] }[];
+  status_card: { status: 'info' | 'good' | 'warn' | 'bad'; title: string; text: string }; basis: string[];
+};
 export type Preview = {
   tool: string;
   status: 'needs_approval' | 'blocked';
@@ -287,6 +333,8 @@ export type PersonaData = {
   transactions: Transaction[];
   standing_orders: StandingOrder[];
   cards: Card[];
+  mydata?: Mydata;   // 마이데이터로 조회한 다른 금융사 데이터(합성)
+  payees?: Payee[];  // 즉시이체 받는 사람(발표 고객만)
 };
 export type Reference = { products: Product[]; policies: Policy[]; screens: Screen[] };
 

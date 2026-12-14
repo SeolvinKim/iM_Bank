@@ -1296,5 +1296,227 @@
   "controls": [],
   "defaults": {},
   "split": []
+ },
+ "simulate_rate_change": {
+  "paths": [
+   "rate_change_pct",
+   "months",
+   "start_on",
+   "extra_won",
+   "deposit_to",
+   "deposit_to_name",
+   "include_mydata",
+   "accounts[]",
+   "accounts",
+   "accounts[].account_id",
+   "accounts[].label",
+   "accounts[].name",
+   "accounts[].org_name",
+   "accounts[].via",
+   "accounts[].sector",
+   "accounts[].kind",
+   "accounts[].rate_type",
+   "accounts[].balance_won",
+   "accounts[].rate_now_pct",
+   "accounts[].rate_after_pct",
+   "accounts[].changes_on",
+   "accounts[].monthly_now_won",
+   "accounts[].monthly_after_won",
+   "accounts[].monthly_diff_won",
+   "accounts[].effect_won",
+   "accounts[].note",
+   "first_month",
+   "first_month.on",
+   "first_month.got_won",
+   "first_month.paid_won",
+   "first_month.net_won",
+   "first_month.got_diff_won",
+   "first_month.paid_diff_won",
+   "got_won",
+   "paid_won",
+   "net_won",
+   "base_net_won",
+   "diff_won",
+   "got_diff_won",
+   "paid_diff_won",
+   "extra_gain_won",
+   "curve[]",
+   "curve",
+   "curve[].month",
+   "curve[].on",
+   "curve[].net_won",
+   "curve[].base_net_won",
+   "events[]",
+   "events",
+   "events[].on",
+   "events[].label",
+   "events[].amount_won",
+   "next_change_on",
+   "own_count",
+   "mydata_count",
+   "variable_loan_count",
+   "maturing_count",
+   "unchecked[]",
+   "unchecked",
+   "unchecked[].org_name",
+   "unchecked[].status",
+   "status_card",
+   "status_card.status",
+   "status_card.title",
+   "status_card.text",
+   "basis[]",
+   "basis"
+  ],
+  "desc": {
+   "rate_change_pct": "금리 변동 폭 %p, 가정",
+   "months": "계산 기간",
+   "start_on": "계산 시작일",
+   "extra_won": "더 넣은 돈",
+   "deposit_to_name": "더 넣은 통장",
+   "accounts[].label": "계좌 이름과 금리 유형·바뀌는 때",
+   "accounts[].org_name": "금융사",
+   "accounts[].sector": "업권",
+   "accounts[].changes_on": "바뀌는 날",
+   "accounts[].effect_won": "한 달 순이자 영향",
+   "first_month.got_won": "다음 달 받는 이자",
+   "first_month.paid_won": "다음 달 내는 이자",
+   "got_won": "기간 동안 받는 이자",
+   "paid_won": "기간 동안 내는 이자",
+   "diff_won": "금리 그대로일 때와 차이",
+   "extra_gain_won": "더 넣은 돈으로 늘어나는 이자",
+   "curve[].net_won": "변동 반영 순이자",
+   "curve[].base_net_won": "금리 그대로 순이자",
+   "next_change_on": "다음 대출 금리 변경일",
+   "basis[]": "계산 기준 문장"
+  },
+  "params": [
+   "rate_change_pct",
+   "extra_won",
+   "deposit_to",
+   "months",
+   "include_mydata"
+  ],
+  "names": {
+   "first_month.got_won": "다음 달 받는 이자(세후)",
+   "first_month.paid_won": "다음 달 내는 이자",
+   "got_won": "기간 동안 받는 이자(세후)",
+   "paid_won": "기간 동안 내는 이자",
+   "diff_won": "금리 그대로일 때와 차이",
+   "extra_gain_won": "더 넣은 돈으로 늘어나는 이자"
+  },
+  "aliases": {
+   "first_month.got_won": [
+    "다음 달 받는 이자(세후)"
+   ],
+   "first_month.paid_won": [
+    "다음 달 내는 이자"
+   ],
+   "got_won": [
+    "기간 동안 받는 이자(세후)"
+   ],
+   "paid_won": [
+    "기간 동안 내는 이자"
+   ],
+   "diff_won": [
+    "금리 그대로일 때와 차이"
+   ],
+   "extra_gain_won": [
+    "더 넣은 돈으로 늘어나는 이자"
+   ]
+  },
+  "controls": [
+   {
+    "path": "$/rate_change_pct",
+    "line": "rate = Slider(\"금리 변동 폭(%p, 가정)\", -2, 2, $/rate_change_pct, 16)"
+   },
+   {
+    "path": "$/extra_won",
+    "line": "extra = Slider(\"수시입출금 통장에 더 넣을 돈\", 0, 10000000, $/extra_won, 100)"
+   },
+   {
+    "path": "$/months",
+    "line": "term = Choice(label=\"계산 기간\", labels=[\"6개월\", \"12개월\", \"24개월\"], values=[6, 12, 24], value=$/months)"
+   }
+  ],
+  "defaults": {},
+  "split": [],
+  "buttons": {
+   "default": [
+    "alertLabel = Text(\"다음 금리 변경일에 알림 받기\")",
+    "alert = Button(alertLabel, \"primary\", Event(\"register_alert\", {kind: \"date\", on: simulate_rate_change(pick=\"next_change_on\", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months)}))"
+   ]
+  }
+ },
+ "explore_transactions": {
+  "paths": [
+   "title",
+   "direction",
+   "group_by",
+   "category",
+   "keyword",
+   "months",
+   "from",
+   "to",
+   "rows[]",
+   "rows",
+   "rows[].label",
+   "rows[].amount_won",
+   "rows[].count",
+   "rows[].share_pct",
+   "total_won",
+   "count",
+   "avg_month_won",
+   "top",
+   "top.label",
+   "top.amount_won",
+   "top.share_pct",
+   "trend",
+   "change_won",
+   "recent[]",
+   "recent",
+   "recent[].on",
+   "recent[].name",
+   "recent[].amount_won",
+   "basis[]",
+   "basis"
+  ],
+  "desc": {
+   "title": "무엇을 어떻게 묶었는지 한 줄",
+   "months": "기간 개월",
+   "total_won": "합계",
+   "count": "거래 건수",
+   "avg_month_won": "한 달 평균",
+   "change_won": "최근 두 달 차이",
+   "basis[]": "묶은 기준 문장"
+  },
+  "params": [
+   "group_by",
+   "category",
+   "keyword",
+   "months",
+   "direction"
+  ],
+  "names": {
+   "total_won": "합계"
+  },
+  "aliases": {
+   "total_won": [
+    "합계"
+   ]
+  },
+  "controls": [
+   {
+    "path": "$/months",
+    "line": "term = Slider(\"기간(개월)\", 1, 12, $/months, 11)"
+   }
+  ],
+  "defaults": {},
+  "split": [],
+  "buttons": {
+   "default": [
+    "goLabel = Text(\"거래내역에서 보기\")",
+    "go = Button(goLabel, \"default\", Event(\"open_screen\", {screen_id: \"tx_history\", keyword: explore_transactions(pick=\"keyword\", months=$/months), from: explore_transactions(pick=\"from\", months=$/months), to: explore_transactions(pick=\"to\", months=$/months)}))"
+   ]
+  }
  }
 }

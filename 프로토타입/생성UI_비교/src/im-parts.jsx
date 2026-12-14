@@ -26,8 +26,9 @@ const dayFormat = dates => (list(dates).some(s => /^\d{4}-\d\d-\d\d/.test(s) && 
 // 숫자에 단위를 붙인다. 단위를 안 줬는데 1,000 이상 정수면 금액으로 본다(모델이 unit을 빠뜨려도 "783867"로 나오지 않게)
 const fmt = (v, unit) => (typeof v !== 'number' ? String(v ?? '') : unit === '원' || (!unit && Number.isInteger(v) && Math.abs(v) >= 1000) ? formatWon(v) : v.toLocaleString('ko-KR') + (unit ?? ''));
 
-const TONE = { blue: '#185bb0', teal: '#0e9aa7', green: '#1baf7a', violet: '#8b5cf6', orange: '#eb6834', yellow: '#d9a514', gray: '#5b6b7a', red: '#a33439' };
-const SERIES = ['#185bb0', '#eb6834', '#1baf7a', '#8b5cf6', '#d9a514', '#0e9aa7']; // 조각·선이 여러 개일 때 이 순서로 쓴다(검증한 순서)
+// 색은 실제 iM뱅크 앱 측정값(설계/디자인시스템.html). blue는 카탈로그 이름을 지키려고 남긴 이름이고 값은 iM 민트다(기본색)
+const TONE = { blue: '#00A18E', teal: '#008796', green: '#00C7A9', violet: '#8b5cf6', orange: '#eb6834', yellow: '#d9a514', gray: '#828787', red: '#D6453D' };
+const SERIES = ['#00A18E', '#eb6834', '#2C5EE0', '#8b5cf6', '#d9a514', '#008796']; // 조각·선이 여러 개일 때 이 순서로 쓴다(검증한 순서)
 const MARK = { info: 'i', good: '✓', warn: '!', bad: '✕', neutral: '' };
 const tone = p => ({ '--tone': TONE[p.tone] ?? TONE.blue });
 const list = v => (Array.isArray(v) ? v : []);
@@ -220,7 +221,7 @@ export const IM_PARTS = [
       );
     }
     // 띠 조각 글자는 바탕색 밝기에 맞춰 흰색·잉크색을 고른다
-    const ink = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255]; return 0.299 * r + 0.587 * g + 0.114 * b < 150 ? '#fff' : '#0d1b29'; };
+    const ink = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255]; return 0.299 * r + 0.587 * g + 0.114 * b < 150 ? '#fff' : '#1A1A1A'; };
     return <figure className="im-share im-vis band"><div className="band" role="img" aria-label="구성 비율">{vs.map((v, i) => v > 0 && <i key={i} {...hold(i)} style={{ flexGrow: v, background: color(i), color: ink(color(i)) }}>{v / total >= .11 && `${percentages[i]}%`}</i>)}</div>{legend}</figure>;
   }),
   part('Timeline', p => {

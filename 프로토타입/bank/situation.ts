@@ -19,6 +19,17 @@ const RULES: Record<string, (r: R) => (string | false | undefined)[]> = {
   check_maturity_payoff: r => [r.enough ? '만기 수령액이 대출 잔액 이상' : '만기 수령액이 대출 잔액 미만'],
   check_emergency_fund: r => [r.short_won > 0 ? '통장과 예금 잔액이 비상금 목표 미만' : '통장과 예금 잔액이 비상금 목표 이상'],
   compare_interest: r => [r.net_year_won > 0 ? '연간 예상 예적금 이자가 지난 한 해 낸 대출 이자보다 큼' : r.net_year_won < 0 ? '연간 예상 예적금 이자가 지난 한 해 낸 대출 이자보다 작음' : '연간 예상 예적금 이자와 지난 한 해 낸 대출 이자가 같음'],
+  // 범용 데이터 블록: 무엇을 어떻게 묶었는지와 모양(추세·쏠림)만 알린다
+  explore_transactions: r => [!r.count ? '조건에 맞는 거래 없음' : r.direction === 'in' ? '들어온 돈' : '나간 돈',
+    { month: '달별 묶음', category: '항목별 묶음', merchant: '가맹점·받는 곳별 묶음', weekday: '요일별 묶음' }[r.group_by as string],
+    (r.category || r.keyword) ? '고른 항목만' : '전체 거래',
+    r.count > 0 && r.rows.length === 1 && '묶음 하나뿐',
+    r.trend === 'up' ? '최근 달이 그 전 달보다 늘어남' : r.trend === 'down' ? '최근 달이 그 전 달보다 줄어듦' : r.trend === 'flat' && '최근 두 달이 비슷함',
+    r.rows.length > 1 && r.top?.share_pct >= 50 && '한 묶음이 절반 이상'],
+  simulate_rate_change: r => [r.variable_loan_count ? '변동금리 대출 있음' : '변동금리 대출 없음', r.variable_loan_count > 1 && '대출마다 금리 변경일이 다름',
+    r.maturing_count > 0 && '반년 안에 만기 예금 있음', r.mydata_count > 0 ? '다른 금융사 계좌 포함(마이데이터)' : '아이엠뱅크 계좌만', r.unchecked.length > 0 && '조회하지 못한 금융사 있음',
+    r.rate_change_pct > 0 ? '금리 인상 가정' : r.rate_change_pct < 0 ? '금리 인하 가정' : '금리 변동 없음 가정',
+    r.diff_won < 0 ? '받는 이자 − 내는 이자 감소' : r.diff_won > 0 ? '받는 이자 − 내는 이자 증가' : '받는 이자 − 내는 이자 변동 없음'],
   check_card_target: r => [r.met_now ? '이번 달 카드 실적 충족' : r.counts ? '이번 달 실적 충족 시 우대조건 달성' : '이번 달 실적을 채워도 우대조건 미달'],
 };
 export const situationOf = (tool: string, result: unknown): string[] => (RULES[tool]?.(result as R) ?? []).filter((x): x is string => !!x);
