@@ -5,7 +5,9 @@ import { createServer } from 'vite';
 import { A2uiRequestProcessor } from '@a2ui/agent';
 import { PERSONAS, SCENARIOS, TOOLS } from '../../bank/load.ts';
 import { situationOf } from '../../bank/situation.ts';
-import { homeBank, homePrompt, lookupHome, resolveHomeRoute, urgentRoute } from './home-route.js';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { homeBank, homePrompt, lookupHome, resolveHomeRoute, sanitizeQuestionForModel, urgentRoute } from './home-route.js';
 
 // Node에서도 앱과 같은 JSX·CSS·카탈로그를 읽어 실제 수리기와 파서를 검사한다.
 const server = await createServer({ configFile: false, server: { middlewareMode: true, watch: null, ws: false }, optimizeDeps: { noDiscovery: true } });
@@ -19,6 +21,91 @@ const components = text => parser.parseResponse(text).flatMap(p => p.a2ui ?? [])
 
 const route = (q, output, persona = 'kim') => resolveHomeRoute(q, JSON.stringify(output), persona);
 const move = { kind: 'calc', tool: 'simulate_debit_day', args: { day: 26 } };
+
+test('Progress 세 모양에서 0 이하 기준은 100% 또는 0%로 표시하고 정상 초과는 유지한다', async () => {
+  const { Progress } = await server.ssrLoadModule('/src/im-parts.jsx');
+  for (const shape of ['ring', 'half', 'bar']) {
+    const render = (value, max) => renderToStaticMarkup(createElement(Progress, { shape, value, max, unit: '원' }));
+    for (const max of [0, -1]) {
+      for (const value of [543667, 0, -1]) {
+        const html = render(value, max), pct = value >= 0 ? '100%' : '0%';
+        assert.ok(html.includes('aria-label="' + pct + '"'));
+        assert.ok(html.includes(shape === 'bar' ? 'width:' + pct : '>' + pct + '</text>'));
+        assert.doesNotMatch(html, /54366700|NaN|Infinity|im-over|class="over"/);
+      }
+    }
+    assert.doesNotMatch(render(Infinity, NaN), /NaN|Infinity/);
+    assert.match(render(150, 100), /150%.*기준보다 \+50원 더/);
+  }
+});
+
+test('질문의 식별번호만 가리고 금액·날짜·기간·금리는 보존한다', () => {
+  const keep = '5,000만 원 300만원 150만원 3년 36개월 26일 12월 25일 3.5% 2026-12-25 1000000000원';
+  const ids = '110-123-456789 1002-123-456789 123-45-67890 123456-1234567 010-1234-5678 1234-5678-9012-3456';
+  assert.equal(sanitizeQuestionForModel(ids + ' ' + keep), '[계좌번호] [계좌번호] [계좌번호] [주민번호] [전화번호] [카드번호] ' + keep);
+});
+
+test('무단 결제·이체 신고를 감지하고 정상 자동납부와 구별한다', () => {
+  for (const q of ['나 결제 안 했는데 문자가 왔어.', '나도 모르게 송금됐어.', '내가 이체한 적 없는데 돈이 빠졌어.',
+    '결제한 적 없는데 승인 문자', '본인이 안 한 이체', '모르는 사람이 송금', '돈이 무단으로 빠져나갔어']) {
+    assert.equal(urgentRoute(q)?.kind, 'urgent', q);
+  }
+  for (const q of ['월세가 자동으로 빠져나갔어', '자동이체가 빠져나갔는데']) assert.equal(urgentRoute(q), null);
+});
+
+const calcArgs = (q, tool, args) => route(q, { kind: 'calc', tool, args }).args;
+test('질문에 근거 없는 금리·금액·기간·날짜를 버린다', () => {
+  const goal = { goal_won: 50000000, months: 36 };
+  assert.deepEqual(calcArgs('3년 안에 5,000만 원 모으려면?', 'plan_goal', { ...goal, rate_pct: 15 }), goal);
+  assert.equal(route('모으려면?', { kind: 'calc', tool: 'plan_goal', args: goal }).clarify, true);
+  assert.deepEqual(calcArgs('3년 5000만원 연 4%', 'plan_goal', { ...goal, rate_pct: 15, withdraw_won: 300000 }), goal);
+  assert.deepEqual(calcArgs('넷플릭스 언제?', 'find_payments', { keyword: '넷플릭스', months: 12 }), { keyword: '넷플릭스' });
+  assert.deepEqual(calcArgs('월세 26일로', move.tool, { day: 26 }), { day: 26 });
+  assert.deepEqual(calcArgs('월세 1일로', move.tool, { day: 26 }), {});
+  const until = '2026-12-25';
+  assert.deepEqual(calcArgs('12월 25일까지', 'project_balance', { until }), { until });
+  assert.deepEqual(calcArgs('12월 24일까지', 'project_balance', { until }), {});
+  assert.deepEqual(calcArgs('적금 깨면?', 'compare_break_vs_keep', { on: until }), {});
+});
+
+test('원화 단위, 연·개월, 비율 표현을 환산한다', () => {
+  for (const [text, goal_won] of [['5000만원', 5e7], ['5천만 원', 5e7], ['5천만원', 5e7], ['1억', 1e8], ['1.5억', 1.5e8],
+    ['150만', 15e5], ['50만', 5e5], ['52,000원', 52000], ['3만원', 30000]]) {
+    if (goal_won < 100000) assert.deepEqual(calcArgs(text, 'split_salary', { save_won: goal_won }), { save_won: goal_won });
+    else assert.deepEqual(calcArgs(text + ' 3년', 'plan_goal', { goal_won, months: 36 }), { goal_won, months: 36 }, text);
+  }
+  for (const [text, months] of [['5년', 60], ['1년', 12], ['6개월', 6], ['24개월', 24], ['6달', 6]]) {
+    const args = { goal_won: 5e7, months };
+    assert.deepEqual(calcArgs('5000만원 ' + text, 'plan_goal', args), args);
+  }
+  for (const [text, rate_pct] of [['15%', 15], ['3.5%', 3.5], ['연 4%', 4], ['금리 4', 4]]) {
+    const args = { goal_won: 5e7, months: 36, rate_pct };
+    assert.deepEqual(calcArgs('5000만원 3년 ' + text, 'plan_goal', args), args);
+  }
+  for (const [text, cut_pct] of [['반만', 50], ['절반', 50], ['다', 100], ['모두', 100], ['전부', 100]]) {
+    const args = { category: '배달', cut_pct };
+    assert.deepEqual(calcArgs('배달 ' + text + ' 줄이면', 'cut_habit', args), args);
+  }
+});
+
+test('기기값과 성과급 금액은 질문에 있어야 계산한다', () => {
+  for (const [tool, q, amount, args] of [
+    ['compare_installment_vs_save', '폰 할부 vs 모아서 사기', '150만원', { price_won: 1500000 }],
+    ['split_bonus', '성과급', '300만 원', { bonus_won: 3000000 }],
+  ]) {
+    for (const supplied of [{}, args]) assert.equal(route(q, { kind: 'calc', tool, args: supplied }).clarify, true);
+    assert.deepEqual(calcArgs(q + ' ' + amount, tool, args), args);
+  }
+});
+
+test('조회 답변에 예상 결제일, 납입 횟수, 자동이체 합계와 항목, 지난 급여액을 표시한다', () => {
+  const read = topic => lookupHome({ topic, target: topic === 'find_payments' ? topic : 'get_overview', args: { keyword: '넷플릭스' } },
+    homeBank.kim, { won: n => n + '원', day: String }).message;
+  assert.match(read('find_payments'), /17000원.*다음 예상 결제일은 2026-12-05/);
+  assert.match(read('maturity'), /24개월 중 13개월 납입/);
+  assert.match(read('auto'), /7건.*1422000원.*\n1일 월세.*450000원[\s\S]*26일 iM 스마트적금 500000원/);
+  assert.match(read('salary'), /2026-11-25.*2100000원.*2026-12-25/);
+});
 
 test('분실을 앱 신고로 보내고 구매 질문은 긴급 처리하지 않는다', () => {
   assert.equal(urgentRoute('카드를 잃어버렸는데 사기 예방을 어떻게 해요?').kind, 'urgent');
@@ -290,7 +377,7 @@ test('계산 지시문에는 버튼 없는 틀 예시 셋과 구조 힌트가 �
       for (const k of /^root = Column\(\[([^\]]*)\]/m.exec(s)[1].split(', ')) assert.ok(names.has(k), `${tool}: ${k}`);
     }
   }
-  assert.match(imPrompt({ tool: 'project_balance' }), /pace\.short_on/);
+  assert.match(imPrompt({ tool: 'project_balance' }), /short_on/);
   assert.match(imPrompt({ tool: 'compare_rent_vs_jeonse' }), /monthly_comparison_won\.supported/);
   assert.match(imPrompt({ tool: 'simulate_debit_day' }), /mark="min"/);
   assert.doesNotMatch(imPrompt({ tool: 'compare_interest' }), /LineChart로 그린다/); // 대출별 잔액은 시간에 따른 값이 아니다
@@ -328,8 +415,11 @@ test('정답 화면 22개는 수리기가 빼거나 바꾸지 않는다', async 
 
 test('상황 요약: 박의 이번 달 속도 경고와 우대조건 모두 충족은 숫자 없이 알린다', () => {
   const sit = (who, tool) => situationOf(tool, calculationFor(who, { tool, args: {} }).result);
-  assert.ok(sit('park', 'project_balance').includes('이번 달 속도면 월급 전 잔액 부족'));
-  assert.ok(!sit('kim', 'project_balance').includes('이번 달 속도면 월급 전 잔액 부족'));
+  assert.deepEqual(sit('park', 'project_balance'), ['월급 전에 잔액 부족', '평소 속도면 월급까지 잔액 여유']); // 기본은 이번 달 속도, 평소 속도는 결론이 다를 때만
+  assert.ok(!sit('kim', 'project_balance').includes('월급 전에 잔액 부족'));
+  const keep = imPrompt({ tool: 'project_balance' });
+  assert.match(keep, /'월급 전에 잔액 부족'이 있으면/);
+  assert.match(keep, /usual_daily_won/);
   assert.deepEqual(sit('park', 'check_pref_conditions'), ['확인된 우대조건 모두 충족']);
 });
 
@@ -391,4 +481,140 @@ test('적금 만기 조회는 연도를 포함해 답하고, 슬라이더 계산
   assert.doesNotMatch(moveScreen.text, /적용한 금액이에요/);
   const policyCallout = components(moveScreen.text).find(p => p.id === 'policy');
   assert.equal(policyCallout.text?.args?.pick, 'status_card.text');
+});
+
+/* ── Wave 2-2: 대화 맥락 · 모델 전송 마스킹 · 핵심 요약 · 버튼 조건 런타임 ── */
+const { routeQuestion } = await server.ssrLoadModule('/src/home-chat.jsx');
+const { BankSummary, bindChecks, Sheet, formatWon } = await server.ssrLoadModule('/src/im.jsx');
+const { MessageProcessor } = await import('@a2ui/web_core');
+const { StreamedAnswer } = await import('@a2ui/agent');
+const contextOf = (r, persona, controls = {}) => ({ tool: r.tool, args: r.args, bankArgs: r.bankArgs, controls, result: calculationFor(persona, r).result });
+
+test('맥락 유지: 목표 계산의 후속 질문은 이전 조건을 잇고 새 값만 덮어쓴다', async () => {
+  const first = route('3년 안에 5,000만 원 모으려면?', { kind: 'calc', tool: 'plan_goal', args: { goal_won: 50_000_000, months: 36 } });
+  const ctx = contextOf(first, 'kim', { goal_won: 50_000_000, months: 36 });
+  const follow = (q, out) => resolveHomeRoute(q, JSON.stringify(out), 'kim', ctx);
+  // 모델이 같은 계산으로 보낸 경우, 되물은 경우, 인자를 빠뜨린 경우 모두 같은 결과
+  for (const out of [{ kind: 'calc', tool: 'plan_goal', args: { months: 60 } }, { kind: 'ask', reason: 'clarify' }, { kind: 'calc', tool: 'plan_goal', args: {} }]) {
+    const r = follow('기간을 5년으로 늘리면?', out);
+    assert.equal(r.kind, 'calc', JSON.stringify(out));
+    assert.deepEqual(r.args, { goal_won: 50_000_000, months: 60 });
+  }
+  assert.deepEqual(follow('목표를 3,000만 원으로 줄이면?', { kind: 'ask', reason: 'clarify' }).args, { goal_won: 30_000_000, months: 36 });
+  // 새 질문의 근거 없는 값은 여전히 버리고, 앱이 보관한 직전 값만 잇는다
+  assert.deepEqual(follow('기간을 5년으로 늘리면?', { kind: 'calc', tool: 'plan_goal', args: { months: 60, rate_pct: 15 } }).args, { goal_won: 50_000_000, months: 60 });
+  // 조건 값이 없는 되묻기와 맥락 없는 되묻기는 그대로 되묻는다
+  assert.equal(follow('그럼 어떻게 해?', { kind: 'ask', reason: 'clarify' }).clarify, true);
+  assert.equal(route('기간을 5년으로 늘리면?', { kind: 'ask', reason: 'clarify' }).clarify, true);
+  // 같은 단위 칸이 둘이면 낱말로 좁힌다(보증금 → deposit_won)
+  const move0 = route('전세로 옮기면?', { kind: 'calc', tool: 'compare_rent_vs_jeonse', args: {} });
+  const moveCtx = contextOf(move0, 'kim', { deposit_won: 60_000_000, own_won: 12_000_000 });
+  assert.equal(resolveHomeRoute('보증금 1억이면?', '{"kind":"ask","reason":"clarify"}', 'kim', moveCtx).args.deposit_won, 100_000_000);
+  // 분류기 맥락에는 도구와 고객이 말한 조건만 간다. 은행이 채운 조절값·결과 숫자는 가지 않는다
+  const asked = [];
+  await routeQuestion('기간을 5년으로 늘리면?', '기간을 5년으로 늘리면?', 'kim', 'test', async (_m, _s, q, emit) => { asked.push(q); emit('{"kind":"calc","tool":"plan_goal","args":{"months":60}}'); return {}; },
+    { ...ctx, controls: { goal_won: 50_000_000, months: 36, daily_spend_won: 52_000 } });
+  assert.match(asked[0], /직전 계산: plan_goal · 고객이 말한 조건: goal_won=50000000, months=36/);
+  for (const n of [ctx.result.capacity_won, ctx.result.start_won, ctx.result.monthly_needed_won, 52000]) assert.ok(!asked[0].includes(String(n)), String(n));
+});
+
+test('대표 시연 연계: 박의 잔액 전망 → 월세일 이동은 보던 하루 지출을 넘겨 -134,723원 → 515,277원', async () => {
+  const pb = route('이번 달 얼마까지 써도 돼?', { kind: 'calc', tool: 'project_balance', args: {} }, 'park');
+  const ctx = contextOf(pb, 'park');
+  assert.equal(ctx.result.daily_spend_won, 52_000);
+  const q = '월세 나가는 날을 월급 뒤로 옮기면?', said = { kind: 'calc', tool: 'simulate_debit_day', args: {}, order: '월세' };
+  const live = async (_m, _s, _q, emit) => { emit(JSON.stringify(said)); return {}; };
+  const r = await routeQuestion(q, q, 'park', 'test', live, ctx);
+  assert.equal(r.args.daily_spend_won, 52_000);
+  const { result } = calculationFor('park', r);
+  assert.deepEqual([result.daily_spend_won, result.min_before_won, result.min_after_won], [52_000, -134_723, 515_277]);
+  // 슬라이더로 바꾼 값이 있으면 그 값을, 질문에 하루 생활비가 있으면 질문 값을 쓴다
+  assert.equal(resolveHomeRoute(q, JSON.stringify(said), 'park', { ...ctx, controls: { daily_spend_won: 40_000 } }).args.daily_spend_won, 40_000);
+  assert.equal(resolveHomeRoute('하루 3만원 쓰면 ' + q, JSON.stringify({ ...said, args: { daily_spend_won: 30_000 } }), 'park', ctx).args.daily_spend_won, 30_000);
+  // 맥락이 없거나 다른 계산이면 은행 기본값(최근 3개월 평균)을 쓴다
+  assert.equal(route(q, said, 'park').args.daily_spend_won, undefined);
+  // 같은 이체일 계산의 후속 질문은 앱이 고른 자동이체를 잇는다
+  const moveCtx = contextOf(r, 'park', { day: 26, daily_spend_won: 52_000 });
+  const next = resolveHomeRoute('27일로 하면?', '{"kind":"ask","reason":"clarify"}', 'park', moveCtx);
+  assert.deepEqual([next.kind, next.args.day, next.args.daily_spend_won, next.bankArgs.order_id], ['calc', 27, 52_000, r.bankArgs.order_id]);
+});
+
+test('모델 전송 전 계좌·주민·전화·카드 번호를 가린다(분류기·화면 생성기)', async () => {
+  const sent = [];
+  const live = async (_m, _s, q, emit) => { sent.push(q); emit(sent.length === 1 ? '{"kind":"calc","tool":"plan_goal","args":{"goal_won":50000000,"months":36}}' : ''); return {}; };
+  const q = '110-123-456789 계좌, 주민번호 900101-1234567, 010-1234-5678, 카드 1234-5678-9012-3456인데 3년 안에 5,000만 원 모으려면?';
+  const r = await routeQuestion(q, q, 'kim', 'test', live, null);
+  assert.deepEqual(r.args, { goal_won: 50_000_000, months: 36 }); // 검증은 원문으로 한다
+  await calculate(r, q, 'kim', 'test', live, answers, () => {}, new Map());
+  assert.equal(sent.length, 2);
+  for (const text of sent) {
+    assert.doesNotMatch(text, /110-123-456789|900101-1234567|010-1234-5678|1234-5678-9012-3456/);
+    for (const mask of ['[계좌번호]', '[주민번호]', '[전화번호]', '[카드번호]']) assert.ok(text.includes(mask), mask);
+    assert.match(text, /3년 안에 5,000만 원/);
+  }
+});
+
+test('핵심 요약은 은행 결론·위험·가정과 핵심 숫자를 보이고 조절값에 따라 같이 바뀐다', () => {
+  const html = (who, tool, args = {}, bankArgs = {}) => renderToStaticMarkup(createElement(BankSummary, { tool, args, result: calculationFor(who, { tool, args, bankArgs }).result }));
+  const park = calculationFor('park', { tool: 'project_balance', args: {} }).result, parkHtml = html('park', 'project_balance');
+  assert.match(parkHtml, /class="home-summary warn"/);
+  assert.match(parkHtml, /월급 전에 잔액 부족/);
+  assert.match(parkHtml, /12월 23일에 잔액이 0원 아래/);
+  assert.ok(parkHtml.includes(formatWon(park.spendable_won)) && parkHtml.includes(formatWon(park.safe_daily_won)));
+  assert.match(html('kim', 'compare_rent_vs_jeonse'), /대구시 이자 지원 · 지원 여부 미확인.*가정 계산/);
+  const { order_id } = route('월세 나가는 날을 월급 뒤로 옮기면?', { kind: 'calc', tool: 'simulate_debit_day', args: {}, order: '월세' }, 'park').bankArgs;
+  const moved = html('park', 'simulate_debit_day', { daily_spend_won: 52_000 }, { order_id });
+  assert.ok(moved.includes(formatWon(-134_723)) && moved.includes(formatWon(515_277)), moved);
+  // 조절값이 바뀌면 같은 은행 함수로 다시 계산한 결론이 보인다(달성 → 여력 초과)
+  assert.match(html('kim', 'plan_goal', { goal_won: 10_000_000, months: 36 }), /class="home-summary good".*이미 목표 금액을 달성했어요/);
+  assert.match(html('kim', 'plan_goal', { goal_won: 50_000_000, months: 36 }), /class="home-summary warn".*저축 여력을 넘어요/);
+});
+
+test('목표 자동이체 버튼의 ?plan_goal("can_auto_transfer", …, _, _, _) 조건을 A2UI 런타임이 평가한다', () => {
+  const button = (goal_won, months) => {
+    const r = { tool: 'plan_goal', args: { goal_won, months } }, screen = homeScreen(answers.goal, r, '', answers, calculationFor('kim', r).result);
+    assert.equal(screen.fallbackUsed, false);
+    const renderer = new MessageProcessor([imCatalog], undefined, { unifiedOutbound: true, outboundListener: () => {} });
+    const answer = new StreamedAnswer(new A2uiRequestProcessor([imCatalog]), { renderer });
+    answer.feed(screen.text); answer.close();
+    const surface = answer.parts.find(p => p.type === 'surface').surface;
+    return { surface, binder: bindChecks(surface, ['app_btn_save'], () => {})[0] };
+  };
+  const message = '목표를 이미 달성했거나 월 저축 여력을 넘어 자동이체를 바로 걸 수 없어요';
+  for (const [goal_won, months, valid, flags] of [[10_000_000, 36, false, [true, false]], [50_000_000, 36, false, [false, false]], [14_000_000, 60, true, [false, true]]]) {
+    const r = homeBank.kim.call('plan_goal', { goal_won, months }).result;
+    assert.deepEqual([r.achieved, r.can_auto_transfer], flags, `${goal_won}/${months}`);
+    const { binder } = button(goal_won, months);
+    assert.equal(binder.snapshot.isValid, valid, `${goal_won}/${months}`); // false면 A2UI 버튼이 disabled로 그려지고 눌러도 은행을 부르지 않는다
+    assert.deepEqual(binder.snapshot.validationErrors, valid ? [] : [message]);
+    if (valid) assert.ok(r.monthly_needed_won >= 10_000 && r.monthly_needed_won <= r.transfer_room_won);
+  }
+  // 슬라이더로 조건을 바꾸면 같은 버튼의 조건도 다시 평가된다(달성 → 가능)
+  const { surface, binder } = button(10_000_000, 36);
+  surface.dataModel.set('/goal_won', 14_000_000); surface.dataModel.set('/months', 60);
+  assert.equal(binder.snapshot.isValid, true);
+});
+
+test('전세 비교의 가심사 확인 창은 T10과 같은 한도·금리와 유효기간을 보인다', () => {
+  for (const deposit_won of [undefined, 100_000_000, 30_000_000]) {
+    const r = { tool: 'compare_rent_vs_jeonse', args: deposit_won ? { deposit_won } : {} }, result = calculationFor('kim', r).result;
+    const screen = homeScreen(answers.move, r, '', answers, result);
+    const event = components(screen.text).find(p => p.component === 'Button' && p.action?.event?.name === 'get_prequal').action.event;
+    const values = Object.fromEntries([...screen.text.matchAll(/^\$\/(\w+) = (\d+)$/gm)].map(([, k, v]) => [k, +v]));
+    const args = Object.fromEntries(Object.entries(event.context).map(([k, v]) => [k, v['@path'] ? values[v['@path'].slice(1)] : pick(homeBank.kim.call(r.tool, { ...values, ...screen.route.bankArgs }).result, v.args.pick)]));
+    const sheet = { name: 'get_prequal', ...homeBank.kim.call('get_prequal', args) };
+    assert.deepEqual([sheet.result.output.limit, sheet.result.output.rate], [result.loan_limit_won, result.loan_rate_pct]);
+    const html = renderToStaticMarkup(createElement(Sheet, { sheet, accounts: PERSONAS.kim.data.accounts, onClose: () => {} }));
+    assert.ok(html.includes(result.loan_limit_won.toLocaleString('ko-KR') + '원'), html);
+    assert.ok(html.includes('연 ' + result.loan_rate_pct + '%'));
+    assert.match(html, /유효 기간.*12월 27일/);
+  }
+});
+
+test('금액 없는 자동이체도 목록 줄에 undefined 없이 보인다', () => {
+  const overview = homeBank.kim.call('get_overview').result;
+  const bank = { call: () => ({ result: { ...overview, standing_orders: [{ day: 5, payee: '카드 자동납부' }, { day: 10, payee: '월세', amount_won: 450_000 }] } }) };
+  const { message } = lookupHome({ target: 'get_overview', topic: 'auto' }, bank, { won: n => n + '원', day: String });
+  assert.match(message, /\n5일 카드 자동납부\n10일 월세 450000원$/);
+  assert.doesNotMatch(message, /undefined|NaN/);
 });

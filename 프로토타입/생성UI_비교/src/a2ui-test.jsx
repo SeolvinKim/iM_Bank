@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ImPane, imPrompt, imAsk, routerPrompt, parseRoute, situationFor, fix, homeScreen, calculationFor, formatWon, formatDay } from './im.jsx';
-import { SCENARIOS, PERSONAS } from '../../bank/load.ts';
+import { SCENARIOS, PERSONAS, TOOLS } from '../../bank/load.ts';
+import { BankSummary } from './im.jsx';
 import { homeBank, lookupHome } from './home-route.js';
 import { GALLERY } from './gallery.js';
 import { HomeChat, SimpleAnswer } from './home-chat.jsx';
@@ -39,6 +40,18 @@ async function live(model, system, user, onChunk) {
     }
   }
   return end;
+}
+
+function DashboardPane({ sc, persona, shot }) {
+  const [controls, setControls] = useState({});
+  const tool = shot.route?.tool ?? TOOLS.find(t => t.id === sc.tools[0])?.name;
+  const summary = ['project_balance', 'simulate_debit_day', 'compare_rent_vs_jeonse'].includes(tool);
+  const route = shot.route ?? (summary ? { tool, args: {} } : undefined);
+  const calc = summary && calculationFor(persona, { ...route, args: { ...route.args, ...controls } });
+  return <>
+    {calc?.ok && <BankSummary tool={tool} result={calc.result} />}
+    <ImPane text={shot.text} streaming={!!shot.streaming} persona={persona} route={route} onControlsChange={summary ? setControls : undefined} />
+  </>;
 }
 
 function App() {
@@ -151,7 +164,7 @@ function App() {
                   {src !== 'answer' && (!s.text && !s.streaming && !s.simple ? <p className="verdict">기록 없음</p> : s.ms != null && <p className="verdict">{sec(s.ms)}</p>)}
                   {s.simple && <small>간단한 조회 · 분류만 실행{s.simple.fallbackUsed && ' · 분류 오답'}</small>}
                   {!s.simple && s.fallbackUsed && <small>필수 검증 후 정답 화면 사용</small>}
-                  <div className="phone">{s.simple && <SimpleAnswer key={s.runId} persona={p} entry={s.simple} />}{(s.text || s.streaming) && <ImPane key={s.runId} text={s.text} streaming={!!s.streaming} persona={p} route={s.route} />}</div>
+                  <div className="phone">{s.simple && <SimpleAnswer key={s.runId} persona={p} entry={s.simple} />}{(s.text || s.streaming) && <DashboardPane key={s.runId} sc={sc} persona={p} shot={s} />}</div>
                   {s.err && <p className="crash">{s.err}</p>}
                 </div>
               );

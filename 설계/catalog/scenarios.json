@@ -333,7 +333,8 @@
         "button": {
           "tool": "W1",
           "bind": {
-            "monthly_won": "T12.save_won"
+            "monthly_won": "T12.save_won",
+            "order_id": "T12.saving_order_id"
           }
         }
       }
@@ -771,7 +772,7 @@
           "tool": "W5",
           "bind": {
             "account_id": "T19.account_id",
-            "amount_won": "T19.amount_won"
+            "amount_won": "T19.payable_won"
           }
         }
       }
@@ -964,7 +965,7 @@
     {
       "id": "interest",
       "utterances": [
-        "1년 동안 이자 받은 돈이랑 낸 돈 비교해 줘"
+        "앞으로 1년 동안 받을 이자랑 낼 이자 비교해 줘"
       ],
       "personas": [
         "kim",
@@ -1003,12 +1004,16 @@
         },
         "numbers": [
           {
-            "path": "T17.loan_year_won",
-            "label": "1년 동안 낸 대출 이자"
+            "path": "T17.loan_expected_year_won",
+            "label": "향후 1년 예상 대출 이자"
           },
           {
             "path": "T17.saving_year_won",
-            "label": "1년 받는 예적금 이자"
+            "label": "향후 1년 예상 예적금 이자(세후)"
+          },
+          {
+            "path": "T17.net_expected_year_won",
+            "label": "향후 1년 예상 이자 차이"
           }
         ],
         "button": {

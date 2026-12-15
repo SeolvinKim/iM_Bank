@@ -92,6 +92,13 @@
    "points[].balance_won",
    "min_balance_won",
    "short_on",
+   "usual_daily_won",
+   "usual_points[]",
+   "usual_points",
+   "usual_points[].on",
+   "usual_points[].balance_won",
+   "usual_min_balance_won",
+   "usual_short_on",
    "pace",
    "pace.daily_won",
    "pace.min_balance_won",
@@ -101,6 +108,8 @@
    "balance_won": "지금 잔액",
    "until": "다음 급여일",
    "safe_daily_won": "하루에 쓸 수 있는 돈",
+   "usual_daily_won": "평소 3개월 하루 평균",
+   "usual_min_balance_won": "평소 속도 기준 최저 잔액",
    "pace.daily_won": "이번 달 실제 하루 지출"
   },
   "params": [
@@ -175,6 +184,9 @@
    "monthly_needed_won",
    "capacity_won",
    "capacity_message",
+   "achieved",
+   "can_auto_transfer",
+   "transfer_room_won",
    "within_capacity",
    "over_capacity_won",
    "months_within_capacity",
@@ -197,6 +209,9 @@
    "start_won": "지금 모은 돈",
    "monthly_needed_won": "매달 필요한 돈",
    "capacity_won": "고객의 저축 여력",
+   "achieved": "목표 달성 여부",
+   "can_auto_transfer": "자동이체 가능 여부",
+   "transfer_room_won": "기존 적금 이체를 뺀 월 저축 여력",
    "over_capacity_won": "월 납입 부족액",
    "months_within_capacity": "여력만큼 넣으면 걸리는 개월",
    "capacity_balance_won": "저축 여력대로 모은 기한 끝 금액",
@@ -245,7 +260,7 @@
   "buttons": {
    "default": [
     "saveLabel = Text(\"이 금액으로 자동이체 미리 보기\")",
-    "save = Button(saveLabel, \"primary\", Event(\"preview_auto_transfer\", {monthly_won: plan_goal(\"monthly_needed_won\", $/goal_won, $/months)}))"
+    "save = Button(saveLabel, \"primary\", Event(\"preview_auto_transfer\", {monthly_won: plan_goal(\"monthly_needed_won\", $/goal_won, $/months)}), ?plan_goal(\"can_auto_transfer\", $/goal_won, $/months, _, _, _, \"목표를 이미 달성했거나 월 저축 여력을 넘어 자동이체를 바로 걸 수 없어요\"))"
    ]
   }
  },
@@ -449,6 +464,9 @@
    "fixed_items[].amount_won",
    "living_won",
    "saving_now_won",
+   "saving_order_id",
+   "saving_to_account_id",
+   "saving_account_name",
    "max_save_won",
    "save_won",
    "left_won",
@@ -466,6 +484,9 @@
    "fixed_won": "나갈 돈",
    "living_won": "생활비 평균",
    "saving_now_won": "지금 저축",
+   "saving_order_id": "기존 적금 자동이체 ID, 없으면 생략",
+   "saving_to_account_id": "적금 입금 계좌 ID, 없으면 생략",
+   "saving_account_name": "적금 계좌명, 없으면 생략",
    "max_save_won": "저축할 수 있는 최대 금액",
    "save_won": "저축할 돈",
    "left_won": "남는 돈"
@@ -498,7 +519,7 @@
   "buttons": {
    "default": [
     "goLabel = Text(\"이 금액으로 자동이체 미리 보기\")",
-    "go = Button(goLabel, \"primary\", Event(\"preview_auto_transfer\", {monthly_won: $/save_won}))"
+    "go = Button(goLabel, \"primary\", Event(\"preview_auto_transfer\", {monthly_won: $/save_won, order_id: split_salary(\"saving_order_id\", $/save_won)}))"
    ]
   }
  },
@@ -883,6 +904,8 @@
    "loan_year_won",
    "saving_year_won",
    "net_year_won",
+   "loan_expected_year_won",
+   "net_expected_year_won",
    "cafe_avg_won",
    "basis[]",
    "basis"
@@ -893,26 +916,29 @@
    "net_daily_won": "받는 이자 − 내는 이자, 하루",
    "loan_year_won": "최근 12개월 낸 대출 이자",
    "saving_year_won": "1년 받는 예적금 이자, 세후",
+   "net_year_won": "예상 예적금 이자 − 과거 실납부 이자",
+   "loan_expected_year_won": "향후 1년 예상 대출 이자",
+   "net_expected_year_won": "향후 1년 예상 이자 차이",
    "cafe_avg_won": "카페 한 번 평균 결제",
    "basis[]": "계산 기준 문장"
   },
   "params": [],
   "names": {
-   "loan_year_won": "낸 대출 이자",
-   "saving_year_won": "받는 예적금 이자",
-   "net_year_won": "1년 차이 (받는 이자 − 낸 이자)",
+   "loan_expected_year_won": "낼 대출 이자",
+   "saving_year_won": "받을 예적금 이자(세후)",
+   "net_expected_year_won": "향후 1년 예상 차이 (받을 이자 − 낼 이자)",
    "net_daily_won": "하루 차이"
   },
   "aliases": {
-   "loan_year_won": [
-    "1년 동안 낸 대출 이자",
-    "낸 대출 이자"
+   "loan_expected_year_won": [
+    "향후 1년 예상 대출 이자",
+    "낼 대출 이자"
    ],
    "saving_year_won": [
-    "받는 예적금 이자"
+    "받을 예적금 이자(세후)"
    ],
-   "net_year_won": [
-    "1년 차이 (받는 이자 − 낸 이자)"
+   "net_expected_year_won": [
+    "향후 1년 예상 차이 (받을 이자 − 낼 이자)"
    ],
    "net_daily_won": [
     "하루 차이"
@@ -992,6 +1018,8 @@
    "parked_interest_won",
    "net_wait_won",
    "cash_won",
+   "payable_won",
+   "can_prepay_full",
    "now_better",
    "diff_won",
    "points[]",
@@ -1010,6 +1038,8 @@
    "interest_until_waive_won": "기다리는 동안 더 내는 이자",
    "net_wait_won": "더 내는 이자 − 예금 이자",
    "cash_won": "지금 통장·예금 잔액",
+   "payable_won": "지금 갚을 수 있는 금액",
+   "can_prepay_full": "전액 상환 가능 여부",
    "diff_won": "net_wait_won − 수수료",
    "points[].fee_won": "그날 갚을 때 수수료",
    "points[].interest_won": "그날까지 더 낸 이자",
@@ -1038,7 +1068,7 @@
   "buttons": {
    "default": [
     "payLabel = Text(\"지금 중도상환 미리 보기\")",
-    "pay = Button(payLabel, \"primary\", Event(\"preview_prepay\", {account_id: compare_prepay_timing(\"account_id\"), amount_won: compare_prepay_timing(\"amount_won\")}))",
+    "pay = Button(payLabel, \"primary\", Event(\"preview_prepay\", {account_id: compare_prepay_timing(\"account_id\"), amount_won: compare_prepay_timing(\"payable_won\")}))",
     "alertLabel = Text(\"수수료 없어지는 날 알림 받기\")",
     "alert = Button(alertLabel, \"default\", Event(\"register_alert\", {kind: \"date\", on: compare_prepay_timing(\"waived_on\")}))"
    ]
@@ -1119,6 +1149,7 @@
    "demand_won",
    "deposit_won",
    "installment_won",
+   "immediate_won",
    "months_demand",
    "months_liquid",
    "months_all",
@@ -1133,6 +1164,7 @@
   ],
   "desc": {
    "monthly_spend_won": "한 달에 쓰는 돈",
+   "immediate_won": "바로 쓸 수 있는 통장·예금 잔액",
    "months_demand": "통장만 개월",
    "months_liquid": "통장+예금 개월",
    "months_all": "적금까지 개월",

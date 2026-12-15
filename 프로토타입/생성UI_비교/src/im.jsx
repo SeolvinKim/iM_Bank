@@ -4,8 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { z } from 'zod'; // A2UI와 같은 zod 3이어야 한다. 4와 섞이면 스키마가 깨진다(package.json)
-import { MessageProcessor, createFunctionImplementation } from '@a2ui/web_core';
-import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
+import { ComponentContext, GenericBinder, MessageProcessor, createFunctionImplementation } from '@a2ui/web_core';
+import { ButtonApi, basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
 import { CommonSchemas } from '@a2ui/web_core/v1_0';
 import { A2uiSurface } from '@a2ui/react';
 import { A2uiRequestProcessor, StreamedAnswer } from '@a2ui/agent';
@@ -123,7 +123,7 @@ export function imPrompt(route) {
     has('allocation') && '배분 전후 차이 → Compare', has('items[].monthly_won') && '항목 금액 순위 → Bars'].filter(Boolean);
   // 출력 구조에 이 값들이 있으면 빠뜨리지 않는다. 상황 낱말은 질문 쪽에 붙으므로 지시문은 계산마다 같다
   const keep = [
-    has('pace.short_on') && "상황에 '이번 달 속도면 월급 전 잔액 부족'이 있으면 맨 위 Callout(status=\"warn\")에 이번 달 하루 지출(pace.daily_won)과 잔액이 바닥나는 날(pace.short_on)을 먼저 알린다. 나갈 돈(debits_total_won)·쓸 수 있는 돈(spendable_won)·하루에 쓸 수 있는 돈(safe_daily_won)도 넣는다",
+    has('short_on') && has('usual_daily_won') && "상황에 '월급 전에 잔액 부족'이 있으면 맨 위 Callout(status=\"warn\")에 하루 지출(daily_spend_won)과 잔액이 바닥나는 날(short_on)을 먼저 알린다. '평소 속도면 …'이 있으면 평소 하루 지출(usual_daily_won)과 견준다. 나갈 돈(debits_total_won)·쓸 수 있는 돈(spendable_won)·하루에 쓸 수 있는 돈(safe_daily_won)도 넣는다",
     has('monthly_comparison_won.supported') && "상황에 '이자 지원 지역·연령 해당(자격 미확인)'이 있으면 Compare에 monthly_comparison_won.rent, monthly_comparison_won.jeonse, monthly_comparison_won.supported 셋과 notes=compare_rent_vs_jeonse(\"monthly_comparison_notes\", ...)를 넣는다. 지원 확정·적용으로 단정하지 않는다. 닿을 수 있는 최대 보증금(max_deposit_won)과 남는 돈이 몇 달치인지(cash_left_months, 개월)도 보인다",
     has('status_card.text') && '조절 값에 따라 결론이 바뀌는 알림 상자(Callout)는 문장을 직접 쓰지 않고 은행이 계산한 status_card.title, status_card.text, status_card.status를 그대로 연결한다',
     has('saved_interest_won') && has('lost_interest_won') && has('fee_won') && "상황이 '순금액 양수'면 아끼는 이자(saved_interest_won)가 어떻게 나뉘는지 Share(shape=\"band\", tones=[\"green\", \"orange\", \"red\"])로 보인다. 조각은 net_won, lost_interest_won, fee_won 셋이고 그 합이 아끼는 이자다. saved_interest_won은 조각에 넣지 않는다",
@@ -238,14 +238,48 @@ export function Sheet({ sheet, onClose, onNavigate, accounts }) {
   return typeof document === 'undefined' ? modal : createPortal(modal, document.body);
 }
 
+/* ── 앱 고정 핵심 요약: AI 화면이 늦거나 결론·위험을 빠뜨려도 은행 계산의 결론·위험·가정과 핵심 숫자를 늘 보인다 ── */
+const shown = (key, v) => (key.endsWith('_won') ? formatWon(v) : key.endsWith('_on') ? formatDay(v) : /months/.test(key) ? v + '개월'
+  : key === 'missed_rate' ? v + '%p' : /pct|rate/.test(key) ? v + '%' : String(v));
+export function BankSummary({ tool, args = {}, result }) {
+  if (!result) return null;
+  const id = MODEL_TOOLS.find(t => t.name === tool)?.id, habit = tool === 'cut_habit';
+  // 핵심 숫자는 대표 시연(scenarios.json)이 정한 앞 두 칸이다
+  const sc = SCENARIOS.find(s => s.tools[0] === id && (!habit || s.expect.calls[0].args.category === (args.category === '구독' ? '구독' : '배달')));
+  const numbers = (sc?.expect.numbers ?? []).map(n => {
+    const path = n.path.replace(/^T\d+\.?/, ''), key = path.split('.').pop();
+    const value = pick(result, Array.isArray(result) && !path.startsWith('[') ? '[0].' + path : path);
+    return { key, value, label: habit && key === 'monthly_won' && args.category ? `한 달 ${args.category} 지출` : n.label };
+  }).filter(n => n.value != null && n.value !== '');
+  if (tool === 'compare_rent_vs_jeonse') numbers.push(
+    { key: 'loan_limit_won', label: '전세대출 한도(추정)', value: result.loan_limit_won },
+    { key: 'loan_rate_pct', label: '전세대출 연 금리(추정)', value: result.loan_rate_pct },
+  );
+  const card = result.status_card, title = card?.title ?? situationOf(tool, result)[0];
+  return <section className={'home-summary ' + (card?.status ?? (result.short_on ? 'warn' : 'info'))} aria-label="핵심 요약" aria-live="polite">
+    {title && <p className="t">{title}</p>}
+    {card?.text && <p>{card.text}</p>}
+    {!card && result.short_on && <p>하루 {formatWon(result.daily_spend_won)}씩 쓰면 {formatDay(result.short_on)}에 잔액이 0원 아래로 내려가요.</p>}
+    {numbers.length > 0 && <dl>{numbers.map(n => <div key={n.label}><dt>{n.label}</dt><dd>{shown(n.key, n.value)}</dd></div>)}</dl>}
+  </section>;
+}
+
+// 버튼 조건(?check)을 A2UI 바인더로 평가한다. 버튼을 끄는 평가와 같다. 기본 버튼은 이유 문장을 그리지 않아 앱이 칸 아래에 쓴다
+export const bindChecks = (surface, ids, onChange) => ids.filter(id => surface.componentsModel.get(id)).map(id => {
+  const binder = new GenericBinder(new ComponentContext(surface, id), ButtonApi.schema);
+  binder.subscribe(onChange);
+  return binder;
+});
+
 const pathOf = v => v?.['@path'] ?? v?.path; // A2UI 1.0은 @path, 0.9는 path
 const walk = (o, f) => { f(o); if (o && typeof o === 'object') Object.values(o).forEach(v => walk(v, f)); };
 /* ── 화면 칸: A2UI 글자(text)를 받아 그린다 ── */
-export function ImPane({ text, streaming, persona = 'kim', route, onQuestion }) {
+// onControlsChange: 조절 값(은행 기본값 채움·고객 조작 결과)이 바뀔 때마다 { 인자: 값 }으로 알린다
+export function ImPane({ text, streaming, persona = 'kim', route, onQuestion, onControlsChange }) {
   const ref = useRef();
-  const [parts, setParts] = useState([]), [err, setErr] = useState(''), [sheet, setSheet] = useState(null);
+  const [parts, setParts] = useState([]), [err, setErr] = useState(''), [sheet, setSheet] = useState(null), [checks, setChecks] = useState([]);
   const [s] = useState(() => {
-    const pane = { defaults: {}, binds: [], sliders: [], surfaces: [], session: SESSIONS[persona] ?? session, tool: route?.tool, bankArgs: route?.bankArgs };
+    const pane = { defaults: {}, binds: [], sliders: [], checked: [], surfaces: [], session: SESSIONS[persona] ?? session, tool: route?.tool, bankArgs: route?.bankArgs };
     const toolId = route && TOOLS.find(t => t.name === route.tool)?.id;
     const buttons = toolId && new Set(SCENARIOS.filter(s => s.tools.includes(toolId)).flatMap(s => s.buttons));
     const processor = new A2uiRequestProcessor([imCatalog]);
@@ -270,8 +304,16 @@ export function ImPane({ text, streaming, persona = 'kim', route, onQuestion }) 
       return has(/_won$/) ? formatWon : has(/months?$/) ? v => v + '개월' : has(/years?$/) ? v => v + '년' : has(/(^|_)day$/) ? v => v + '일' : has(/_pct$/) ? v => v + '%' : v => v.toLocaleString('ko-KR'); };
     const paint = () => root.querySelectorAll('.a2ui-slider-container').forEach(c => {
       const out = c.querySelector('.a2ui-slider-value'), input = c.querySelector('input'), label = c.querySelector('.a2ui-slider-label')?.textContent;
-      if (input) input.style.setProperty('--p', ((input.value - input.min) / (input.max - input.min || 1)) * 100 + '%'); // 줄의 채워진 길이
-      if (out && input) out.dataset.show = unit(s.pane.sliders.find(x => x.label === label)?.path)(Number(out.textContent || input.value)); // 칸 안의 글자가 실제 값이다. input은 눈금에 맞춰 반올림된다
+      if (!input || !out) return;
+      const path = s.pane.sliders.find(x => x.label === label)?.path;
+      // 기존 화면의 큰 눈금에서도 하루 지출은 천 원, 목표는 백만 원 단위로 고를 수 있게 한다.
+      const step = { '/daily_spend_won': 1000, '/goal_won': 1000000 }[path];
+      if (Number(input.step) > step) {
+        input.step = step;
+        if (out.textContent) input.value = out.textContent;
+      }
+      input.style.setProperty('--p', ((input.value - input.min) / (input.max - input.min || 1)) * 100 + '%');
+      out.dataset.show = unit(path)(Number(out.textContent || input.value));
     });
     const mo = new MutationObserver(paint);
     mo.observe(root, { subtree: true, childList: true, characterData: true });
@@ -294,6 +336,7 @@ export function ImPane({ text, streaming, persona = 'kim', route, onQuestion }) 
           if (typeof o === 'string') for (const m of o.matchAll(/(\w+):\$\{(\/[^}]+)\}/g)) s.pane.binds.push([m[1], m[2]]);
           if (o?.['@call'] && o.args) for (const [k, v] of Object.entries(o.args)) if (pathOf(v)) s.pane.binds.push([k, pathOf(v)]);
           if (o?.component === 'Slider') s.pane.sliders.push({ label: o.label, path: pathOf(o.value) });
+          if (o?.component === 'Button' && o['@checks']) s.pane.checked.push(o.id);
         });
       }
     } catch (e) { setErr(String(e.message).slice(0, 300)); }
@@ -302,11 +345,26 @@ export function ImPane({ text, streaming, persona = 'kim', route, onQuestion }) 
     setParts([...s.answer.parts]);
     s.pane.onDefault();
   }, [text, streaming]);
+  // 조절 값과 버튼 조건을 데이터 모델에서 지켜본다. 슬라이더를 움직이면 부모의 핵심 요약과 버튼 안내가 같은 값으로 바뀐다
+  useEffect(() => {
+    const keys = (FIELDS[route?.tool]?.controls ?? []).map(c => c.path.slice(2));
+    let binders = [];
+    const report = () => {
+      setChecks([...new Set(binders.flatMap(b => (b.snapshot?.isValid === false ? b.snapshot.validationErrors ?? [] : [])))]);
+      const dm = s.pane.surfaces[0]?.dataModel;
+      if (onControlsChange && dm && keys.length) onControlsChange(Object.fromEntries(keys.map(k => [k, dm.get('/' + k)]).filter(([, v]) => v != null)));
+    };
+    binders = s.pane.surfaces.flatMap(sf => bindChecks(sf, s.pane.checked, report));
+    const subs = s.pane.surfaces.flatMap(sf => keys.map(k => sf.dataModel.subscribe('/' + k, report)));
+    report();
+    return () => { binders.forEach(b => b.dispose()); subs.forEach(x => x.unsubscribe()); };
+  }, [parts, onControlsChange]);
   return (
     <div ref={ref} className="im">
       {parts.map((p, i) => p.type === 'surface' ? <A2uiSurface key={p.surface.id} surface={p.surface} />
         : p.type === 'text' ? (p.text.trim() && <p key={i} className="im-say">{p.text}</p>)
         : <p key={i} className="im-crash">규격에 맞지 않아 그리지 않았다: {String(p.error?.message ?? '').slice(0, 300)}</p>)}
+      {checks.map(m => <p key={m} className="im-check" role="status">{m}</p>)}
       {err && <p className="im-crash">{err}</p>}
       {sheet && <Sheet key={sheet.key} sheet={sheet} accounts={(PERSONAS[persona] ?? PERSONAS.kim).data.accounts} onClose={() => setSheet(null)} />}
     </div>

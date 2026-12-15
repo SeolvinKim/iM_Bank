@@ -13,12 +13,27 @@ const ask = (message, action, clarify = false) => ({ kind: 'ask', message, actio
 const link = (screen, args = {}) => ({ name: 'open_screen', args: { ...args, screen_id: screen } });
 const fallback = () => ask('이 질문에 바로 답하기 어려워요. 확인하려는 내역을 조금 더 알려 주시거나 상담을 이용해 주세요.');
 
+export function sanitizeQuestionForModel(question) {
+  return question
+    .replace(/(?<!\d)\d{6}-\d{7}(?!\d)/g, '[주민번호]')
+    .replace(/(?<!\d)01[016789][- ]\d{3,4}[- ]\d{4}(?!\d)/g, '[전화번호]')
+    .replace(/(?<![\d-])\d{4}([- ])\d{4}\1\d{4}\1\d{4}(?![\d-])/g, '[카드번호]')
+    .replace(/(?<!\d)\d+(?:-\d+)+(?!\d)/g, id => {
+      const size = id.replaceAll('-', '').length;
+      return size >= 10 && size <= 14 ? '[계좌번호]' : id;
+    })
+    .replace(/(?<!\d)\d{10,14}(?!\d|\s*(?:원|만|억|%|년|개월|일))/g, id =>
+      /^01[016789]\d{7,8}$/.test(id) ? '[전화번호]' : '[계좌번호]');
+}
+
 const generalSafety = /(?:분실|도난|도용|(?:보이스\s*)?피싱|스미싱|사기)\s*(?:보험(?:료)?|예방(?:법)?)/g;
 export function urgentRoute(question) {
   question = question.replace(generalSafety, '');
   const direct = /피싱|스미싱|도난|해킹|도용(?!\s*예방)|지급\s*정지|사기\s*(?:를\s*)?(?:당|맞|의심|피해)|분실(?!\s*없이|률)|안전\s*계좌.{0,16}(?:이체|송금|옮)/.test(question);
   const lost = /카드|통장|지갑|휴대폰|핸드폰|신분증/.test(question) && /잃어\s*버|잃었|잃은|잃어\s*먹/.test(question);
-  const unauthorized = /(?:안\s*한|모르는|한\s*적\s*없는|긁은\s*적\s*없는)\s*(?:결제|출금)/.test(question);
+  const unauthorized = /(?:안\s*한|모르는(?:\s*사람이)?|한\s*적\s*없는|긁은\s*적\s*없는|모르게|무단으로)\s*(?:결제|출금|이체|송금|승인)/.test(question)
+    || /(?:결제|출금|이체|송금|승인)[을를]?\s*(?:안\s*했|한\s*적[이도]?\s*없|하지\s*않았)/.test(question)
+    || /(?:무단으로|모르게).{0,12}빠[졌져]/.test(question);
   return direct || lost || unauthorized ? { kind: 'urgent' } : null;
 }
 
@@ -34,7 +49,7 @@ export const homePrompt = `iM뱅크 홈 대화의 질문 분류기다. 고객의
 분실·도용·피싱 의심은 {"kind":"ask","reason":"urgent"}로 표시한다. 앱에서 신고 경로를 제공한다.
 은행 도구가 실제로 답하는 질문만 calc로 보낸다. 없으면 ask. 추천, 전망, 수익 보장, 승인·자격 판정, 이체 실행, 지원하지 않는 메뉴는 ask.
 인자는 질문에 나온 것만 쓴다. 금액은 원, 기간은 개월이다. 계좌·자동이체·상품 번호를 만들지 않는다. 인자명 뒤 ?는 선택이다. 선택값은 몰라도 빼고 진행한다. 필수값이 빠지거나 요청 자체가 불명확하면 clarify.
-성과급 배분액이나 할부의 가격·기간처럼 화면에서 바꿀 선택값은 묻지 않는다. '성과급을 상환과 비상금에 나눠 보고 싶어'는 split_bonus, '휴대폰 할부와 모아서 사기 비교'는 compare_installment_vs_save다. 두 경우 모두 개별 조건이 없어도 계산한다.
+성과급 배분은 split_bonus, 휴대폰 할부와 모아서 사기 비교는 compare_installment_vs_save다. 성과급 금액(bonus_won)이나 해당 기기 가격(price_won)이 질문에 없으면 각각 clarify로 되묻는다. 배분 비율이나 할부 기간은 생략할 수 있다.
 대출 한도를 확인하는 요청은 simple의 get_prequal로 보낸다. 앱이 조회 대상으로 이어 준다. 승인 여부를 대신 판정하는 요청은 ask다.
 simulate_debit_day는 날짜 변경의 영향을 계산한다. order는 월세나 관리비 같은 대상의 질문 원문이다. 대상이 없으면 clarify. '25일 뒤로'처럼 날짜가 모호하면 day를 비운다.
 계산: ${calculations.map(signature).join('\n')}
@@ -44,13 +59,82 @@ simulate_debit_day는 날짜 변경의 영향을 계산한다. order는 월세�
 질문의 결과가 궁금하면 계산·조회다. 가입, 해지, 상환 등 요청은 지원되는 미리 보기까지만 고른다.`;
 
 const isRecord = x => x != null && typeof x === 'object' && !Array.isArray(x);
+const wonUnits = { 원: 1, 천: 1000, 만: 10000, 천만: 1e7, 억: 1e8 };
+function mentionedNumber(key, value, question) {
+  const q = question.replace(/(?<=\d),(?=\d{3}(?!\d))/g, '');
+  if (key.endsWith('_won')) {
+    for (const [, n, unit] of q.matchAll(/(\d+(?:\.\d+)?)\s*(천\s*만|억|만|천|원)/g)) {
+      if (Math.round(Number(n) * wonUnits[unit.replace(/\s/g, '')]) === value) return true;
+    }
+  } else if (key.endsWith('months') || key === 'withdraw_month') {
+    for (const [, n, unit] of q.matchAll(/(?<!\d)(\d{1,3}(?:\.\d+)?)\s*(년|개월|달)/g)) {
+      if (Number(n) * (unit === '년' ? 12 : 1) === value) return true;
+    }
+  } else if (key.endsWith('_pct')) {
+    for (const [, n] of q.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|퍼센트|프로)/g)) {
+      if (Number(n) === value) return true;
+    }
+    if (key === 'rate_pct') {
+      return [...q.matchAll(/(?:금리|이율)[는가를]?\s*(?:연\s*)?(\d+(?:\.\d+)?)(?![\d.]|\s*(?:만|원|년|개월|달|일))/g)].some(m => +m[1] === value);
+    }
+    if (value === 50) return /절반|반(?=만|으로|을|\s|$)/.test(q);
+    if (value === 100) return /전부|모두|(?:^|\s)다(?=\s|줄|끊|없|$)/.test(q);
+  } else if (key === 'day') {
+    return [...q.matchAll(/(\d+)\s*일/g)].some(m => +m[1] === value);
+  }
+  return false;
+}
+
+function mentionedDate(value, question) {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  for (const [, y, m, d] of question.matchAll(/(?<!\d)(?:(\d{4})\s*(?:년|[./-])\s*)?(\d{1,2})\s*(?:월|[./-])\s*(\d{1,2})(?!\d|\s*(?:%|만|억|원|개월|년))/g)) {
+    if ((!y || +y === year) && +m === month && +d === day) return true;
+  }
+  return false;
+}
+
 function input(spec, args, question) {
   return Object.fromEntries(Object.entries(args).filter(([key, value]) => {
     if (!Object.hasOwn(spec.inputSchema.properties, key) || key.endsWith('_id') || key === 'prequal_ref') return false;
     if (key === 'keyword') return typeof value === 'string' && !!value.trim() && normalized(question).includes(normalized(value));
-    const type = spec.inputSchema.properties[key].type;
-    return type === 'integer' ? Number.isInteger(value) : (type === 'date' || type === 'enum' ? typeof value === 'string' : typeof value === type);
+    const { type, format } = spec.inputSchema.properties[key];
+    if (type === 'integer' || type === 'number') {
+      return Number.isFinite(value) && (type !== 'integer' || Number.isInteger(value)) && mentionedNumber(key, value, question);
+    }
+    if (type === 'date' || format === 'date') return mentionedDate(value, question);
+    return typeof value === (type === 'enum' ? 'string' : type);
   }));
+}
+
+// 직전 계산의 조건만 바꾸는 후속 질문에서 바뀐 값을 읽는다. 같은 단위의 직전 조건이 하나뿐(또는 낱말로 하나로 좁혀질) 때만 그 칸으로 본다
+const unitOf = k => (k.endsWith('_won') ? 'won' : k.endsWith('months') ? 'months' : k.endsWith('_pct') ? 'pct' : k === 'day' ? 'day' : '');
+const keyWords = { deposit_won: /보증금/, own_won: /내\s*돈|가진\s*돈/, withdraw_won: /꺼내|빼/, prepay_won: /갚|상환/, emergency_won: /비상금/, goal_won: /목표/, daily_spend_won: /하루|생활비/ };
+function changedValues(spec, question, previous) {
+  const q = question.replace(/(?<=\d),(?=\d{3}(?!\d))/g, '');
+  const found = {
+    won: [...q.matchAll(/(\d+(?:\.\d+)?)\s*(천\s*만|억|만|천|원)/g)].map(([, n, u]) => Math.round(n * wonUnits[u.replace(/\s/g, '')])),
+    months: [...q.matchAll(/(?<!\d)(\d{1,3})\s*(년|개월|달)/g)].map(([, n, u]) => n * (u === '년' ? 12 : 1)),
+    pct: [...q.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|퍼센트|프로)/g)].map(m => +m[1]),
+    day: [...q.matchAll(/(\d+)\s*일/g)].map(m => +m[1]),
+  };
+  const out = {};
+  for (const [unit, values] of Object.entries(found)) {
+    let keys = Object.keys(previous).filter(k => unitOf(k) === unit);
+    if (keys.length > 1) keys = keys.filter(k => keyWords[k]?.test(q));
+    if (new Set(values).size === 1 && keys.length === 1) out[keys[0]] = values[0];
+  }
+  return input(spec, out, question); // 읽은 값도 질문 근거 검증을 다시 거친다
+}
+// 앱이 보관한 직전 계산에서 이 도구의 인자로 쓸 수 있는 값만 남긴다(계좌·자동이체 ID 제외)
+const inherited = (spec, context) => context?.tool !== spec.name ? {} : Object.fromEntries(Object.entries({ ...context.args, ...context.controls })
+  .filter(([k, v]) => Object.hasOwn(spec.inputSchema.properties, k) && !k.endsWith('_id') && v != null && v !== ''));
+
+// 분류기에 붙이는 직전 계산 맥락: 도구 이름과 고객이 질문에서 말한 조건만. 은행이 채운 기본값·조절값·잔액·ID는 보내지 않는다
+export function contextNote(context) {
+  if (!context?.tool) return '';
+  const said = Object.entries(context.args ?? {}).filter(([k, v]) => !k.endsWith('_id') && (typeof v === 'number' || typeof v === 'string'));
+  return `\n\n(직전 계산: ${context.tool}${said.length ? ` · 고객이 말한 조건: ${said.map(([k, v]) => `${k}=${v}`).join(', ')}` : ''}. 조건만 바꾸는 후속 질문이면 같은 계산으로 보내고 새로 말한 값만 args에 쓴다.)`;
 }
 
 function debitOrder(question, spoken, orders) {
@@ -64,12 +148,18 @@ function debitOrder(question, spoken, orders) {
   return matches.length === 1 ? matches[0] : null;
 }
 
-export function resolveHomeRoute(question, raw, persona) {
+// context: 앱이 보관한 직전 계산 { tool, args, bankArgs, controls, result }. 같은 계산의 후속 질문이면 검증된 이전 조건을 잇는다
+export function resolveHomeRoute(question, raw, persona, context) {
   const urgent = urgentRoute(question);
   if (urgent) return urgent;
   let data;
   try { data = JSON.parse(raw); } catch { return fallback(); }
   if (!isRecord(data) || (data.args !== undefined && !isRecord(data.args))) return fallback();
+  // 모델이 되물었어도 새 질문에 직전 계산의 조건 값이 분명하면 같은 계산으로 잇는다
+  const previous = context?.tool && calculations.find(t => t.name === context.tool);
+  if (previous && data.kind === 'ask' && data.reason === 'clarify' && Object.keys(changedValues(previous, question, inherited(previous, context))).length) {
+    data = { kind: 'calc', tool: previous.name, args: {} };
+  }
   const bank = homeBank[persona] ?? homeBank.kim, args = data.args ?? {};
   // 조회 전용 도구 이름이 명확하면 모델이 calc나 tool로 표시해도 조회로 보낸다.
   if (['calc', 'tool'].includes(data.kind) && lookups.includes(data.tool)) data = { ...data, kind: 'simple', target: data.tool };
@@ -80,13 +170,25 @@ export function resolveHomeRoute(question, raw, persona) {
   if (data.kind === 'calc') {
     const spec = calculations.find(t => t.name === data.tool);
     if (!spec) return fallback();
-    const values = input(spec, args, question);
+    const kept = inherited(spec, context);
+    const values = { ...kept, ...changedValues(spec, question, kept), ...input(spec, args, question) };
+    // 대표 시연 연계: 잔액 전망 다음 이체일 계산은 고객이 보던 하루 지출(조절값 또는 은행 기본값)을 그대로 쓴다
+    if (context?.tool === 'project_balance' && spec.name === 'simulate_debit_day' && values.daily_spend_won == null) {
+      const daily = context.controls?.daily_spend_won ?? context.result?.daily_spend_won;
+      if (Number.isFinite(daily)) values.daily_spend_won = daily;
+    }
+    if (spec.name === 'compare_installment_vs_save' && values.price_won == null) {
+      return ask('구매하려는 휴대폰(기기) 가격을 알려 주세요. 예: "150만 원짜리 폰 할부 vs 모아서 사기"', undefined, true);
+    }
+    if (spec.name === 'split_bonus' && values.bonus_won == null) return ask('나눠 쓸 성과급 금액을 알려 주세요.', undefined, true);
     const bankArgs = {};
     if (spec.name === 'simulate_debit_day') {
-      const order = debitOrder(question, data.order, (PERSONAS[persona] ?? PERSONAS.kim).data.standing_orders);
-      if (!order) return ask('어느 자동이체의 날짜를 옮길까요? 자동이체 관리에서 이름을 확인할 수 있어요.', link('standing_orders'), true);
+      // 같은 이체일 계산의 후속 질문이면 앱이 직전에 고른 자동이체를 잇는다
+      const orderId = debitOrder(question, data.order, (PERSONAS[persona] ?? PERSONAS.kim).data.standing_orders)?.order_id
+        ?? (context?.tool === spec.name ? context.bankArgs?.order_id : undefined);
+      if (!orderId) return ask('어느 자동이체의 날짜를 옮길까요? 자동이체 관리에서 이름을 확인할 수 있어요.', link('standing_orders'), true);
       if (/\d+\s*일\s*(?:뒤로|후로)/.test(question) && !/매달\s*\d+\s*일/.test(question)) return ask('매달 며칠로 바꿀지 알려 주세요. 예를 들어 “매달 26일로”라고 말해 주세요.', link('standing_orders'), true);
-      bankArgs.order_id = order.order_id;
+      bankArgs.order_id = orderId;
     }
     return bank.call(spec.name, { ...values, ...bankArgs }).ok
       ? { kind: 'calc', tool: spec.name, args: values, bankArgs }
@@ -122,8 +224,8 @@ export function resolveHomeRoute(question, raw, persona) {
         const order = debitOrder(question, data.order, (PERSONAS[persona] ?? PERSONAS.kim).data.standing_orders);
         if (!order) return ask('어느 자동이체를 바꾸실 건가요?', link('standing_orders'), true);
         values.order_id = order.order_id;
+        if (values.day == null && values.monthly_won == null) return ask('어떤 날짜나 금액으로 바꿀까요?', link('standing_orders'), true);
         values.monthly_won ??= order.amount;
-        if (values.day == null && args.monthly_won == null) return ask('어떤 날짜나 금액으로 바꿀까요?', link('standing_orders'), true);
       }
       if ((preview.inputSchema.required ?? []).every(k => Object.hasOwn(values, k))) return { kind: 'simple', action: { name: preview.name, args: values } };
       return ask('미리 보기에 필요한 정보가 빠졌어요. 대상과 변경하려는 내용을 알려 주세요.', undefined, true);
@@ -139,7 +241,8 @@ export function lookupHome(route, bank, { won, day }) {
   if (route.target === 'find_payments') {
     const r = bank.call('find_payments', route.args);
     const result = r.result, keyword = route.args.keyword;
-    const message = result?.last_on ? `${keyword}에서 ${day(result.last_on)}에 ${won(result.last_amount_won)} 결제됐어요.` : `${keyword} 결제 내역을 찾지 못했어요.`;
+    let message = result?.last_on ? `${keyword}에서 ${day(result.last_on)}에 ${won(result.last_amount_won)} 결제됐어요.` : `${keyword} 결제 내역을 찾지 못했어요.`;
+    if (result?.last_on && result.next_expected_on) message += ` 다음 예상 결제일은 ${day(result.next_expected_on)}이에요.`;
     return { message, action: link('tx_history', { keyword }) };
   }
   const { result: r } = bank.call('get_overview');
@@ -147,12 +250,15 @@ export function lookupHome(route, bank, { won, day }) {
   const fullDay = s => (/^\d{4}-\d\d-\d\d/.test(s) ? `${s.slice(0, 4)}년 ${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일` : day(s));
   const dayWithYear = s => (/^\d{4}-\d\d-\d\d/.test(s) && r.as_of && s.slice(0, 4) !== r.as_of.slice(0, 4) ? fullDay(s) : day(s));
   const loan = r.loans[0], savings = r.savings.find(x => x.paid_count) ?? r.savings[0];
+  const paid = savings?.paid_count != null && savings.total_count != null
+    ? ` ${savings.total_count}개월 중 ${savings.paid_count}개월 납입했어요.` : '';
+  const orders = r.standing_orders.map(o => `${o.day}일 ${o.payee}${o.amount_won != null ? ' ' + won(o.amount_won) : ''}`);
   const [message, destination, args] = {
     card: [r.card_bill && `${dayWithYear(r.card_bill.due_on)}에 ${won(r.card_bill.amount_won)}이 나갈 예정이에요.`, 'card_bill'],
     loan: [loan && `${loan.name}의 다음 납입일은 ${dayWithYear(loan.next_on)}이고, 예정 금액은 ${won(loan.next_amount_won)}이에요.`, 'account_detail', { account_id: loan?.account_id }],
-    maturity: [savings && `${savings.name} 만기일은 ${fullDay(savings.maturity_on)}이에요.`, 'account_detail', { account_id: savings?.account_id }],
-    auto: [r.standing_orders.length && `등록된 자동이체는 ${r.standing_orders.length}건이에요.`, 'standing_orders'],
-    salary: [r.salary && `마지막 급여는 ${dayWithYear(r.salary.last_on)}에 들어왔고, 다음 예상일은 ${dayWithYear(r.salary.next_on)}이에요.`, 'tx_history', { keyword: '급여' }],
+    maturity: [savings && `${savings.name} 만기일은 ${fullDay(savings.maturity_on)}이에요.${paid}`, 'account_detail', { account_id: savings?.account_id }],
+    auto: [orders.length && `등록된 자동이체는 ${orders.length}건으로 매달 총 ${won(r.standing_total_won)}이에요.\n${orders.join('\n')}`, 'standing_orders'],
+    salary: [r.salary && `지난 ${dayWithYear(r.salary.last_on)}에 급여 ${won(r.salary.last_amount_won)}이 들어왔고, 다음 예상일은 ${dayWithYear(r.salary.next_on)}이에요.`, 'tx_history', { keyword: '급여' }],
   }[route.topic];
   return { message: message || '확인할 수 있는 내역이 없어요.', action: link(destination, args) };
 }

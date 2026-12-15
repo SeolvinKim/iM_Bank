@@ -6,15 +6,15 @@
 
 ## safe
 
-하루 지출의 처음 값은 질문에서 알 수 없어 비워 둔다. 앱이 은행 기본값(최근 평균)으로 채운다.
+하루 지출의 처음 값은 질문에서 알 수 없어 비워 둔다. 앱이 이번 달 실제 소비 속도로 채운다. 슬라이더를 움직여도 평소 3개월 평균선은 그대로 둔다.
 
 <a2ui>
 surface("safe")
 head = Stat(label=formatString("${formatDate(value:${project_balance(pick:'until')}, format:'M월 d일')} 월급날까지 쓸 수 있는 돈"), value=project_balance("spendable_won"), unit="원", sub=formatString("하루 ${formatWon(value:${project_balance(pick:'safe_daily_won')})}꼴이에요"), size="lg", style="tinted", tone="teal")
 mix = Share(labels=["그때까지 나갈 돈", "쓸 수 있는 돈"], values=project_balance(["debits_total_won", "spendable_won"]), shape="band")
 out = Timeline(dates=project_balance("debits[].on"), labels=project_balance("debits[].label"), values=project_balance("debits[].amount_won"), tone="orange")
-trial = Text(formatString("하루 ${formatWon(value:${project_balance(pick:'daily_spend_won', daily_spend_won:${/daily_spend_won})})}씩 쓴다면 가장 적을 때 ${formatWon(value:${project_balance(pick:'min_balance_won', daily_spend_won:${/daily_spend_won})})}이 남아요"))
-chart = LineChart(labels=project_balance("points[].on", $/daily_spend_won), values=project_balance("points[].balance_won", $/daily_spend_won), events=project_balance("debits[].on", $/daily_spend_won), eventLabels=project_balance("debits[].label", $/daily_spend_won), mark="min", labelUnit="날짜", tone="teal")
+trial = Text(formatString("이번 달 소비 속도를 기준으로 시작해요. 하루 ${formatWon(value:${project_balance(pick:'daily_spend_won', daily_spend_won:${/daily_spend_won})})}씩 쓰면 월급날까지 최저 잔액은 ${formatWon(value:${project_balance(pick:'min_balance_won', daily_spend_won:${/daily_spend_won})})}이에요"))
+chart = LineChart(labels=project_balance("points[].on", $/daily_spend_won), values=project_balance(["points[].balance_won", "usual_points[].balance_won"], $/daily_spend_won), names=["이번 달 속도(가정)", "평소 3개월 평균"], events=project_balance("debits[].on", $/daily_spend_won), eventLabels=project_balance("debits[].label", $/daily_spend_won), mark="min", labelUnit="날짜", tone="teal")
 spend = Slider("하루 지출(가정)", 0, 100000, $/daily_spend_won, 20)
 alertLabel = Text("나갈 돈보다 잔액이 적어지면 알림 받기")
 alert = Button(alertLabel, "primary", Event("register_alert", {kind: "balance_below"}))
@@ -51,7 +51,7 @@ chartTitle = Text("기한까지 모이는 돈")
 chart = LineChart(labels=plan_goal(["curve[].month", "curve[].month"], $/goal_won, $/months), values=plan_goal(["curve[].balance_won", "curve[].capacity_balance_won"], $/goal_won, $/months), names=["필요한 만큼 넣으면", "지금 여력대로 넣으면"], labelUnit="개월", axis=true, target=$/goal_won, targetLabel=formatString("목표 ${formatWon(value:${/goal_won})}"))
 basis = Notes(items=[formatString("현재 예·적금 ${formatWon(value:${plan_goal(pick:'start_won', goal_won:${/goal_won}, months:${/months})})}부터 시작해요"), formatString("적금 금리 연 ${plan_goal(pick:'rate_pct', goal_won:${/goal_won}, months:${/months})}%를 적용한 예상이에요")], title="계산 기준", fold=true)
 saveLabel = Text("이 금액으로 자동이체 미리 보기")
-save = Button(saveLabel, "primary", Event("preview_auto_transfer", {monthly_won: plan_goal("monthly_needed_won", $/goal_won, $/months)}))
+save = Button(saveLabel, "primary", Event("preview_auto_transfer", {monthly_won: plan_goal("monthly_needed_won", $/goal_won, $/months)}), ?plan_goal("can_auto_transfer", $/goal_won, $/months, _, _, _, "목표를 이미 달성했거나 월 저축 여력을 넘어 자동이체를 바로 걸 수 없어요"))
 more = FollowUps(["목표를 3,000만 원으로 줄이면?", "중간에 500만 원 꺼내 써도 돼?"])
 root = Column([head, room, fit, amount, term, chartTitle, chart, basis, save, more])
 </a2ui>
@@ -83,7 +83,7 @@ mix = Share(labels=split_salary("parts[].label", $/save_won), values=split_salar
 left = Stat(label="배분 후 남는 돈", value=split_salary("left_won", $/save_won), unit="원")
 save = Slider("매달 저축할 돈", 0, 1000000, $/save_won, 20)
 goLabel = Text("이 금액으로 자동이체 미리 보기")
-go = Button(goLabel, "primary", Event("preview_auto_transfer", {monthly_won: $/save_won}))
+go = Button(goLabel, "primary", Event("preview_auto_transfer", {monthly_won: $/save_won, order_id: split_salary("saving_order_id", $/save_won)}))
 more = FollowUps(["나갈 돈이 뭐뭐야?", "이만큼 모으면 3년 뒤 얼마야?"])
 root = Column([head, mix, left, save, go, more])
 </a2ui>
@@ -213,7 +213,7 @@ gap = Compare(labels=["지금 갚기", "기다렸다 갚기"], values=compare_pr
 have = Progress(label="지금 통장·예금 / 갚을 돈", value=compare_prepay_timing("cash_won"), max=compare_prepay_timing("amount_won"), unit="원", shape="bar", tone="blue")
 basis = Notes(items=compare_prepay_timing("basis"), title="비교 기준", fold=true)
 payLabel = Text("지금 중도상환 미리 보기")
-pay = Button(payLabel, "primary", Event("preview_prepay", {account_id: compare_prepay_timing("account_id"), amount_won: compare_prepay_timing("amount_won")}))
+pay = Button(payLabel, "primary", Event("preview_prepay", {account_id: compare_prepay_timing("account_id"), amount_won: compare_prepay_timing("payable_won")}))
 alertLabel = Text("수수료 없어지는 날 알림 받기")
 alert = Button(alertLabel, "default", Event("register_alert", {kind: "date", on: compare_prepay_timing("waived_on")}))
 more = FollowUps(["일부만 갚으면?", "적금 깨서 갚으면?"])
@@ -248,11 +248,12 @@ head = Progress(label="통장·예금으로 버티는 개월 / 목표", value=ch
 sub = Text(formatString("한 달에 ${formatWon(value:${check_emergency_fund(pick:'monthly_spend_won', target_months:${/target_months})})}을 쓴다고 계산했어요(고정지출 + 최근 3개월 생활비)"), "caption")
 layers = KeyValue(labels=["통장만", "통장 + 예금", "적금까지"], values=check_emergency_fund(["months_demand", "months_liquid", "months_all"], $/target_months), unit="개월")
 gap = KeyValue(labels=["목표까지 모자라는 돈", "12개월에 모으려면 매달"], values=check_emergency_fund(["short_won", "monthly_to_target_won"], $/target_months), unit="원")
+status = Callout(title=check_emergency_fund("status_card.title", $/target_months), text=check_emergency_fund("status_card.text", $/target_months), status=check_emergency_fund("status_card.status", $/target_months))
 term = Slider("목표(개월)", 1, 12, $/target_months, 11)
 alertLabel = Text("통장이 한 달 생활비 아래로 내려가면 알림 받기")
 alert = Button(alertLabel, "primary", Event("register_alert", {kind: "balance_below", threshold_won: check_emergency_fund("monthly_spend_won", $/target_months)}))
 more = FollowUps(["한 달에 나가는 돈이 뭐뭐야?", "성과급 들어오면 어떻게 쓸까?"])
-root = Column([head, sub, layers, gap, term, alert, more])
+root = Column([head, sub, layers, gap, status, term, alert, more])
 </a2ui>
 
 ## moveday
@@ -279,9 +280,9 @@ root = Column([head, day, spend, chartTitle, dates, lines, go, more])
 
 <a2ui>
 surface("interest")
-head = Stat(label="1년 동안 낸 대출 이자", value=compare_interest("loan_year_won"), unit="원", sub=formatString("지금 예적금 잔액으로 1년에 받는 이자는 ${formatWon(value:${compare_interest(pick:'saving_year_won')})}이에요"), size="lg", style="tinted", tone="orange")
-cmp = Bars(labels=["낸 대출 이자", "받는 예적금 이자"], values=compare_interest(["loan_year_won", "saving_year_won"]), direction="vertical", tones=["orange", "teal"])
-gap = KeyValue(labels=["1년 차이 (받는 이자 − 낸 이자)", "하루 차이"], values=compare_interest(["net_year_won", "net_daily_won"]), unit="원")
+head = Stat(label="향후 1년 예상 대출 이자", value=compare_interest("loan_expected_year_won"), unit="원", sub=formatString("같은 기간 예적금 세후 예상 이자는 ${formatWon(value:${compare_interest(pick:'saving_year_won')})}이에요"), size="lg", style="tinted", tone="orange")
+cmp = Bars(labels=["낼 대출 이자", "받을 예적금 이자(세후)"], values=compare_interest(["loan_expected_year_won", "saving_year_won"]), direction="vertical", tones=["orange", "teal"])
+gap = KeyValue(labels=["향후 1년 예상 차이 (받을 이자 − 낼 이자)", "하루 차이"], values=compare_interest(["net_expected_year_won", "net_daily_won"]), unit="원")
 basis = Notes(items=compare_interest("basis"), title="계산 기준", fold=true)
 payLabel = Text("대출 중도상환 미리 보기")
 pay = Button(payLabel, "primary", Event("preview_prepay", {account_id: compare_interest("loans[0].account_id"), amount_won: compare_interest("loans[0].balance_won")}))
