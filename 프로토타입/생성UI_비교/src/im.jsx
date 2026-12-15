@@ -127,6 +127,7 @@ export function imPrompt(route) {
   // 출력 구조에 이 값들이 있으면 빠뜨리지 않는다. 상황 낱말은 질문 쪽에 붙으므로 지시문은 계산마다 같다
   const keep = [
     has('short_on') && has('usual_daily_won') && "상황에 '월급 전에 잔액 부족'이 있으면 맨 위 Callout(status=\"warn\")에 하루 지출(daily_spend_won)과 잔액이 바닥나는 날(short_on)을 먼저 알린다. '평소 속도면 …'이 있으면 평소 하루 지출(usual_daily_won)과 견준다. 나갈 돈(debits_total_won)·쓸 수 있는 돈(spendable_won)·하루에 쓸 수 있는 돈(safe_daily_won)도 넣는다",
+    has('pace.short_on') && "상황에 '월급까지 잔액 여유'와 '이번 달 속도면 월급 전 잔액 부족'이 함께 있으면, 고객이 정한 하루 지출(daily_spend_won)로는 월급날까지 버틴다. 맨 위 결론은 버틴다는 것이고(Callout status=\"good\"), 부족 경고는 '이번 달 속도(하루 pace.daily_won)라면 pace.short_on에 부족'처럼 그 조건을 밝혀서만 쓴다. 고객이 정한 하루 지출로 부족하다고 쓰지 않는다",
     has('monthly_comparison_won.supported') && "상황에 '이자 지원 지역·연령 해당(자격 미확인)'이 있으면 Compare에 monthly_comparison_won.rent, monthly_comparison_won.jeonse, monthly_comparison_won.supported 셋과 notes=compare_rent_vs_jeonse(\"monthly_comparison_notes\", ...)를 넣는다. 지원 확정·적용으로 단정하지 않는다. 닿을 수 있는 최대 보증금(max_deposit_won)과 남는 돈이 몇 달치인지(cash_left_months, 개월)도 보인다",
     has('status_card.text') && '조절 값에 따라 결론이 바뀌는 알림 상자(Callout)는 문장을 직접 쓰지 않고 은행이 계산한 status_card.title, status_card.text, status_card.status를 그대로 연결한다',
     has('saved_interest_won') && has('lost_interest_won') && has('fee_won') && "상황이 '순금액 양수'면 아끼는 이자(saved_interest_won)가 어떻게 나뉘는지 Share(shape=\"band\", tones=[\"green\", \"orange\", \"red\"])로 보인다. 조각은 net_won, lost_interest_won, fee_won 셋이고 그 합이 아끼는 이자다. saved_interest_won은 조각에 넣지 않는다",
@@ -246,6 +247,26 @@ export function Sheet({ sheet, onClose, onNavigate, accounts }) {
 /* ── 앱 고정 핵심 요약: AI 화면이 늦거나 결론·위험을 빠뜨려도 은행 계산의 결론·위험·가정과 핵심 숫자를 늘 보인다 ── */
 const shown = (key, v) => (key.endsWith('_won') ? formatWon(v) : key.endsWith('_on') ? formatDay(v) : /months/.test(key) ? v + '개월'
   : key === 'missed_rate' ? v + '%p' : /pct|rate/.test(key) ? v + '%' : String(v));
+// 은행 계산에 고객용 제목(status_card)이 없을 때 요약 카드 제목으로 쓰는 말. 상황 단어(situation.ts)는 모델에 주는 내부 말이라 그대로 보이지 않는다.
+// 결과만 말하고 권하지 않는다(G7). 없는 단어면 제목 없이 숫자만 보인다
+const HEADLINE = {
+  '확인된 우대조건 모두 충족': '확인된 우대조건을 모두 채우고 있어요', '미충족 우대조건 있음': '아직 채우지 못한 우대조건이 있어요', '확인할 우대조건 없음': '확인할 우대조건이 없어요',
+  '월급 전에 잔액 부족': '월급 전에 잔액이 부족해요', '월급까지 잔액 여유': '월급날까지 잔액이 버텨요',
+  '이번 달 속도면 월급 전 잔액 부족': '이번 달 속도면 월급 전에 잔액이 부족해요', '이번 달 속도면 월급까지 잔액 여유': '이번 달 속도면 월급날까지 잔액이 버텨요',
+  '해지 후 상환 시 순금액 양수': '적금을 깨서 갚으면 이자 차이만큼 남아요', '해지 후 상환 시 순금액 음수': '적금을 깨서 갚으면 이자 차이만큼 손해예요', '해지 후 상환 시 순금액 차이 없음': '적금을 깨서 갚아도 차이가 거의 없어요',
+  '할부금은 저축 여력 안': '할부금은 지금 저축 여력 안에 들어와요', '할부금이 저축 여력을 넘음': '할부금이 지금 저축 여력을 넘어요',
+  '비상금 부족': '비상금이 목표보다 부족해요', '비상금 충분': '비상금이 목표만큼 있어요',
+  '연간 예상 예적금 이자가 지난 한 해 낸 대출 이자보다 작음': '앞으로 받을 이자가 지난 1년 낸 대출 이자보다 적어요',
+  '연간 예상 예적금 이자가 지난 한 해 낸 대출 이자보다 큼': '앞으로 받을 이자가 지난 1년 낸 대출 이자보다 많아요',
+  '연간 예상 예적금 이자와 지난 한 해 낸 대출 이자가 같음': '앞으로 받을 이자와 지난 1년 낸 대출 이자가 비슷해요',
+  '월세가 월급의 사분의 일 미만': '월세는 월급의 4분의 1이 안 돼요', '월세가 월급의 사분의 일 이상': '월세가 월급의 4분의 1을 넘어요',
+  '현재 중도상환수수료 있음': '지금 갚으면 중도상환수수료가 있어요', '현재 중도상환수수료 없음': '지금 갚아도 중도상환수수료가 없어요',
+  '만기 수령액이 대출 잔액 미만': '적금 만기 돈으로는 대출을 다 갚기에 모자라요', '만기 수령액이 대출 잔액 이상': '적금 만기 돈으로 대출을 다 갚을 수 있어요',
+  '이번 달 카드 실적 충족': '이번 달 카드 실적을 채웠어요', '이번 달 실적 충족 시 우대조건 달성': '이번 달 실적을 채우면 우대조건을 달성해요', '이번 달 실적을 채워도 우대조건 미달': '이번 달 실적을 채워도 우대조건에 못 미쳐요',
+  '최근 달이 그 전 달보다 늘어남': '최근 달이 그 전 달보다 늘었어요', '최근 달이 그 전 달보다 줄어듦': '최근 달이 그 전 달보다 줄었어요', '최근 두 달이 비슷함': '최근 두 달이 비슷해요', '조건에 맞는 거래 없음': '조건에 맞는 거래가 없어요',
+  '옮기면 최저 잔액이 늘어남': '옮기면 가장 적을 때 잔액이 늘어요', '옮기면 최저 잔액이 줄어듦': '옮기면 가장 적을 때 잔액이 줄어요', '옮겨도 최저 잔액이 같음': '옮겨도 가장 적을 때 잔액은 같아요',
+  '저축 여력을 넘음': '지금 저축 여력을 넘어요', '이미 목표 금액 달성': '이미 목표 금액을 모았어요', '보증금 부족': '보증금이 모자라요',
+};
 export function BankSummary({ tool, args = {}, result }) {
   if (!result) return null;
   const id = MODEL_TOOLS.find(t => t.name === tool)?.id, habit = tool === 'cut_habit';
@@ -260,7 +281,7 @@ export function BankSummary({ tool, args = {}, result }) {
     { key: 'loan_limit_won', label: '전세대출 한도(추정)', value: result.loan_limit_won },
     { key: 'loan_rate_pct', label: '전세대출 연 금리(추정)', value: result.loan_rate_pct },
   );
-  const card = result.status_card, title = card?.title ?? situationOf(tool, result)[0];
+  const card = result.status_card, title = card?.title ?? situationOf(tool, result).map(w => HEADLINE[w]).find(Boolean);
   return <section className={'home-summary ' + (card?.status ?? (result.short_on ? 'warn' : 'info'))} aria-label="핵심 요약" aria-live="polite">
     {title && <p className="t">{title}</p>}
     {card?.text && <p>{card.text}</p>}

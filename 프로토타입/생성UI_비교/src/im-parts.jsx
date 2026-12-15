@@ -34,6 +34,10 @@ const fmt = (v, unit) => (typeof v !== 'number' ? String(v ?? '') : unit === '�
 const TONE = { blue: '#00A18E', teal: '#008796', green: '#00C7A9', violet: '#8b5cf6', orange: '#eb6834', yellow: '#d9a514', gray: '#828787', red: '#D6453D' };
 const SERIES = ['#00A18E', '#eb6834', '#2C5EE0', '#8b5cf6', '#d9a514', '#008796']; // 조각·선이 여러 개일 때 이 순서로 쓴다(검증한 순서)
 const MARK = { info: 'i', good: '✓', warn: '!', bad: '✕', neutral: '' };
+// 모델이 글자 칸에 목록을 묶으면(["월 부담", ...]) 코드처럼 찍힌다. 값이 비어 조사만 남은 문장("쓰면 에 잔액이")은 틀린 결론이 된다. 둘 다 그리지 않는다
+const listy = v => Array.isArray(v) || (v != null && typeof v === 'object') || (typeof v === 'string' && /^\s*\[[\s\S]*\]\s*$/.test(v));
+const holey = v => typeof v === 'string' && /(?:^|\s)(?:에|에서|에는|부터|까지)(?=[\s.,!?]|$)|undefined|NaN/.test(v);
+export const plain = v => (v == null || v === '' || listy(v) || holey(v) ? '' : v);
 const tone = p => ({ '--tone': TONE[p.tone] ?? TONE.blue });
 const list = v => (Array.isArray(v) ? v : []);
 const nums = v => list(v).map(Number).map(n => (Number.isFinite(n) ? n : 0));
@@ -195,14 +199,14 @@ export function Progress(p) {
 export const IM_PARTS = [
   part('Stat', p => p.value == null || p.value === '' ? null : (
     <div className={`im-stat ${p.size ?? 'md'} ${p.style ?? 'plain'}`} style={tone(p)}>
-      <span className="l">{p.label}</span><b>{fmt(p.value, p.unit)}</b>{p.sub && <span className="s">{p.sub}</span>}
+      <span className="l">{plain(p.label)}</span><b>{fmt(p.value, p.unit)}</b>{plain(p.sub) && <span className="s">{plain(p.sub)}</span>}
     </div>
   )),
   part('Tag', p => <span className={'im-tag ' + (p.status ?? 'neutral')}>{MARK[p.status] && <i>{MARK[p.status]}</i>}{p.text}</span>),
   part('Callout', p => {
-    if (!p.text) return null;
+    if (!plain(p.text) || holey(p.title)) return null;
     const st = STATUS.includes(p.status) ? p.status : 'info';
-    return <div className={'im-callout ' + st}><i>{MARK[st]}</i><p>{p.title && <b>{p.title}</b>}{p.text}</p></div>;
+    return <div className={'im-callout ' + st}><i>{MARK[st]}</i><p>{plain(p.title) && <b>{plain(p.title)}</b>}{p.text}</p></div>;
   }),
   part('Progress', Progress),
   part('Share', p => {

@@ -10,6 +10,8 @@ const topics = ['card', 'loan', 'maturity', 'auto', 'salary'];
 const screenTopics = { card_bill: 'card', standing_orders: 'auto' };
 const normalized = s => s.trim().toLowerCase().replace(/\s+/g, '');
 const ask = (message, action, clarify = false) => ({ kind: 'ask', message, action, clarify });
+const PHONE_PRICE = '구매하려는 휴대폰(기기) 가격을 알려 주세요. 예: "150만 원짜리 폰 할부 vs 모아서 사기"';
+const BONUS_AMOUNT = '나눠 쓸 성과급 금액을 알려 주세요.';
 const link = (screen, args = {}) => ({ name: 'open_screen', args: { ...args, screen_id: screen } });
 const fallback = () => ask('이 질문에 바로 답하기 어려워요. 확인하려는 내역을 조금 더 알려 주시거나 상담을 이용해 주세요.');
 
@@ -175,15 +177,18 @@ export function resolveHomeRoute(question, raw, persona, context) {
     const values = { ...kept, ...changedValues(spec, question, kept), ...input(spec, args, question) };
     // 금리 변동 폭은 고객이 숫자로 말했을 때만 쓴다. '이번 금리 변동'이면 비워서 은행이 가장 최근 발표된 폭을 넣게 한다(직전 계산에서 이어받은 폭은 둔다)
     if (spec.name === 'simulate_rate_change' && !/\d/.test(question) && kept.rate_change_pct == null) delete values.rate_change_pct;
+    // '4%에서 5%로'처럼 전후 금리를 말하면 그 차이가 변동 폭이다(질문에 1이라는 글자가 없어 위 검증에서 빠진다)
+    const span = spec.name === 'simulate_rate_change' && question.match(/(\d+(?:\.\d+)?)\s*%\s*에서\s*(\d+(?:\.\d+)?)\s*%/);
+    if (span) values.rate_change_pct = Math.round((span[2] - span[1]) * 100) / 100;
     // 대표 시연 연계: 잔액 전망 다음 이체일 계산은 고객이 보던 하루 지출(조절값 또는 은행 기본값)을 그대로 쓴다
     if (context?.tool === 'project_balance' && spec.name === 'simulate_debit_day' && values.daily_spend_won == null) {
       const daily = context.controls?.daily_spend_won ?? context.result?.daily_spend_won;
       if (Number.isFinite(daily)) values.daily_spend_won = daily;
     }
     if (spec.name === 'compare_installment_vs_save' && values.price_won == null) {
-      return ask('구매하려는 휴대폰(기기) 가격을 알려 주세요. 예: "150만 원짜리 폰 할부 vs 모아서 사기"', undefined, true);
+      return ask(PHONE_PRICE, undefined, true);
     }
-    if (spec.name === 'split_bonus' && values.bonus_won == null) return ask('나눠 쓸 성과급 금액을 알려 주세요.', undefined, true);
+    if (spec.name === 'split_bonus' && values.bonus_won == null) return ask(BONUS_AMOUNT, undefined, true);
     const bankArgs = {};
     if (spec.name === 'simulate_debit_day') {
       // 같은 이체일 계산의 후속 질문이면 앱이 직전에 고른 자동이체를 잇는다
@@ -236,7 +241,12 @@ export function resolveHomeRoute(question, raw, persona, context) {
   }
   if (data.kind === 'ask' && data.reason === 'urgent') return question.match(generalSafety) ? fallback() : { kind: 'urgent' };
   if (data.kind === 'ask' && data.reason === 'unsupported') return ask('이 요청은 홈 대화에서 처리하기 어려워요. 앱 메뉴나 상담에서 확인해 주세요.');
-  if (data.kind === 'ask' && data.reason === 'clarify') return ask('어떤 내역이나 계산을 확인하고 싶으세요?', undefined, true);
+  if (data.kind === 'ask' && data.reason === 'clarify') {
+    // 분류기가 금액이 없다고 되물은 경우, 무엇을 알려 주면 되는지 말한다(계산 쪽 되묻기와 같은 문장)
+    if (/폰|휴대전화|기기/.test(question) && /할부|모아/.test(question)) return ask(PHONE_PRICE, undefined, true);
+    if (/성과급|보너스|상여/.test(question)) return ask(BONUS_AMOUNT, undefined, true);
+    return ask('어떤 내역이나 계산을 확인하고 싶으세요?', undefined, true);
+  }
   return fallback();
 }
 

@@ -583,7 +583,8 @@ test('핵심 요약은 은행 결론·위험·가정과 핵심 숫자를 보이�
   const html = (who, tool, args = {}, bankArgs = {}) => renderToStaticMarkup(createElement(BankSummary, { tool, args, result: calculationFor(who, { tool, args, bankArgs }).result }));
   const park = calculationFor('park', { tool: 'project_balance', args: {} }).result, parkHtml = html('park', 'project_balance');
   assert.match(parkHtml, /class="home-summary warn"/);
-  assert.match(parkHtml, /월급 전에 잔액 부족/);
+  assert.match(parkHtml, /월급 전에 잔액이 부족해요/); // 상황 단어가 아니라 고객이 읽는 말로 보인다
+  assert.doesNotMatch(parkHtml, /잔액 부족</);
   assert.match(parkHtml, /12월 23일에 잔액이 0원 아래/);
   assert.ok(parkHtml.includes(formatWon(park.spendable_won)) && parkHtml.includes(formatWon(park.safe_daily_won)));
   assert.match(html('kim', 'compare_rent_vs_jeonse'), /대구시 이자 지원 · 지원 여부 미확인.*가정 계산/);
@@ -642,4 +643,29 @@ test('금액 없는 자동이체도 목록 줄에 undefined 없이 보인다', (
   const { message } = lookupHome({ target: 'get_overview', topic: 'auto' }, bank, { won: n => n + '원', day: String });
   assert.match(message, /\n5일 카드 자동납부\n10일 월세 450000원$/);
   assert.doesNotMatch(message, /undefined|NaN/);
+});
+
+test('시연 점검(12-15): 전후 금리, 폰·성과급 되묻기, 목록·빈 칸 글자, 요약 제목', async () => {
+  // '4%에서 5%로'는 +1%p다. 숫자 없이 '이번 금리 변동'이면 비워서 최근 발표를 쓴다
+  const span = route('금리가 4%에서 5%로 오르면 내 예금이랑 대출 이자 어떻게 변해?', { kind: 'calc', tool: 'simulate_rate_change', args: { rate_change_pct: 1 } }, 'park');
+  assert.equal(span.args.rate_change_pct, 1);
+  assert.equal(route('금리가 3.5%에서 3.25%로 내리면?', { kind: 'calc', tool: 'simulate_rate_change', args: {} }, 'park').args.rate_change_pct, -0.25);
+  // 분류기가 되물어도 폰·성과급 질문이면 무엇을 알려 줄지 말한다
+  assert.match(route('폰 바꾸려는데 할부로 살까, 모아서 살까?', { kind: 'ask', reason: 'clarify' }, 'park').message, /휴대폰\(기기\) 가격/);
+  assert.match(route('성과급 들어오면 어떻게 쓸까?', { kind: 'ask', reason: 'clarify' }, 'park').message, /성과급 금액/);
+  assert.match(route('그거 어떻게 해?', { kind: 'ask', reason: 'clarify' }, 'park').message, /어떤 내역이나 계산/);
+  // Stat의 보조 글에 목록이 묶이면 그리지 않고, 빈 날짜로 조사만 남은 Callout도 그리지 않는다
+  const { plain } = await server.ssrLoadModule('/src/im-parts.jsx');
+  assert.equal(plain('["월 부담","이자 + 포기한 예금 이자"]'), '');
+  assert.equal(plain(['월 부담']), '');
+  assert.equal(plain('하루 3만 원씩 쓰면 에 잔액이 0원 아래로 내려가요'), '');
+  assert.equal(plain('12월 23일에 잔액이 0원 아래로 내려가요'), '12월 23일에 잔액이 0원 아래로 내려가요');
+  assert.equal(plain('3만 원까지 쓸 수 있어요'), '3만 원까지 쓸 수 있어요');
+  const { BankSummary } = await server.ssrLoadModule('/src/im.jsx');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { createElement } = await import('react');
+  const br = calculationFor('park', { tool: 'compare_break_vs_keep', args: {} }).result;
+  const html = renderToStaticMarkup(createElement(BankSummary, { tool: 'compare_break_vs_keep', args: {}, result: br }));
+  assert.match(html, /적금을 깨서 갚으면/);
+  assert.doesNotMatch(html, /순금액/);
 });
