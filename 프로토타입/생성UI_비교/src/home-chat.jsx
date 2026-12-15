@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { PERSONAS, REF } from '../../bank/load.ts';
 import { situationOf } from '../../bank/situation.ts';
-import { calculationFor, formatDay, formatWon, homeScreen, ImPane, imAsk, imPrompt, Sheet } from './im.jsx';
-import { homeBank, homePrompt, lookupHome, resolveHomeRoute, urgentRoute } from './home-route.js';
+import { BankSummary, calculationFor, formatDay, formatWon, homeScreen, ImPane, imAsk, imPrompt, Sheet } from './im.jsx';
+import { contextNote, homeBank, homePrompt, lookupHome, resolveHomeRoute, sanitizeQuestionForModel, urgentRoute } from './home-route.js';
 
 const unavailable = '지금은 답을 준비하지 못했어요. 다시 질문하시거나 상담을 이용해 주세요.';
 const examples = ['월급날까지 버틸 수 있어?', '금리 1%p 오르면 내 예금이랑 대출 이자 어떻게 돼?', '나 우대금리 다 받고 있어?', '월급에서 얼마나 저축할 수 있어?', '이번 달 카드값 얼마야?', '자동이체 뭐 걸려 있어?'];
@@ -26,7 +26,7 @@ export async function calculate(route, question, persona, model, live, answers, 
     cache.delete(key);
   }
   status('계산 화면 준비 중');
-  const raw = await modelText(live, model, imPrompt(route), imAsk(question, route, sit)).catch(() => '');
+  const raw = await modelText(live, model, imPrompt(route), imAsk(sanitizeQuestionForModel(question), route, sit)).catch(() => '');
   const screen = render(raw);
   // 질문의 금액·날짜·이체 대상이 글자로 고정된 원문은 다른 고객에게 재생하지 않는다.
   const words = [...raw.matchAll(/"([^"\n]*)"/g)].map(m => m[1].replace(/\$\{[^}]*\}/g, '')).join(' ');
@@ -36,6 +36,11 @@ export async function calculate(route, question, persona, model, live, answers, 
     || (route.tool === 'cut_habit' && words.includes(route.args.category));
   if (screen && !screen.fallbackUsed && !literal) cache.set(key, raw);
   return screen ?? { message: unavailable };
+}
+
+// 질문 분류: 모델에는 식별번호를 가린 질문과 직전 계산의 도구·고객이 말한 조건만 보낸다. 검증은 원문으로 한다
+export async function routeQuestion(question, full, persona, model, live, context) {
+  return urgentRoute(question) ?? resolveHomeRoute(full, await modelText(live, model, homePrompt, sanitizeQuestionForModel(full) + contextNote(context)), persona, context);
 }
 
 const actionLabel = a => a.name === 'open_screen'
@@ -81,8 +86,16 @@ export function HomeChat({ live, models, answers }) {
   const [persona, setPersona] = useState('kim'), [model, setModel] = useState('haiku_api');
   const [draft, setDraft] = useState(''), [entry, setEntry] = useState(null), [status, setStatus] = useState('');
   const [pending, setPending] = useState(''), [sheet, setSheet] = useState(null), [destination, setDestination] = useState(null);
+  // 직전 계산 맥락 { question, tool, args, bankArgs, controls, result }. 다음 질문을 낼 때까지 남고, 새 계산이 나오면 바뀐다
+  const [context, setContext] = useState(null);
   const { data } = PERSONAS[persona], bank = homeBank[persona];
   const support = () => setDestination({ screen_id: 'support' });
+  const restart = () => { setContext(null); setEntry(null); setPending(''); setSheet(null); setDestination(null); };
+  const onControlsChange = useCallback(controls => setContext(c => (c && JSON.stringify(c.controls) !== JSON.stringify(controls) ? { ...c, controls } : c)), []);
+  // 앱 고정 핵심 요약: 은행 계산이 끝나면 화면 생성을 기다리는 동안에도, 조절 뒤에도 같은 은행 값으로 보인다
+  const calc = context && (status === '계산 화면 준비 중' || entry?.kind === 'calc')
+    && calculationFor(persona, { tool: context.tool, args: { ...context.args, ...context.controls }, bankArgs: context.bankArgs });
+  const summary = calc?.ok && <BankSummary tool={context.tool} args={context.args} result={calc.result} />;
 
   async function submit(event) {
     event.preventDefault();
@@ -92,9 +105,13 @@ export function HomeChat({ live, models, answers }) {
     setDraft(''); setPending(''); setEntry(null); setSheet(null); setDestination(null);
     setStatus('질문 확인 중');
     try {
-      const route = urgentRoute(question) ?? resolveHomeRoute(full, await modelText(live, model, homePrompt, full), persona);
+      const route = await routeQuestion(question, full, persona, model, live, context);
       let response = route;
-      if (route.kind === 'calc') response = await calculate(route, full, persona, model, live, answers, setStatus);
+      if (route.kind === 'calc') {
+        const { ok, result } = calculationFor(persona, route);
+        if (ok) setContext({ question: full, tool: route.tool, args: route.args, bankArgs: route.bankArgs, controls: {}, result });
+        response = await calculate(route, full, persona, model, live, answers, setStatus);
+      }
       if (route.kind === 'simple' && route.target) response = lookupHome(route, bank, { won: formatWon, day: formatDay });
       if (route.clarify && !pending) setPending(question);
       setEntry({ ...response, question, kind: route.kind });
@@ -112,7 +129,7 @@ export function HomeChat({ live, models, answers }) {
 
   return <section className="home-chat" aria-label="홈 대화">
     <div className="home-settings">
-      <label>가상 고객 <select value={persona} disabled={!!status} onChange={e => { setPersona(e.target.value); setEntry(null); setSheet(null); setDestination(null); setPending(''); }}>{Object.entries(PERSONAS).map(([id, p]) => <option value={id} key={id}>{p.label}</option>)}</select></label>
+      <label>가상 고객 <select value={persona} disabled={!!status} onChange={e => { setPersona(e.target.value); restart(); }}>{Object.entries(PERSONAS).map(([id, p]) => <option value={id} key={id}>{p.label}</option>)}</select></label>
       <label>모델 <select value={model} disabled={!!status} onChange={e => setModel(e.target.value)}>{(models.length ? models : [{ key: 'haiku', label: 'Claude Haiku' }]).map(m => <option value={m.key} key={m.key}>{m.label}</option>)}</select></label>
     </div>
     <div className="phone home-phone">
@@ -121,14 +138,15 @@ export function HomeChat({ live, models, answers }) {
         <label htmlFor="home-question">{pending ? '추가로 알려 주세요' : '무엇을 확인해 볼까요?'}</label>
         <div><input ref={field} id="home-question" value={draft} onChange={e => setDraft(e.target.value)} maxLength={500} placeholder="이번 달 넷플릭스 언제 결제됐지?" required /><button className="go" disabled={!!status} type="submit">질문하기</button></div>
         {!draft && !entry && !pending && !status && <div className="home-examples" role="group" aria-label="예시 질문">{examples.map(q => <button type="button" key={q} onClick={() => { setDraft(q); field.current.focus(); }}>{q}</button>)}</div>}
-        {pending && <button className="home-link" type="button" onClick={() => setPending('')}>새 질문으로 시작</button>}
+        {(pending || context) && !status && <button className="home-link" type="button" onClick={restart}>새 대화 시작</button>}
       </form>
-      {status && <><p role="status">{status}</p><div className="home-skel" aria-hidden="true"><i/><i/><i/><i/></div></>}
+      {status && <><p role="status">{status}</p>{summary}<div className="home-skel" aria-hidden="true"><i/><i/><i/><i/></div></>}
       {entry && <article className="home-response" aria-label="답변">
         <p className="say">{entry.question}</p>
         {entry.reused && <small className="home-reused">같은 상황 화면 재사용</small>}
+        {summary}
         {entry.message && <p className="home-message">{entry.message}</p>}
-        {entry.text && <ImPane text={entry.text} streaming={false} persona={persona} route={entry.route} onQuestion={q => { setDraft(q); field.current.focus(); }} />}
+        {entry.text && <ImPane text={entry.text} streaming={false} persona={persona} route={entry.route} onControlsChange={onControlsChange} onQuestion={q => { setDraft(q); field.current.focus(); }} />}
         <div className="home-actions">
           {entry.kind === 'urgent' && <button type="button" onClick={() => setDestination({ screen_id: 'report' })}>분실·사고 신고 열기</button>}
           {entry.action && <button type="button" onClick={() => open(entry.action)}>{actionLabel(entry.action)}</button>}

@@ -1260,7 +1260,7 @@
     },
     "project_balance": {
       "type": "object",
-      "description": "\"이번 달 얼마까지 써도 돼?\"처럼 월급날까지 남은 돈을 묻는 질문에 쓴다. 다음 급여일까지 쓸 수 있는 돈을 계산한다: 지금 잔액에서 그때까지 나갈 돈(자동이체, 카드 결제, 대출 이자)을 뺀 금액과 하루에 쓸 수 있는 금액, 나갈 돈 목록을 준다. 하루 지출을 가정하면 날짜별 잔액과 모자라는 날도 계산한다. 이번 달 실제 쓰는 속도로 굴린 결과도 준다.\n출력(BalanceProjection): balance_won(지금 잔액), until(다음 급여일), days, debits[] {on, label, amount_won}(그때까지 나갈 돈 목록), debits_total_won, spendable_won(쓸 수 있는 돈 = 잔액 − 나갈 돈), safe_daily_won(하루에 쓸 수 있는 돈), daily_spend_won, points[] {on, balance_won}, min_balance_won, short_on(잔액이 0 아래로 가는 첫날, 없으면 비어 있음), pace {daily_won(이번 달 실제 하루 지출), min_balance_won, short_on}(이번 달 속도대로 쓰면)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "description": "\"이번 달 얼마까지 써도 돼?\"처럼 월급날까지 남은 돈을 묻는 질문에 쓴다. 다음 급여일까지 쓸 수 있는 돈을 계산한다: 지금 잔액에서 그때까지 나갈 돈(자동이체, 카드 결제, 대출 이자)을 뺀 금액과 하루에 쓸 수 있는 금액, 나갈 돈 목록을 준다. 하루 지출을 가정하면 날짜별 잔액과 모자라는 날도 계산한다. 이번 달 실제 쓰는 속도로 굴린 결과도 준다.\n출력(BalanceProjection): balance_won(지금 잔액), until(다음 급여일), days, debits[] {on, label, amount_won}(그때까지 나갈 돈 목록), debits_total_won, spendable_won(쓸 수 있는 돈 = 잔액 − 나갈 돈), safe_daily_won(하루에 쓸 수 있는 돈), daily_spend_won(기본은 이번 달 실제 소비 속도, 입력하면 고객 가정), points[] {on, balance_won}, min_balance_won, short_on(잔액이 0 아래로 가는 첫날, 없으면 비어 있음), usual_daily_won(평소 3개월 하루 평균), usual_points[] {on, balance_won}(평소 속도 기준 잔액), usual_min_balance_won(평소 속도 기준 최저 잔액), usual_short_on(평소 속도 기준 첫 부족일, 없으면 비어 있음), pace {daily_won(이번 달 실제 하루 지출), min_balance_won, short_on}(이번 달 속도대로 쓰면)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
       "returnType": "any",
       "properties": {
         "@call": {
@@ -1285,7 +1285,7 @@
             },
             "daily_spend_won": {
               "$ref": "common_types.json#/$defs/DynamicNumber",
-              "description": "하루 지출 가정(원). 비우면 최근 3개월 체크카드·ATM 하루 평균 (min 0, max 1000000) 고객 가정 입력"
+              "description": "하루 지출 가정(원). 비우면 이번 달 실제 소비 속도 (min 0, max 1000000) 고객 가정 입력"
             },
             "until": {
               "$ref": "common_types.json#/$defs/DynamicString",
@@ -1351,7 +1351,7 @@
     },
     "plan_goal": {
       "type": "object",
-      "description": "목표 금액을 기한 안에 모으려면 매달 얼마가 필요한지 계산하고 고객의 저축 여력(급여에서 고정지출과 생활비를 뺀 돈)과 비교한다. 여력만큼 넣으면 몇 개월 걸리는지도 준다. 지금 모은 돈에서 시작한다. 결과의 product_id로 적금 가입 버튼을 붙인다.\n출력(GoalPlan): goal_won, months, rate_pct, product_id, start_won(지금 모은 돈), monthly_needed_won(매달 필요한 돈), capacity_won(고객의 저축 여력), capacity_message(여력 안인지, 여력대로면 몇 개월 걸리는지 알리는 문장), within_capacity, over_capacity_won(월 납입 부족액), months_within_capacity(여력만큼 넣으면 걸리는 개월), interest_won, final_balance_won, capacity_balance_won(저축 여력대로 모은 기한 끝 금액), target_shortfall_won(기한 끝에 목표까지 부족한 금액), status_card {status, title, text}(조절값에 맞춰 바뀌는 은행 상태 문장), curve[] {month, balance_won, paid_won(이자를 뺀, 그때까지 넣은 돈), capacity_balance_won(저축 여력대로 모은 금액)}\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "description": "목표 금액을 기한 안에 모으려면 매달 얼마가 필요한지 계산하고 고객의 저축 여력(급여에서 고정지출과 생활비를 뺀 돈)과 비교한다. 여력만큼 넣으면 몇 개월 걸리는지도 준다. 지금 모은 돈에서 시작한다. 결과의 product_id로 적금 가입 버튼을 붙인다.\n출력(GoalPlan): goal_won, months, rate_pct, product_id, start_won(지금 모은 돈), monthly_needed_won(매달 필요한 돈), capacity_won(고객의 저축 여력), capacity_message(여력 안인지, 여력대로면 몇 개월 걸리는지 알리는 문장), achieved(목표 달성 여부), can_auto_transfer(자동이체 가능 여부), transfer_room_won(기존 적금 이체를 뺀 월 저축 여력), within_capacity, over_capacity_won(월 납입 부족액), months_within_capacity(여력만큼 넣으면 걸리는 개월), interest_won, final_balance_won, capacity_balance_won(저축 여력대로 모은 기한 끝 금액), target_shortfall_won(기한 끝에 목표까지 부족한 금액), status_card {status, title, text}(조절값에 맞춰 바뀌는 은행 상태 문장), curve[] {month, balance_won, paid_won(이자를 뺀, 그때까지 넣은 돈), capacity_balance_won(저축 여력대로 모은 금액)}\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
       "returnType": "any",
       "properties": {
         "@call": {
@@ -1504,7 +1504,7 @@
     },
     "split_salary": {
       "type": "object",
-      "description": "월급을 나갈 돈(자동이체·대출 이자), 생활비(최근 3개월 평균), 저축, 남는 돈으로 나눈다. 저축할 돈을 바꾸면 남는 돈이 다시 계산된다. 저축할 수 있는 최대 금액도 준다.\n출력(SalarySplit): salary_day, income_won(월급), fixed_won(나갈 돈), fixed_items[] {label, amount_won}, living_won(생활비 평균), saving_now_won(지금 저축), max_save_won(저축할 수 있는 최대 금액), save_won(저축할 돈), left_won(남는 돈), parts[] {label, amount_won}(나갈 돈·생활비·저축·남는 돈 네 조각), status_card {status, title, text}(조절값에 맞춰 바뀌는 남는 돈·부족 안내)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "description": "월급을 나갈 돈(자동이체·대출 이자), 생활비(최근 3개월 평균), 저축, 남는 돈으로 나눈다. 저축할 돈을 바꾸면 남는 돈이 다시 계산된다. 저축할 수 있는 최대 금액도 준다.\n출력(SalarySplit): salary_day, income_won(월급), fixed_won(나갈 돈), fixed_items[] {label, amount_won}, living_won(생활비 평균), saving_now_won(지금 저축), saving_order_id(기존 적금 자동이체 ID, 없으면 생략), saving_to_account_id(적금 입금 계좌 ID, 없으면 생략), saving_account_name(적금 계좌명, 없으면 생략), max_save_won(저축할 수 있는 최대 금액), save_won(저축할 돈), left_won(남는 돈), parts[] {label, amount_won}(나갈 돈·생활비·저축·남는 돈 네 조각), status_card {status, title, text}(조절값에 맞춰 바뀌는 남는 돈·부족 안내)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
       "returnType": "any",
       "properties": {
         "@call": {
@@ -1722,7 +1722,7 @@
     },
     "compare_interest": {
       "type": "object",
-      "description": "대출로 내는 이자와 예적금으로 받는 이자를 하루·1년 단위로 나란히 준다. 하루 대출 이자, 최근 12개월 실제로 낸 대출 이자, 지금 잔액 기준 1년 예적금 이자(세후), 카페 한 번 평균 결제액도 준다. \"대출 이자가 하루에 얼마?\", \"이자 받은 돈이랑 낸 돈 비교\"에 쓴다.\n출력(InterestFlow): loans[] {account_id, name, balance_won, rate_pct, daily_won, month_won, paid_year_won}, savings[] {account_id, name, balance_won, rate_pct, daily_won, year_won}, loan_daily_won(하루 대출 이자), saving_daily_won(하루 예적금 이자), net_daily_won(받는 이자 − 내는 이자, 하루), loan_year_won(최근 12개월 낸 대출 이자), saving_year_won(1년 받는 예적금 이자, 세후), net_year_won, cafe_avg_won(카페 한 번 평균 결제), basis[](계산 기준 문장)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "description": "대출로 내는 이자와 예적금으로 받는 이자를 하루·1년 단위로 나란히 준다. 하루 대출 이자, 최근 12개월 실제로 낸 대출 이자, 지금 잔액 기준 1년 예적금 이자(세후), 카페 한 번 평균 결제액도 준다. \"대출 이자가 하루에 얼마?\", \"이자 받은 돈이랑 낸 돈 비교\"에 쓴다.\n출력(InterestFlow): loans[] {account_id, name, balance_won, rate_pct, daily_won, month_won, paid_year_won}, savings[] {account_id, name, balance_won, rate_pct, daily_won, year_won}, loan_daily_won(하루 대출 이자), saving_daily_won(하루 예적금 이자), net_daily_won(받는 이자 − 내는 이자, 하루), loan_year_won(최근 12개월 낸 대출 이자), saving_year_won(1년 받는 예적금 이자, 세후), net_year_won(예상 예적금 이자 − 과거 실납부 이자), loan_expected_year_won(향후 1년 예상 대출 이자), net_expected_year_won(향후 1년 예상 이자 차이), cafe_avg_won(카페 한 번 평균 결제), basis[](계산 기준 문장)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
       "returnType": "any",
       "properties": {
         "@call": {
@@ -1796,7 +1796,7 @@
     },
     "compare_prepay_timing": {
       "type": "object",
-      "description": "대출을 지금 갚을 때 내는 중도상환수수료와, 수수료가 없어지는 날까지 기다리는 동안 더 내는 이자에서 갚을 돈을 예금에 두어 버는 이자를 뺀 금액을 비교한다. 그 사이 날짜별 수수료와 쌓이는 이자, 지금 통장·예금 잔액도 준다.\n출력(PrepayTiming): account_id, name, amount_won(갚을 돈), rate_pct, fee_now_won(지금 갚으면 수수료), waived_on(수수료 없어지는 날), days_to_waive, interest_until_waive_won(기다리는 동안 더 내는 이자), parked_rate_pct, parked_interest_won(갚을 돈을 그동안 예금에 두면 버는 이자, 세후), net_wait_won(더 내는 이자 − 예금 이자), cash_won(지금 통장·예금 잔액), now_better, diff_won(net_wait_won − 수수료), points[] {on, fee_won(그날 갚을 때 수수료), interest_won(그날까지 더 낸 이자), parked_won(그날까지 예금 이자)}, basis[](비교 기준 문장)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "description": "대출을 지금 갚을 때 내는 중도상환수수료와, 수수료가 없어지는 날까지 기다리는 동안 더 내는 이자에서 갚을 돈을 예금에 두어 버는 이자를 뺀 금액을 비교한다. 그 사이 날짜별 수수료와 쌓이는 이자, 지금 통장·예금 잔액도 준다.\n출력(PrepayTiming): account_id, name, amount_won(갚을 돈), rate_pct, fee_now_won(지금 갚으면 수수료), waived_on(수수료 없어지는 날), days_to_waive, interest_until_waive_won(기다리는 동안 더 내는 이자), parked_rate_pct, parked_interest_won(갚을 돈을 그동안 예금에 두면 버는 이자, 세후), net_wait_won(더 내는 이자 − 예금 이자), cash_won(지금 통장·예금 잔액), payable_won(지금 갚을 수 있는 금액), can_prepay_full(전액 상환 가능 여부), now_better, diff_won(net_wait_won − 수수료), points[] {on, fee_won(그날 갚을 때 수수료), interest_won(그날까지 더 낸 이자), parked_won(그날까지 예금 이자)}, basis[](비교 기준 문장)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
       "returnType": "any",
       "properties": {
         "@call": {
@@ -1874,7 +1874,7 @@
     },
     "check_emergency_fund": {
       "type": "object",
-      "description": "수입이 끊겨도 지금 가진 돈으로 몇 개월 버티는지 준다. 통장만, 통장+예금, 적금까지 셋으로 나누고, 목표 개월까지 모자라는 돈과 12개월 동안 매달 모을 금액도 준다.\n출력(EmergencyFund): monthly_spend_won(한 달에 쓰는 돈), demand_won, deposit_won, installment_won, months_demand(통장만 개월), months_liquid(통장+예금 개월), months_all(적금까지 개월), target_months(목표 개월), target_won, short_won(목표까지 모자라는 돈), monthly_to_target_won(12개월에 모으려면 매달), status_card {status, title, text}(목표 개월에 맞춰 바뀌는 달성·부족 안내)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
+      "description": "수입이 끊겨도 지금 가진 돈으로 몇 개월 버티는지 준다. 통장만, 통장+예금, 적금까지 셋으로 나누고, 목표 개월까지 모자라는 돈과 12개월 동안 매달 모을 금액도 준다.\n출력(EmergencyFund): monthly_spend_won(한 달에 쓰는 돈), demand_won, deposit_won, installment_won, immediate_won(바로 쓸 수 있는 통장·예금 잔액), months_demand(통장만 개월), months_liquid(통장+예금 개월), months_all(적금까지 개월), target_months(목표 개월), target_won, short_won(목표까지 모자라는 돈), monthly_to_target_won(12개월에 모으려면 매달), status_card {status, title, text}(목표 개월에 맞춰 바뀌는 달성·부족 안내)\npick: 쓸 값의 경로. \"monthly_needed_won\", \"options[0].final_won\"처럼 쓰고, \"curve[].balance_won\"의 []는 배열의 모든 항목이다. 경로 배열을 주면 값 배열을 돌려준다.",
       "returnType": "any",
       "properties": {
         "@call": {

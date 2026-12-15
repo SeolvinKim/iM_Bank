@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createSession, modelTools, type ToolResult } from './tools.ts';
 import { situationOf } from './situation.ts';
 import { KIM, PERSONAS, REF, RULES, SCENARIOS, TOOLS } from './load.ts';
-import type { TxExplore, RateChange, BalanceProjection, BonusPlan, BreakCompare, CardTarget, InstallmentVsSave, DebitDayMove, EmergencyFund, MaturityPayoff, Overview, PaymentSearch, PrefCheck, GoalPlan, RentVsJeonse, SalarySplit } from './types.ts';
+import type { TxExplore, RateChange, BalanceProjection, BonusPlan, BreakCompare, CardTarget, InstallmentVsSave, DebitDayMove, EmergencyFund, InterestFlow, MaturityPayoff, Overview, PaymentSearch, PrefCheck, PrepayTiming, Preview, Prequal, GoalPlan, RentShare, RentVsJeonse, SalarySplit } from './types.ts';
 
 type Obj = Record<string, unknown>;
 const ok = (r: ToolResult): unknown => { assert.equal(r.ok, true, JSON.stringify(r)); return (r as { result: unknown }).result; };
@@ -40,6 +40,10 @@ test('입력이 범위를 넘거나 모르는 항목이면 되묻는다', () => 
   assert.equal(s.call('preview_terminate', { account_id: 'acc_9999' }).ok, false);
 });
 
+// 지금 카탈로그가 버튼에 넘기는 값으로는 실행할 수 없는 조합(저축 여력·통장 잔액 초과). 나머지는 승인 화면까지 간다
+// goal은 화면에서 비활성화해도 은행에 직접 요청하면 막혀야 한다
+const BLOCKED = new Set(['goal:kim', 'goal:park', 'subs:park', 'delivery:park', 'phone:kim', 'phone:park',
+  'interest:kim', 'interest:park']);
 for (const sc of SCENARIOS) for (const who of sc.personas) {
   test('시나리오 ' + sc.id + ' · ' + who + ': 정답대로 계산되고 슬라이더·버튼이 이어진다', () => {
     assert.ok(PERSONAS[who], '없는 고객 ' + who);
@@ -63,7 +67,9 @@ for (const sc of SCENARIOS) for (const who of sc.personas) {
       const r = ok(s.call(e.button.tool, args)) as Obj;
       const echo = (r.input ?? r.params ?? {}) as Obj;
       for (const k of Object.keys(e.button.bind ?? {})) assert.equal(echo[k], args[k], '버튼이 넘긴 ' + k + '가 화면 값과 다르다');
-      if (r.status) assert.equal(r.status, 'needs_approval', String(r.reason));
+      const key = sc.id + ':' + who;
+      if (r.status || BLOCKED.has(key)) assert.equal(r.status, BLOCKED.has(key) ? 'blocked' : 'needs_approval', key + ' ' + String(r.reason));
+      if (r.status === 'blocked') assert.match(String(r.reason), /여력|잔액/);
     }
     for (const id of sc.rules) assert.ok(RULES.some(x => x.id === id), id);
   });
@@ -282,4 +288,133 @@ test('금리 변동: 폭을 말하지 않으면 오늘까지 발표된 가장 �
   assert.equal(told.rate_source, undefined, '발표와 다른 숫자로 말하면 그 숫자만 쓴다');
   const early = ok(createSession(PERSONAS.park.data, REF, '2026-11-01').call('simulate_rate_change', {})) as RateChange;
   assert.equal(early.rate_source, undefined, '아직 발표되지 않은 변동은 쓰지 않는다');
+});
+
+// ---------- Wave 1A 회귀: 은행 계산 정합성과 실행 조건 ----------
+const sess = (who: string) => createSession(PERSONAS[who].data);
+const field = (r: Preview, label: string) => r.fields.find(f => f.label === label)?.value;
+
+test('① project_balance: 하루 지출을 비우면 그래프·최저 잔액·부족일이 이번 달 속도로, 평소 속도는 비교선으로 나온다', () => {
+  const park = ok(sess('park').call('project_balance')) as BalanceProjection;
+  assert.equal(park.daily_spend_won, park.pace.daily_won);
+  assert.equal(park.daily_spend_won, 52_000);
+  assert.equal(park.short_on, '2026-12-23');
+  assert.equal(park.min_balance_won, -186_723);
+  assert.equal(Math.min(...park.points.map(x => x.balance_won)), park.min_balance_won, '그래프 최저점 = 경고의 최저 잔액');
+  assert.equal(park.usual_daily_won, 36_000);
+  assert.equal(park.usual_min_balance_won, 261_277);
+  assert.equal(park.usual_short_on, undefined);
+  assert.equal(Math.min(...park.usual_points.map(x => x.balance_won)), park.usual_min_balance_won);
+  assert.deepEqual(situationOf('project_balance', park), ['월급 전에 잔액 부족', '평소 속도면 월급까지 잔액 여유']);
+  // 고객이 하루 지출을 넣으면 그 가정으로 그리고, 이번 달·평소 속도는 비교 기준으로 남는다
+  const assumed = ok(sess('park').call('project_balance', { daily_spend_won: 36_000 })) as BalanceProjection;
+  assert.deepEqual(assumed.points, park.usual_points);
+  assert.equal(assumed.short_on, undefined);
+  assert.deepEqual([assumed.pace, assumed.usual_daily_won], [park.pace, 36_000]);
+  const kim = ok(sess('kim').call('project_balance')) as BalanceProjection;
+  assert.ok(!kim.short_on && !kim.usual_short_on && kim.min_balance_won > 0, '김은 두 속도 모두 버틴다');
+});
+
+test('② 전세대출: compare_rent_vs_jeonse와 get_prequal이 같은 한도·금리를 쓰고 rent_share도 같은 값을 쓴다', () => {
+  for (const who of Object.keys(PERSONAS)) {
+    const s = sess(who), mv = ok(s.call('compare_rent_vs_jeonse')) as RentVsJeonse;
+    for (const deposit of [mv.deposit_won, 50_000_000, 123_456_789]) {
+      const t = deposit === mv.deposit_won ? mv : ok(s.call('compare_rent_vs_jeonse', { deposit_won: deposit })) as RentVsJeonse;
+      const pq = ok(s.call('get_prequal', { product_id: t.loan_product_id, deposit_won: deposit })) as Prequal;
+      assert.equal(t.loan_limit_won, pq.output.limit, who + ' 한도 ' + deposit);
+      assert.equal(t.loan_rate_pct, pq.output.rate, who + ' 금리 ' + deposit);
+      assert.ok(t.funded_loan_won <= pq.output.limit);
+    }
+    assert.equal(mv.max_deposit_won, mv.deposit_won);
+    assert.equal(mv.over_limit_won, 0, who + ' 최대 보증금은 가심사 한도 안이다');
+    if (mv.policy) assert.ok(Math.abs(mv.jeonse_monthly_won - mv.policy.jeonse_monthly_won - mv.loan_won * (mv.loan_rate_pct - mv.policy.rate_pct) / 1200) <= 1, who + ' 월 부담이 가심사 금리로 계산된다');
+    assert.equal((ok(s.call('rent_share')) as RentShare).jeonse_monthly_won, mv.jeonse_monthly_won);
+  }
+  const park = ok(sess('park').call('compare_rent_vs_jeonse')) as RentVsJeonse;
+  assert.equal(park.loan_rate_pct, 4.7, '박은 기존 대출이 연소득 절반을 넘어 0.5%p 가산');
+  assert.deepEqual([park.loan_limit_won, park.deposit_won], [32_000_000, 40_000_000], '발표용 박종호 데이터(12-15) 기준');
+});
+
+test('③ plan_goal: 이미 목표를 넘으면 달성 상태로 알리고 자동이체 버튼을 붙이지 않는다', () => {
+  const g = ok(sess('kim').call('plan_goal', { goal_won: 10_000_000, months: 12 })) as GoalPlan;
+  assert.deepEqual([g.achieved, g.can_auto_transfer, g.monthly_needed_won], [true, false, 0]);
+  assert.deepEqual([g.status_card.status, g.status_card.title], ['good', '이미 목표 금액을 달성했어요']);
+  assert.match(g.capacity_message, /이미/);
+  assert.deepEqual(situationOf('plan_goal', g), ['이미 목표 금액 달성']);
+  const lee = ok(sess('lee').call('plan_goal', { goal_won: 50_000_000, months: 36 })) as GoalPlan;
+  assert.deepEqual([lee.achieved, lee.can_auto_transfer], [false, true]);
+  assert.equal((ok(sess('lee').call('preview_auto_transfer', { monthly_won: lee.monthly_needed_won })) as Preview).status, 'needs_approval', 'can_auto_transfer와 W1이 같은 기준');
+  const kim = ok(sess('kim').call('plan_goal', { goal_won: 50_000_000, months: 36 })) as GoalPlan;
+  assert.equal(kim.can_auto_transfer, false);
+  assert.equal((ok(sess('kim').call('preview_auto_transfer', { monthly_won: kim.monthly_needed_won })) as Preview).status, 'blocked');
+});
+
+test('④ simulate_debit_day: 처음 부족한 날과 가장 많이 부족한 날·금액이 그래프와 맞는다', () => {
+  const r = ok(sess('park').call('simulate_debit_day', { daily_spend_won: 52_000, day: 23 })) as DebitDayMove;
+  const bal = (on: string) => r.points_after.find(x => x.on === on)!.balance_won;
+  assert.deepEqual([r.short_after_on, r.min_after_on, bal('2026-12-23'), r.min_after_won], ['2026-12-23', '2026-12-24', -82_723, -134_723]);
+  assert.match(r.status_card.text, /12월 23일부터 잔액이 부족해지고, 12월 24일에 최대 134,723원이 부족해요\./);
+  for (const who of Object.keys(PERSONAS)) for (const day of [1, 10, 20, 28]) {   // 같은 날이면 그날 부족액을 한 문장으로
+    const x = ok(sess(who).call('simulate_debit_day', { daily_spend_won: 100_000, day })) as DebitDayMove;
+    if (x.min_after_won >= 0) continue;
+    const md = (s: string) => +s.slice(5, 7) + '월 ' + +s.slice(8, 10) + '일';
+    assert.ok(x.status_card.text.includes(md(x.min_after_on) + '에 ' + (x.short_after_on === x.min_after_on ? '' : '최대 ') + (-x.min_after_won).toLocaleString('ko-KR') + '원이 부족해요'), who + day);
+  }
+});
+
+test('⑤ 실행 조건: 저축 여력·보유 잔액을 넘는 자동이체·상환은 막고, 기존 적금 이체 변경과 고정지출 날짜 변경은 통과한다', () => {
+  const kim = sess('kim'), park = sess('park');
+  const w1 = (s: ReturnType<typeof sess>, a: Obj) => ok(s.call('preview_auto_transfer', a)) as Preview;
+  const w5 = (s: ReturnType<typeof sess>, a: Obj) => ok(s.call('preview_prepay', a)) as Preview;
+  // W1: 새 저축 이체는 다른 적금 이체를 뺀 여력 안에서만
+  const big = w1(kim, { monthly_won: 1_030_000 });
+  assert.equal(big.status, 'blocked');
+  assert.match(big.reason!, /현재 월 저축 여력\(43,667원\)을 넘어/);
+  assert.equal(w1(park, { monthly_won: 300_000 }).status, 'blocked');
+  assert.equal(w1(kim, { monthly_won: 40_000 }).status, 'needs_approval');
+  // T12 → W1: 기존 적금 이체를 바꾸면 받는 곳은 실제 적금, 구분은 변경
+  const sp = ok(kim.call('split_salary', { save_won: 300_000 })) as SalarySplit;
+  assert.deepEqual([sp.saving_order_id, sp.saving_to_account_id], ['so_0006', 'acc_0002']);
+  const chg = w1(kim, { order_id: sp.saving_order_id, monthly_won: sp.save_won });
+  assert.equal(chg.status, 'needs_approval');
+  assert.deepEqual([field(chg, '받는 곳'), field(chg, '구분'), field(chg, '지금 매달')], [sp.saving_account_name, '기존 자동이체 변경', 500_000]);
+  assert.equal(field(w1(kim, { to_account_id: 'acc_0002', monthly_won: 300_000 }), '구분'), '기존 자동이체 변경', '받는 계좌로도 기존 이체를 찾는다');
+  assert.equal(field(w1(kim, { monthly_won: 30_000 }), '받는 곳'), '새 적금');
+  assert.equal(w1(kim, { order_id: 'so_0006', monthly_won: 543_667 }).status, 'needs_approval', '바꾸는 이체 금액은 여력으로 돌려받는다');
+  assert.equal(w1(kim, { order_id: 'so_0006', monthly_won: 543_668 }).status, 'blocked');
+  assert.equal(w1(park, { order_id: 'so_1005', monthly_won: 300_000 }).status, 'needs_approval', '금액을 늘리지 않으면 막지 않는다');
+  assert.equal(w1(park, { order_id: 'so_1001', day: 26, monthly_won: 650_000 }).status, 'needs_approval', '월세 날짜 변경은 막지 않는다');
+  // W5: 통장 + 예금 안에서만. 적금을 깨서 갚는 계획의 상환액은 해지금까지 본다
+  const kw = w5(kim, { account_id: 'acc_0004', amount_won: 8_000_000 });
+  assert.equal(kw.status, 'blocked');
+  assert.match(kw.reason!, /현재 입출금·예금 잔액\(5,800,000원\)보다 큰 금액/);
+  assert.equal(w5(park, { account_id: 'acc_1004', amount_won: 20_000_000 }).status, 'blocked');
+  assert.equal(w5(kim, { account_id: 'acc_0004', amount_won: 5_800_000 }).status, 'needs_approval');
+  for (const s of [kim, park]) {
+    const br = ok(s.call('compare_break_vs_keep')) as BreakCompare;
+    const r = w5(s, { account_id: br.prepayment.account_id, amount_won: br.prepayment.input.amount });
+    assert.equal(r.status, 'needs_approval');
+    // 통장·예금만으로 갚을 수 있으면(발표용 박종호) 재원 칸이 없다. 적금을 깨야 할 때만 해지금을 밝힌다
+    if (s === kim) assert.match(String(field(r, '상환 재원')), /해지금/);
+    else assert.equal(field(r, '상환 재원'), undefined);
+  }
+  // T19: 지금 갚을 수 있는 금액과 전액 상환 가능 여부
+  const t19 = ok(kim.call('compare_prepay_timing')) as PrepayTiming;
+  assert.deepEqual([t19.payable_won, t19.can_prepay_full], [5_800_000, false]);
+  const lee = ok(sess('lee').call('compare_prepay_timing')) as PrepayTiming;
+  assert.deepEqual([lee.payable_won, lee.can_prepay_full], [lee.amount_won, true]);
+});
+
+test('⑥ compare_interest는 같은 시점 대출 이자를, check_emergency_fund는 바로 쓸 돈과 해지할 적금을 나눠 준다', () => {
+  for (const who of Object.keys(PERSONAS)) {
+    const t = ok(sess(who).call('compare_interest')) as InterestFlow;
+    assert.equal(t.loan_expected_year_won, Math.round(t.loans.reduce((x, l) => x + l.balance_won * l.rate_pct / 100, 0)));
+    assert.equal(t.net_expected_year_won, t.saving_year_won - t.loan_expected_year_won);
+    assert.equal(t.net_year_won, t.saving_year_won - t.loan_year_won, '기존 값 유지');
+    assert.ok(t.basis.some(b => /시점이 달라/.test(b)));
+    const f = ok(sess(who).call('check_emergency_fund')) as EmergencyFund;
+    assert.equal(f.immediate_won, f.demand_won + f.deposit_won);
+    assert.match(f.status_card.text, /바로 쓸 수 있는 통장·예금/);
+    if (f.short_won > 0 && f.installment_won) assert.match(f.status_card.text, /해지해야/);
+  }
 });

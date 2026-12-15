@@ -271,6 +271,16 @@ export function repair(text, F, { args = {}, question = '', tool: selected, resu
     // 이름에 단위가 붙은 묶음(monthly_comparison_won {rent, jeonse, supported})은 같은 기준의 선택지다.
     // Compare가 그중 일부만 고르면 이 고객 결과에 값이 있는 나머지 칸을 더한다. 모델이 쓴 카드 설명은 칸과 어긋날 수 있어 뺀다
     const vals0 = arg('values'), picked = c.fn === 'Compare' && result && bankMany(vals0?.raw, tools);
+    // 잔액 전망을 한 선으로만 받은 경우 같은 날짜의 평소 지출 기준선을 연결한다.
+    if (c.fn === 'LineChart' && tool === 'project_balance' && result?.usual_points?.length) {
+      const series = bankCall(vals0?.raw, tools);
+      if (series?.single && series.tool === tool && series.picks[0] === 'points[].balance_won') {
+        vals0.raw = vals0.raw.replace('"points[].balance_won"', '["points[].balance_won", "usual_points[].balance_won"]');
+        const names = '["이번 달 속도(가정)", "평소 3개월 평균"]';
+        if (arg('names')) arg('names').raw = names;
+        else c.args.push({ key: 'names', raw: names });
+      }
+    }
     const group = picked?.length && norm(picked[0].pick).replace(/\.\w+$/, '');
     if (group && /^\w+_won$/.test(group) && picked.every(x => x.tool === tool && norm(x.pick).replace(/\.\w+$/, '') === group)) {
       const rest = Object.entries(result[group] ?? {}).filter(([k, v]) => typeof v === 'number' && !picked.some(x => norm(x.pick) === group + '.' + k)).map(([k]) => group + '.' + k);

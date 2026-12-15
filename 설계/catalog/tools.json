@@ -126,7 +126,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 1000000,
-            "description": "하루 지출 가정(원). 비우면 최근 3개월 체크카드·ATM 하루 평균",
+            "description": "하루 지출 가정(원). 비우면 이번 달 실제 소비 속도",
             "x-user-assumption": true
           },
           "until": {

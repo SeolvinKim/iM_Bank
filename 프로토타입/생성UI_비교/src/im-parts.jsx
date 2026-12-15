@@ -159,6 +159,39 @@ function TodoView(p) {
 }
 
 const dash = (len, from, f) => ({ strokeDasharray: `${Math.max(0, f) * len} ${len}`, strokeDashoffset: -from * len }); // 길이 len짜리 선에서 from부터 f만큼만 칠한다
+export function Progress(p) {
+  const rawValue = Number(p.value), rawMax = Number(p.max);
+  const v = Number.isFinite(rawValue) ? rawValue : 0, max = Number.isFinite(rawMax) ? rawMax : 0;
+  const reached = Number(Number.isFinite(rawValue) && Number.isFinite(rawMax) && v >= 0);
+  const ratio = max > 0 ? v / max : reached;
+  const f = Number.isFinite(ratio * 100) ? ratio : reached;
+  const text = <b>{fmt(v, p.unit)} <small>/ {fmt(max, p.unit)}</small></b>, pct = Math.round(f * 100) + '%';
+  const label = p.label ? `${p.label} ${pct}` : pct;
+  const over = f > 1 ? Math.min(1, Math.max(f - 1, 0.03)) : 0; // 기준을 넘으면 넘친 만큼을 진한 색으로 겹친다. 1%처럼 작아도 보이게 최소 3%로 그린다
+  if (p.shape === 'ring' || p.shape === 'half') {
+    const half = p.shape === 'half', R = 42, len = (half ? Math.PI : 2 * Math.PI) * R, d = half ? `M 8 54 A ${R} ${R} 0 0 1 92 54` : `M 50 8 A ${R} ${R} 0 1 1 49.99 8`;
+    return (
+      <figure className={'im-progress im-vis ' + p.shape} style={tone(p)}>
+        <svg viewBox={half ? '0 0 100 60' : '0 0 100 100'} role="img" aria-label={label}>
+          <path d={d} className="im-track" /><path d={d} className="fill" style={dash(len, 0, Math.min(1, f))} />
+          {/* 넘친 만큼은 끝에 겹친다. 원은 끝이 곧 시작(맨 위)이고, 반원은 오른쪽 끝이다 */}
+          {over > 0 && <><path d={d} className="gap" style={dash(len, half ? 1 - over - 0.02 : 0, over + 0.02)} /><path d={d} className="over" style={dash(len, half ? 1 - over : 0.008, over)} /></>}
+          <text x="50" y={half ? 40 : 53} textAnchor="middle">{pct}</text>
+          <text className="gauge-caption" x="50" y={half ? 53 : 68} textAnchor="middle">기준 대비</text>
+        </svg>
+        <figcaption>{p.label && <span>{p.label}</span>}{text}{over > 0 && <em className="im-over">기준보다 +{fmt(v - max, p.unit)} 더</em>}</figcaption>
+      </figure>
+    );
+  }
+  return (
+    <div className="im-progress im-vis bar" style={tone(p)}>
+      <div className="head"><span>{p.label}</span>{text}</div>
+      <div className="im-track" role="img" aria-label={label}><i style={{ width: Math.max(0, Math.min(1, f)) * 100 + '%' }} />{over > 0 && <i className="over" style={{ width: over * 100 + '%' }} />}</div>
+      {over > 0 && <em className="im-over">기준보다 +{fmt(v - max, p.unit)} 더</em>}
+    </div>
+  );
+}
+
 export const IM_PARTS = [
   part('Stat', p => p.value == null || p.value === '' ? null : (
     <div className={`im-stat ${p.size ?? 'md'} ${p.style ?? 'plain'}`} style={tone(p)}>
@@ -171,32 +204,7 @@ export const IM_PARTS = [
     const st = STATUS.includes(p.status) ? p.status : 'info';
     return <div className={'im-callout ' + st}><i>{MARK[st]}</i><p>{p.title && <b>{p.title}</b>}{p.text}</p></div>;
   }),
-  part('Progress', p => {
-    const v = Number(p.value) || 0, max = Number(p.max) || 1, f = v / max, text = <b>{fmt(v, p.unit)} <small>/ {fmt(max, p.unit)}</small></b>, pct = Math.round(f * 100) + '%';
-    const over = f > 1 ? Math.min(1, Math.max(f - 1, 0.03)) : 0; // 기준을 넘으면 넘친 만큼을 진한 색으로 겹친다. 1%처럼 작아도 보이게 최소 3%로 그린다
-    if (p.shape === 'ring' || p.shape === 'half') {
-      const half = p.shape === 'half', R = 42, len = (half ? Math.PI : 2 * Math.PI) * R, d = half ? `M 8 54 A ${R} ${R} 0 0 1 92 54` : `M 50 8 A ${R} ${R} 0 1 1 49.99 8`;
-      return (
-        <figure className={'im-progress im-vis ' + p.shape} style={tone(p)}>
-          <svg viewBox={half ? '0 0 100 60' : '0 0 100 100'} role="img" aria-label={`${p.label ?? ''} ${pct}`}>
-            <path d={d} className="im-track" /><path d={d} className="fill" style={dash(len, 0, Math.min(1, f))} />
-            {/* 넘친 만큼은 끝에 겹친다. 원은 끝이 곧 시작(맨 위)이고, 반원은 오른쪽 끝이다 */}
-            {over > 0 && <><path d={d} className="gap" style={dash(len, half ? 1 - over - 0.02 : 0, over + 0.02)} /><path d={d} className="over" style={dash(len, half ? 1 - over : 0.008, over)} /></>}
-            <text x="50" y={half ? 40 : 53} textAnchor="middle">{pct}</text>
-            <text className="gauge-caption" x="50" y={half ? 53 : 68} textAnchor="middle">기준 대비</text>
-          </svg>
-          <figcaption>{p.label && <span>{p.label}</span>}{text}{over > 0 && <em className="im-over">기준보다 +{fmt(v - max, p.unit)} 더</em>}</figcaption>
-        </figure>
-      );
-    }
-    return (
-      <div className="im-progress im-vis bar" style={tone(p)}>
-        <div className="head"><span>{p.label}</span>{text}</div>
-        <div className="im-track" role="img" aria-label={pct}><i style={{ width: Math.max(0, Math.min(1, f)) * 100 + '%' }} />{over > 0 && <i className="over" style={{ width: over * 100 + '%' }} />}</div>
-        {over > 0 && <em className="im-over">기준보다 +{fmt(v - max, p.unit)} 더</em>}
-      </div>
-    );
-  }),
+  part('Progress', Progress),
   part('Share', p => {
     // 조각이나 범례 행을 누르면 그 항목을 고정해 둘 다 강조한다. 같은 것을 다시 누르면 풀린다
     const [active, setActive] = useState(null), toggle = i => () => setActive(active === i ? null : i);

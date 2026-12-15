@@ -1,12 +1,12 @@
 // 발표용 iM뱅크 앱(박종호). 첫 화면은 입력창 하나다. 왼쪽 위 잔액을 누르면 최근 거래가, ☰를 누르면 기존 메뉴가 열린다.
-// 잔액·이체처럼 앱에 이미 있는 기능은 그 화면을 바로 열고(app-nav.js), 그 밖의 질문은 분류기 → 은행 계산 → 생성 화면으로 답한다(home-chat.jsx와 같은 흐름).
+// 잔액·이체처럼 앱에 이미 있는 기능은 그 화면을 바로 열고(app-nav.js), 그 밖의 질문은 분류기 → 은행 계산 → 생성 화면으로 답한다(home-chat.jsx와 같은 흐름: 대화 맥락·식별번호 가리기·핵심 요약 포함).
 // 색·버튼은 설계/디자인시스템.html(실제 iM뱅크 앱 측정값)을 따른다.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PERSONAS, REF } from '../../bank/load.ts';
-import { formatDay, formatWon, ImPane, Sheet, TODAY } from './im.jsx';
-import { homeBank, homePrompt, lookupHome, resolveHomeRoute, urgentRoute } from './home-route.js';
-import { calculate } from './home-chat.jsx';
+import { BankSummary, calculationFor, formatDay, formatWon, ImPane, Sheet, TODAY } from './im.jsx';
+import { homeBank, lookupHome, urgentRoute } from './home-route.js';
+import { calculate, routeQuestion } from './home-chat.jsx';
 import { ANSWERS, live } from './live.js';
 import { FAVORITES, MENU, SCREEN_TITLES, quickRoute } from './app-nav.js';
 import './app-home.css';
@@ -30,12 +30,6 @@ const actionLabel = a => a.name === 'open_screen'
   ? `${SCREEN_TITLES[a.args.screen_id] ?? REF.screens.find(s => s.screen_id === a.args.screen_id)?.title} 열기`
   : ({ get_prequal: '가심사 조회', register_alert: '알림 설정 미리 보기', preview_auto_transfer: '자동이체 미리 보기',
     preview_open_installment: '적금 가입 화면으로 이동', preview_terminate: '적금 해지 미리 보기', preview_prepay: '대출 중도상환 미리 보기' })[a.name] ?? '열기';
-
-async function modelText(system, question) {
-  let text = '';
-  const end = await live(MODEL, system, question, chunk => { text += chunk; });
-  return end.err && !text.trim() ? '' : text;
-}
 
 /* ── 음성 입력(STT): 브라우저 음성 인식. 말한 내용을 입력창에 채우고, 보내기는 고객이 누른다 ── */
 function useSpeech(onText) {
@@ -243,13 +237,22 @@ function Drawer({ onClose, onOpen }) {
 }
 
 /* ── 답 하나 ── */
-function Answer({ item, onOpen, onQuestion, onSheet }) {
-  const { entry } = item;
-  if (!entry) return <div className="answer"><p className="status" role="status">{item.status}</p><div className="skel" aria-hidden="true"><i /><i /><i /></div></div>;
+// 핵심 요약(main 12-15): 은행 계산이 끝나면 화면 생성을 기다리는 동안에도, 슬라이더를 움직인 뒤에도 같은 은행 값으로 맨 위에 보인다
+function Summary({ ctx }) {
+  if (!ctx) return null;
+  const calc = calculationFor(PERSONA, { tool: ctx.tool, args: { ...ctx.args, ...ctx.controls }, bankArgs: ctx.bankArgs });
+  return calc.ok ? <BankSummary tool={ctx.tool} args={ctx.args} result={calc.result} /> : null;
+}
+
+function Answer({ item, onOpen, onQuestion, onSheet, onControls }) {
+  const { entry, ctx } = item;
+  const onControlsChange = useCallback(controls => onControls(item.id, controls), [item.id, onControls]);
+  if (!entry) return <div className="answer"><p className="status" role="status">{item.status}</p><Summary ctx={ctx} /><div className="skel" aria-hidden="true"><i /><i /><i /></div></div>;
   return <div className="answer">
+    {entry.kind === 'calc' && <Summary ctx={ctx} />}
     {entry.opened && <p className="msg">{SCREEN_TITLES[entry.opened.id]} 화면을 열었어요.</p>}
     {entry.message && <p className="msg">{entry.message}</p>}
-    {entry.text && <ImPane text={entry.text} streaming={false} persona={PERSONA} route={entry.route} onQuestion={onQuestion} onNavigate={h => onOpen({ id: h.screen_id, params: h.params })} />}
+    {entry.text && <ImPane text={entry.text} streaming={false} persona={PERSONA} route={entry.route} onQuestion={onQuestion} onControlsChange={onControlsChange} onNavigate={h => onOpen({ id: h.screen_id, params: h.params })} />}
     <div className="acts">
       {entry.opened && <button type="button" className="btn gray sm" onClick={() => onOpen(entry.opened)}>{SCREEN_TITLES[entry.opened.id]} 다시 열기</button>}
       {entry.kind === 'urgent' && <button type="button" className="btn gray sm" onClick={() => onOpen({ id: 'report', params: {} })}>분실·사고 신고 열기</button>}
@@ -281,6 +284,13 @@ function App() {
   const speech = useSpeech(text => setDraft(text));
   const open = s => setScreens(list => [...list, s]);
   const update = (id, patch) => setItems(list => list.map(x => (x.id === id ? { ...x, ...patch } : x)));
+  // 대화 맥락(main 12-15): 가장 최근 계산의 { 질문, 도구, 인자, 조절값, 결과 }. 다음 질문이 그 조건을 이어받는다. '처음으로'면 지워진다
+  const context = items.findLast(x => x.ctx)?.ctx ?? null;
+  const onControls = useCallback((id, controls) => setItems(list => {
+    const x = list.find(i => i.id === id);
+    if (!x?.ctx || JSON.stringify(x.ctx.controls) === JSON.stringify(controls)) return list;
+    return list.map(i => (i.id === id ? { ...i, ctx: { ...i.ctx, controls } } : i));
+  }), []);
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [items]);
 
   async function ask(question) {
@@ -293,8 +303,13 @@ function App() {
       if (urgentRoute(question)) { update(id, { entry: { kind: 'urgent', message: '바로 신고 화면을 열었어요. 출금을 먼저 막아 주세요.' } }); open({ id: 'report', params: {} }); return; }
       const quick = !pending && quickRoute(question, data);
       if (quick) { const s = { id: quick.screen, params: quick.params }; update(id, { entry: { opened: s } }); open(s); return; }
-      const route = resolveHomeRoute(full, await modelText(homePrompt, full), PERSONA);
+      // 분류: 모델에는 식별번호를 가린 질문과 직전 계산의 도구·고객이 말한 조건만 간다(home-chat.jsx routeQuestion)
+      const route = await routeQuestion(question, full, PERSONA, MODEL, live, context);
       let response = route;
+      if (route.kind === 'calc') {
+        const { ok, result } = calculationFor(PERSONA, route);
+        if (ok) update(id, { ctx: { question: full, tool: route.tool, args: route.args, bankArgs: route.bankArgs, controls: {}, result } });
+      }
       if (route.kind === 'calc') response = await calculate(route, full, PERSONA, MODEL, live, ANSWERS, s => update(id, { status: s }));
       if (route.kind === 'simple' && route.target) response = lookupHome(route, bank, { won: formatWon, day: formatDay });
       // 이동만 하는 답(메시지 없이 화면 하나)은 그 화면을 바로 연다
@@ -335,7 +350,7 @@ function App() {
 
     <main className={empty ? 'chat empty' : 'chat'}>
       {empty ? <div className="hello"><p>{data.customer.name}님,</p><h1>무엇을 도와드릴까요?</h1><small>잔액·이체 같은 메뉴는 바로 열어 드리고,<br />궁금한 건 내 데이터로 화면을 만들어 보여 드려요.</small></div>
-        : items.map(item => <article key={item.id} className="turn"><p className="q">{item.question}</p><Answer item={item} onOpen={open} onQuestion={q => { setDraft(q); field.current?.focus(); }} onSheet={a => setSheet({ name: a.name, ...bank.call(a.name, a.args) })} /></article>)}
+        : items.map(item => <article key={item.id} className="turn"><p className="q">{item.question}</p><Answer item={item} onOpen={open} onQuestion={q => { setDraft(q); field.current?.focus(); }} onSheet={a => setSheet({ name: a.name, ...bank.call(a.name, a.args) })} onControls={onControls} /></article>)}
       <div ref={endRef} />
     </main>
 
