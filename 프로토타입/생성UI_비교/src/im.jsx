@@ -42,7 +42,9 @@ const bankFn = t => {
     ...Object.fromEntries(Object.entries(props).map(([k, s]) => [k, req.includes(k) ? (DYN[s.type] ?? CommonSchemas.DynamicValue) : (DYN[s.type] ?? CommonSchemas.DynamicValue).nullish()])) });
   return createFunctionImplementation({ name: t.name, returnType: 'any', schema, description: DESIGN.functions[t.name].description }, (a, ctx) => {
     const args = {};
-    for (const k of Object.keys(props)) if (a[k] != null && a[k] !== '') args[k] = props[k].type === 'integer' ? Math.round(a[k]) : a[k];
+    // 모델이 엉뚱한 경로를 이어도(예: deposit_to=$/months) 화면 전체가 비지 않게, 형식·선택지에 안 맞는 값은 버리고 은행 기본값을 쓴다
+    const fits = (s, v) => (s.enum ? s.enum.includes(v) : s.type === 'integer' || s.type === 'number' ? Number.isFinite(Number(v)) && typeof v !== 'boolean' : s.type === 'boolean' ? typeof v === 'boolean' : s.type === 'string' ? typeof v === 'string' : true);
+    for (const k of Object.keys(props)) if (a[k] != null && a[k] !== '' && fits(props[k], a[k])) args[k] = props[k].type === 'integer' ? Math.round(a[k]) : props[k].type === 'number' ? Number(a[k]) : a[k];
     const pane = paneOf(ctx.dataModel);
     if (pane.tool && t.name !== pane.tool) return undefined;
     // 이전 질문의 리터럴이 재사용되더라도 비조절 인자는 현재 앱 경로(또는 은행 기본값)만 쓴다.

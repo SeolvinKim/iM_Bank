@@ -25,6 +25,7 @@ import lee_mydata from './data/lee/mydata.json' with { type: 'json' };
 import products from './reference/products.json' with { type: 'json' };
 import policies from './reference/policies.json' with { type: 'json' };
 import screens from './reference/screens.json' with { type: 'json' };
+import rate_notices from './reference/rate_notices.json' with { type: 'json' };
 import tools from '../../설계/catalog/tools.json' with { type: 'json' };
 import scenarios from '../../설계/catalog/scenarios.json' with { type: 'json' };
 import rules from '../../설계/catalog/rules.json' with { type: 'json' };
@@ -39,7 +40,7 @@ export const PERSONAS: Record<string, { label: string; data: PersonaData }> = {
   park: { label: '박 · 34세 대구 · 빠듯, 구독·배달 많음', data: PARK },
   lee: { label: '이 · 26세 경산 · 사회초년생, 저축 많음', data: LEE },
 };
-export const REF = { products, policies, screens } as unknown as Reference;
+export const REF = { products, policies, screens, rate_notices } as unknown as Reference;
 export const TOOLS = tools.tools as unknown as Tool[];
 export const SCENARIOS = scenarios.scenarios as unknown as Scenario[];
 export const RULES = rules.rules as unknown as Rule[];

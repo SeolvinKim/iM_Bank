@@ -8,7 +8,23 @@ button{font:inherit;color:inherit}
 
 /* 앱 틀: 휴대폰 너비. 큰 화면에서는 가운데 한 칸 */
 .app{position:relative;max-width:430px;height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column;overflow:hidden}
-@media (min-width:600px){.app{height:min(100dvh,900px);margin-top:max(0px,calc((100dvh - 900px)/2));border-radius:24px}}
+/* 큰 화면(발표 노트북)에서는 아이폰 틀: 검은 테두리 + 둥근 모서리 + 위쪽 상태 표시줄과 다이내믹 아일랜드.
+   상태 표시줄 높이(--safe-top)만큼 머리줄과 덮개 화면(메뉴·이동 화면)을 내린다 */
+.app{--safe-top:0px}
+.app>.status{display:none}
+@media (min-width:600px){
+  /* 화면은 iPhone 16 Pro와 같은 402×874pt. 테두리 12px를 더해 426×898로 늘 같은 크기로 그리고,
+     창이 작으면 휴대폰 전체를 통째로 줄인다(--fit, app-home.jsx가 창 크기로 계산). 안쪽 배치는 실제 폰과 같다 */
+  body{overflow:hidden;height:100dvh}
+  .app{--safe-top:54px;position:fixed;left:50%;top:50%;width:426px;height:898px;max-width:none;margin:0;transform:translate(-50%,-50%) scale(var(--fit,1));border:12px solid #0B0B0B;border-radius:66px;box-shadow:0 0 0 2px #2A2A2A,0 24px 60px rgba(0,0,0,.18)}
+  .app>.status{display:flex;position:absolute;z-index:70;top:0;left:0;right:0;height:var(--safe-top);align-items:center;justify-content:space-between;padding:6px 34px 0 40px;font-size:16px;font-weight:700;color:var(--ink);pointer-events:none}
+  .app>.status::before{content:"";position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000}
+  .app>.status span:last-child{display:flex;gap:5px;align-items:center}
+  .app>.top{padding-top:calc(8px + var(--safe-top))}
+  .app>.menu,.app>.screen{top:var(--safe-top)}
+}
+/* 확인 창은 휴대폰 틀 안에서만 어둡게 한다 */
+.app .im-sheet-backdrop{position:absolute}
 
 .icon{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--ink);cursor:pointer;flex:none}
 .link{border:0;background:none;padding:0;font-size:15px;font-weight:700;color:var(--mint);cursor:pointer}
@@ -22,7 +38,8 @@ button{font:inherit;color:inherit}
 :is(button,input):focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 
 /* 상단: ☰ + 잔액(누르면 최근 거래) */
-.top{display:flex;align-items:center;gap:4px;padding:8px 12px 8px 6px;flex:none}
+.top{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 6px;flex:none}
+.reset{margin-left:auto;display:flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border:0;border-radius:8px;background:var(--btn);color:var(--btn-ink);font-size:14px;font-weight:500;cursor:pointer}
 .balance{display:grid;justify-items:start;gap:0;border:0;background:none;padding:4px 6px;border-radius:8px;cursor:pointer;text-align:left}
 .balance small{font-size:13px;color:var(--sub)}
 .balance span{display:flex;align-items:center;gap:2px;color:var(--ink)}
@@ -204,3 +221,32 @@ button{font:inherit;color:inherit}
 .sheet .act{display:flex;gap:8px;margin-top:20px}
 .sheet .act .gray{flex:1}.sheet .act .primary{flex:2}
 .filter{margin-bottom:-12px}
+
+/* ── 시작 화면 (앱을 열 때, "iM뱅크 시작하기"를 누를 때까지) ── */
+.splash{position:absolute;inset:0;z-index:60;overflow:hidden;background:#F4FBF8;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s ease}
+.splash.leaving{opacity:0;pointer-events:none}
+.splash-bg{position:absolute;inset:-20%;filter:blur(48px)}
+.splash-bg i{position:absolute;border-radius:50%;animation:blob 6s ease-in-out infinite alternate}
+.splash-bg i:nth-child(1){width:70%;height:42%;left:-12%;top:14%;background:#A8F0F2;animation-duration:5.2s}
+.splash-bg i:nth-child(2){width:60%;height:38%;right:-14%;top:10%;background:#F3F8C9;animation-duration:6.4s;animation-delay:-2s}
+.splash-bg i:nth-child(3){width:90%;height:40%;left:-10%;top:52%;background:#7FD8C4;animation-duration:5.8s;animation-delay:-1s}
+.splash-bg i:nth-child(4){width:120%;height:42%;left:-10%;bottom:-8%;background:#0E5B5A;animation-duration:7s}
+.splash-bg i:nth-child(5){width:110%;height:26%;left:-5%;bottom:-12%;background:#083A45;animation-duration:6s;animation-delay:-3s}
+.splash-bg::before{content:"";position:absolute;left:25%;top:30%;width:50%;height:26%;border-radius:50%;background:#fff;opacity:.9}
+@keyframes blob{0%{transform:translate(0,0) scale(1)}50%{transform:translate(6%,-4%) scale(1.12)}100%{transform:translate(-5%,5%) scale(.94)}}
+.splash-emblem{position:relative;width:150px;height:90px;perspective:700px;margin-bottom:140px;margin-top:-60px}
+.splash-emblem .spin{position:absolute;inset:0;transform-style:preserve-3d;animation:spinY 1.8s linear infinite}
+.splash-emblem img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:translateZ(var(--z));filter:brightness(var(--shade));backface-visibility:visible}
+@keyframes spinY{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+.splash-copy{position:relative;margin:0;text-align:center;font-size:22px;color:#3A3D3C;letter-spacing:-.02em;line-height:1.4}
+.splash-start{position:absolute;left:16px;right:16px;bottom:calc(34px + env(safe-area-inset-bottom));min-height:58px;border:0;border-radius:14px;background:#fff;color:#303030;font:inherit;font-size:18px;font-weight:700;letter-spacing:-.02em;cursor:pointer}
+.splash-start:active{background:#F2F4F3}
+.splash-copy b{display:block;margin-top:6px;font-size:30px;font-weight:800;color:#303030}
+@media (prefers-reduced-motion:reduce){.splash-bg i,.splash-emblem .spin{animation:none}}
+
+/* 휴대폰 틀 바깥 "앱 다시 시작" 버튼. 휴대폰 화면(600px 미만)에서는 숨긴다 */
+.restart{display:none}
+@media (min-width:600px){
+  .restart{position:fixed;right:24px;bottom:24px;z-index:10;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#fff;color:var(--btn-ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .restart:hover{background:var(--btn)}
+}

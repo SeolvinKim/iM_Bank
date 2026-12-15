@@ -567,7 +567,10 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
   // shortcut: 잔액은 그대로 둔다(적금만 매달 납입을 더한다). 할부 원금 상환은 반영하지 않는다
   const DEMAND_RATE = 0.1;   // 가정: iM 수시입출금 금리(데이터에 없음)
   function T25(a: { rate_change_pct?: number; extra_won?: number; deposit_to?: 'iM' | 'other'; months?: number; include_mydata?: boolean } = {}): RateChange {
-    const d = a.rate_change_pct ?? 0.25, months = a.months ?? 12, extra = a.extra_won ?? 0, withMd = a.include_mydata ?? true;
+    // 변동 폭을 말하지 않으면('이번 금리 변동') 오늘까지 발표된 금리 변동 중 가장 최근 것을 쓴다. 넣은 폭이 그 발표와 같아도 출처를 밝힌다(화면 슬라이더가 발표 값으로 시작할 때)
+    const latest = [...(ref.rate_notices ?? [])].filter(n => n.announced_on <= today).sort((x, y) => y.announced_on.localeCompare(x.announced_on))[0];
+    const notice = a.rate_change_pct == null || a.rate_change_pct === latest?.change_pct ? latest : undefined;
+    const d = a.rate_change_pct ?? notice?.change_pct ?? 0.25, months = a.months ?? 12, extra = a.extra_won ?? 0, withMd = a.include_mydata ?? true;
     const start = addMonths(today.slice(0, 8) + '01', 1), end = addMonths(start, months);
     const md = withMd ? p.mydata : undefined;
     type Row = { id: string; name: string; org: string; via: 'own' | 'mydata'; sector: string; kind: 'deposit' | 'loan'; type: 'demand' | 'fixed' | 'variable'; bal: number; rate: number;
@@ -639,11 +642,12 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
     const when = firstLoan ? `대출 이자는 ${md2(firstLoan.changes_on!)}부터 바뀌고` : '대출 이자는 그대로이고';
     const unchecked = (md?.fetched ?? []).filter(f => f.status !== 'ok').map(f => ({ org_name: f.org_name, status: f.status }));
     const missing = unchecked.length ? ` ${unchecked.map(x => x.org_name).join(', ')}는 ${unchecked.every(x => x.status === 'not_linked') ? '연결하지 않아' : '조회하지 못해'} 계산에서 빠졌어요.` : '';
+    const assume = notice ? `${notice.source} 발표(${md2(notice.announced_on)}, ${dTxt}) 적용` : `금리 ${dTxt} 가정`;
     const status_card: RateChange['status_card'] = d === 0
       ? { status: 'info', title: '금리 변동 폭이 0이에요', text: '변동 폭을 바꾸면 계좌마다 언제 얼마나 바뀌는지 다시 계산해요.' + missing }
-      : diff < 0 ? { status: 'warn', title: `${months}개월 동안 받는 이자 − 내는 이자가 ${fmt(diff)} 줄어요`, text: `금리 ${dTxt} 가정. ${when}, 예금은 만기 뒤 다시 맡길 때부터 바뀌어요.${missing}` }
-      : diff > 0 ? { status: 'good', title: `${months}개월 동안 받는 이자 − 내는 이자가 ${fmt(diff)} 늘어요`, text: `금리 ${dTxt} 가정. ${when}, 예금은 만기 뒤 다시 맡길 때부터 바뀌어요.${missing}` }
-      : { status: 'info', title: `${months}개월 동안 순이자가 같아요`, text: `금리 ${dTxt} 가정에서도 계산 기간 안에 바뀌는 계좌가 없어요.${missing}` };
+      : diff < 0 ? { status: 'warn', title: `${months}개월 동안 받는 이자 − 내는 이자가 ${fmt(diff)} 줄어요`, text: `${assume}. ${when}, 예금은 만기 뒤 다시 맡길 때부터 바뀌어요.${missing}` }
+      : diff > 0 ? { status: 'good', title: `${months}개월 동안 받는 이자 − 내는 이자가 ${fmt(diff)} 늘어요`, text: `${assume}. ${when}, 예금은 만기 뒤 다시 맡길 때부터 바뀌어요.${missing}` }
+      : { status: 'info', title: `${months}개월 동안 순이자가 같아요`, text: `${assume}에서도 계산 기간 안에 바뀌는 계좌가 없어요.${missing}` };
     return {
       rate_change_pct: d, months, start_on: start, extra_won: extra, deposit_to: target?.via === 'mydata' ? 'other' : 'iM', deposit_to_name: target?.name ?? '', include_mydata: withMd,
       accounts, first_month: { on: start, got_won: chg[0].got, paid_won: chg[0].paid, net_won: chg[0].got - chg[0].paid, got_diff_won: chg[0].got - base[0].got, paid_diff_won: chg[0].paid - base[0].paid },
@@ -654,7 +658,8 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
       own_count: rows.filter(r => r.via === 'own').length, mydata_count: rows.filter(r => r.via === 'mydata').length,
       variable_loan_count: rows.filter(r => r.type === 'variable').length, maturing_count: rows.filter(r => r.mat && r.mat <= addMonths(today, 6)).length,
       unchecked, status_card,
-      basis: ['금리 변동 폭은 고객이 넣는 가정값이다. 기준금리가 바뀌어도 예금·대출 금리가 같은 폭으로 바뀐다는 보장은 없다',
+      ...(notice ? { rate_source: { title: notice.title, source: notice.source, announced_on: notice.announced_on, effective_on: notice.effective_on, source_url: notice.source_url } } : {}),
+      basis: [notice ? `금리 변동 폭은 ${notice.source} 발표 '${notice.title}'(${notice.announced_on})의 ${dTxt}를 썼다. 기준금리가 바뀌어도 예금·대출 금리가 같은 폭으로 바뀐다는 보장은 없어 같은 폭을 가정했다` : '금리 변동 폭은 고객이 넣는 가정값이다. 기준금리가 바뀌어도 예금·대출 금리가 같은 폭으로 바뀐다는 보장은 없다',
         '수시입출금은 다음 달부터, 정기예금·적금은 만기 뒤 같은 금리 + 변동 폭으로 다시 맡길 때부터, 변동금리 대출은 금리 변경일이 든 달부터 바뀐다. 고정금리 대출은 그대로다',
         '한 달 이자 = 잔액 × 금리 ÷ 12. 예금 이자는 세후, 잔액은 그대로(적금만 매달 납입 반영)',
         `iM 수시입출금 금리는 연 ${DEMAND_RATE}%로 가정했다`,

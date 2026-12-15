@@ -2,7 +2,7 @@
 // 같은 씨앗이면 늘 같은 데이터가 나온다. 숫자는 모두 가상이다.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Account, Card, Customer, DepositDetail, LoanDetail, Mydata, MydataAccount, Payee, PersonaData, Policy, Product, Reference, Screen, StandingOrder, Transaction } from '../types.ts';
+import type { Account, Card, Customer, DepositDetail, LoanDetail, Mydata, MydataAccount, Payee, PersonaData, Policy, Product, RateNotice, Reference, Screen, StandingOrder, Transaction } from '../types.ts';
 
 const TODAY = '2026-11-27';
 const AS_OF = '2026-11-27T09:00:00+09:00';
@@ -341,7 +341,13 @@ const screens: Screen[] = [
   { screen_id: 'standing_orders', title: '자동이체 관리', params: [] },
   { screen_id: 'installment_apply', title: '적금 가입', params: [{ name: 'product_id', type: 'string' }, { name: 'monthly_won', type: 'number' }, { name: 'term_months', type: 'number' }] },   // 12-09 W3 바뀜(json에만 있던 것을 생성기에 맞춤)
 ];
-const reference: Reference = { products, policies, screens };
+// 최근 발표된 금리 변동(실제 발표). 실제 서비스에서는 은행 금리 변경 고시·한국은행 발표를 자동으로 받아 채운다. 가장 최근에 알린 것을 쓴다
+// 2026-12-15 확인: 한국은행 통화정책방향(2026.11.26). iM뱅크의 12월 금리 변경 공지는 찾지 못해 넣지 않았다
+const rate_notices: RateNotice[] = [
+  { notice_id: 'rn_bok_261126', title: '한국은행 기준금리 인상(연 3.00% → 3.25%)', source: '한국은행', announced_on: '2026-11-26', effective_on: '2026-11-26', change_pct: 0.25,
+    note: '금융통화위원회 통화정책방향 결정. 다음 결정 때까지 연 3.25%로 운용', source_url: 'https://www.bok.or.kr/portal/bbs/P0000559/view.do?depth=200690&menuNo=200690&nttId=11067084&programType=newsData&relate=Y' },
+];
+const reference: Reference = { products, policies, screens, rate_notices };
 
 // ---------- 쓰기 ----------
 const here = import.meta.dirname;
@@ -358,3 +364,4 @@ const ref = join(here, '..', 'reference');
 write(ref, 'products', reference.products);
 write(ref, 'policies', reference.policies);
 write(ref, 'screens', reference.screens);
+write(ref, 'rate_notices', reference.rate_notices);

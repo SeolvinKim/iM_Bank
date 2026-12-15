@@ -16,6 +16,10 @@ export function formatWon(v) {
   const man = Math.round(Math.abs(v) / 10000), eok = Math.floor(man / 10000), rest = man % 10000;
   return (v < 0 ? '-' : '') + [eok && num(eok) + '억', rest && num(rest) + '만'].filter(Boolean).join(' ') + ' 원';
 }
+// 한 목록 안 금액들의 표기를 맞춘다. 하나라도 만 원으로 줄일 수 없으면("69,000원") 목록 전체를 원 단위까지 쓴다
+// ("6만 원"과 "69,000원"이 한 목록에 섞이지 않게). 모두 줄일 수 있으면 formatWon 그대로
+const short = v => !Number.isFinite(v = Number(v)) || !v || !(v % 10000 && Math.abs(v) < 1e6);
+export const wonsFor = values => (list(values).filter(v => typeof v === 'number').every(short) ? formatWon : v => (Number.isFinite(Number(v)) ? num(v) + '원' : ''));
 export const formatDay = s => (/^\d{4}-\d\d-\d\d/.test(s) ? `${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일` : String(s ?? ''));
 export const formatFullDay = s => (/^\d{4}-\d\d-\d\d/.test(s) ? `${s.slice(0, 4)}년 ${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일` : String(s ?? ''));
 // 날짜 목록에 오늘에서 11개월 넘게 떨어진 날이 있으면 "2027.12.2"처럼 연도까지, 아니면 "12월 2일"
@@ -124,7 +128,7 @@ function Chart(p) {
         ? <span className="pill"><span>{lab(cursor)}</span>{ev.has(cursor) && <em>{ev.get(cursor).join(', ')}</em>}<b>{two ? `${layer[0]} ${formatWon(base[points[0].at])} · ${layer[1]} ${formatWon(points[0].value - base[points[0].at])}` : points.map(({ value, series }) => (names[series] ? names[series] + ' ' : '') + formatWon(value)).join(' · ')}</b></span>
         : lines.length > 1 || namedEnd ? <><span>{lab(first)}</span>{lines.length > 1 && !paired && !p.axis && <b>{formatWon(low)} ~ {formatWon(top)}</b>}<span>{lab(last)}</span></>
         : <><span>{lab(first)}</span><b>{p.mark === 'min' && '가장 적을 때 '}{formatWon(lines[0][at(lines[0])])}</b><span>{lab(last)}</span></>}</figcaption>
-      {lines.length > 1 && <ul>{lines.map((l, i) => <li key={i}><i style={{ background: colors[i % 6] }} />{names[i] ?? i + 1}{p.mark === 'min' && <small>가장 적을 때 · {lab(times[i][at(l)])}</small>}<b>{formatWon(l[at(l)])}</b></li>)}</ul>}
+      {lines.length > 1 && <ul>{lines.map((l, i) => <li key={i}><i style={{ background: colors[i % 6] }} />{names[i] ?? i + 1}{p.mark === 'min' && <small>가장 적을 때 · {lab(times[i][at(l)])}</small>}<b>{wonsFor(lines.map(x => x[at(x)]))(l[at(l)])}</b></li>)}</ul>}
       {two && <ul><li><i style={{ background: pale }} />{layer[0]}<b>{formatWon(base.at(-1))}</b></li><li><i style={{ background: colors[0], opacity: 0.5 }} />{layer[1]}<b>{formatWon(lines[0].at(-1) - base.at(-1))}</b></li></ul>}
     </figure>
   );
@@ -227,7 +231,7 @@ export const IM_PARTS = [
   part('Timeline', p => {
     const dates = list(p.dates), labels = list(p.labels), vs = list(p.values), fd = dayFormat(dates);
     const day = d => (fd === formatDay ? formatDay(d).replace('월 ', '/').replace('일', '') : fd(d));
-    return <ol className="im-timeline im-vis" style={tone(p)}>{labels.map((l, i) => <li key={i}><time>{day(dates[i])}</time><span>{l}</span>{vs[i] != null && <b>{formatWon(vs[i])}</b>}</li>)}</ol>;
+    const w = wonsFor(vs); return <ol className="im-timeline im-vis" style={tone(p)}>{labels.map((l, i) => <li key={i}><time>{day(dates[i])}</time><span>{l}</span>{vs[i] != null && <b>{w(vs[i])}</b>}</li>)}</ol>;
   }),
   part('Compare', p => {
     const labels = list(p.labels), vs = list(p.values), notes = list(p.notes);
@@ -236,16 +240,16 @@ export const IM_PARTS = [
     const n = vs.filter(v => v != null && v !== '').length;
     return <div className={'im-compare im-vis ' + (n === 2 ? 'pair' : n > 2 ? 'rows' : 'one')} style={tone(p)}>{labels.map((l, i) => vs[i] != null && vs[i] !== '' && <div key={i} className={i === p.best ? 'best' : ''}><span>{l}</span><b>{fmt(vs[i], p.unit)}</b>{notes[i] && <small>{notes[i]}</small>}</div>)}</div>;
   }),
-  part('KeyValue', p => { const vs = list(p.values); return <dl className="im-kv">{list(p.labels).map((l, i) => <div key={i}><dt>{l}</dt><dd>{fmt(vs[i], list(p.units)[i] || p.unit)}</dd></div>)}</dl>; }),
+  part('KeyValue', p => { const vs = list(p.values), us = list(p.units), unitOf = i => us[i] || p.unit, isWon = i => typeof vs[i] === 'number' && (unitOf(i) === '원' || (!unitOf(i) && Number.isInteger(vs[i]) && Math.abs(vs[i]) >= 1000)), w = wonsFor(vs.filter((v, i) => isWon(i))); return <dl className="im-kv">{list(p.labels).map((l, i) => <div key={i}><dt>{l}</dt><dd>{isWon(i) ? w(vs[i]) : fmt(vs[i], unitOf(i))}</dd></div>)}</dl>; }),
   part('Bars', p => {
     // 세로 막대는 처음에 가장 큰 막대를 강조하고, 다른 막대를 누르면 그 막대로 옮긴다. 가로 막대는 보기만 하는 목록이다
     const vs = nums(p.values), max = Math.max(...vs.map(Math.abs), 1), size = v => (Math.abs(v) / max) * 100 + '%', biggest = vs.findIndex(v => Math.abs(v) === max);
     const [pick, setPick] = useState(null), active = pick ?? biggest;
     const total = vs.reduce((sum, v) => sum + Math.abs(v), 0);
-    const tones = list(p.tones), c = i => (TONE[tones[i]] ? { '--tone': TONE[tones[i]] } : undefined), one = vs.length < 2; // 막대 하나는 비교할 것이 없어 이름과 금액만
+    const w = wonsFor(vs), tones = list(p.tones), c = i => (TONE[tones[i]] ? { '--tone': TONE[tones[i]] } : undefined), one = vs.length < 2; // 막대 하나는 비교할 것이 없어 이름과 금액만
     return p.direction === 'vertical'
-      ? <ul className="im-bars im-vis vertical" style={tone(p)}>{list(p.labels).map((l, i) => <li key={i} style={c(i)} data-active={i === active || undefined} {...tap(i === active, () => setPick(i))}><b>{formatWon(vs[i])}</b>{!one && <i style={{ height: size(vs[i]) }} />}<span>{l}</span></li>)}</ul>
-      : <ul className="im-bars im-vis horizontal" style={tone(p)}>{list(p.labels).map((l, i) => <li key={i} style={c(i)}><span>{l}</span><b>{formatWon(vs[i])}</b>{!one && <><small aria-label="전체 금액 중 비율">{total ? Math.round(Math.abs(vs[i]) / total * 100) : 0}%</small><span className="trk" aria-hidden="true"><i style={{ width: size(vs[i]) }} /></span></>}</li>)}</ul>;
+      ? <ul className="im-bars im-vis vertical" style={tone(p)}>{list(p.labels).map((l, i) => <li key={i} style={c(i)} data-active={i === active || undefined} {...tap(i === active, () => setPick(i))}><b>{w(vs[i])}</b>{!one && <i style={{ height: size(vs[i]) }} />}<span>{l}</span></li>)}</ul>
+      : <ul className="im-bars im-vis horizontal" style={tone(p)}>{list(p.labels).map((l, i) => <li key={i} style={c(i)}><span>{l}</span><b>{w(vs[i])}</b>{!one && <><small aria-label="전체 금액 중 비율">{total ? Math.round(Math.abs(vs[i]) / total * 100) : 0}%</small><span className="trk" aria-hidden="true"><i style={{ width: size(vs[i]) }} /></span></>}</li>)}</ul>;
   }),
   part('LineChart', p => <Chart {...p} />),
   part('Checklist', p => (

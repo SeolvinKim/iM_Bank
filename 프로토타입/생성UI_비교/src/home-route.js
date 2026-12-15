@@ -82,6 +82,8 @@ export function resolveHomeRoute(question, raw, persona) {
     const spec = calculations.find(t => t.name === data.tool);
     if (!spec) return fallback();
     const values = input(spec, args, question);
+    // 금리 변동 폭은 고객이 숫자로 말했을 때만 쓴다. '이번 금리 변동'이면 비워서 은행이 가장 최근 발표된 폭을 넣게 한다
+    if (spec.name === 'simulate_rate_change' && !/\d/.test(question)) delete values.rate_change_pct;
     const bankArgs = {};
     if (spec.name === 'simulate_debit_day') {
       const order = debitOrder(question, data.order, (PERSONAS[persona] ?? PERSONAS.kim).data.standing_orders);

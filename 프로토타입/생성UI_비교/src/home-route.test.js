@@ -409,3 +409,11 @@ test('범용 데이터 블록: 미리 만든 계산에 없는 조합도 질문 �
   const sit = situationOf('explore_transactions', calculationFor('park', screen.route).result);
   assert.ok(sit.includes('고른 항목만') && sit.includes('달별 묶음') && !sit.some(w => /\d/.test(w)), sit.join(' · '));
 });
+
+test('금리 변동 폭은 질문에 숫자가 있을 때만 쓴다', () => {
+  const now = route('이번 금리변동이면 내 이자 어떻게 돼?', { kind: 'calc', tool: 'simulate_rate_change', args: { rate_change_pct: 0.25 } }, 'park');
+  assert.equal(now.kind, 'calc');
+  assert.equal(now.args.rate_change_pct, undefined);
+  const told = route('금리 1%p 오르면 내 이자 어떻게 돼?', { kind: 'calc', tool: 'simulate_rate_change', args: { rate_change_pct: 1 } }, 'park');
+  assert.equal(told.args.rate_change_pct, 1);
+});

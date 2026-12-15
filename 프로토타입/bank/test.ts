@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createSession, modelTools, type ToolResult } from './tools.ts';
 import { situationOf } from './situation.ts';
-import { KIM, PERSONAS, RULES, SCENARIOS, TOOLS } from './load.ts';
+import { KIM, PERSONAS, REF, RULES, SCENARIOS, TOOLS } from './load.ts';
 import type { TxExplore, RateChange, BalanceProjection, BonusPlan, BreakCompare, CardTarget, InstallmentVsSave, DebitDayMove, EmergencyFund, MaturityPayoff, Overview, PaymentSearch, PrefCheck, GoalPlan, RentVsJeonse, SalarySplit } from './types.ts';
 
 type Obj = Record<string, unknown>;
@@ -269,4 +269,17 @@ test('범용 데이터 블록(T26): 고른 거래만 세고, 묶음 합이 합�
   assert.equal(x({ keyword: '없는가맹점' }).count, 0);
   assert.ok(situationOf('explore_transactions', x({ keyword: '없는가맹점' })).includes('조건에 맞는 거래 없음'));
   assert.equal(s.call('explore_transactions', { group_by: 'year' }).ok, false, '모르는 묶음은 되묻는다');
+});
+
+test('금리 변동: 폭을 말하지 않으면 오늘까지 발표된 가장 최근 금리 변동을 쓰고 출처를 남긴다', () => {
+  const s = createSession(PERSONAS.park.data), r = ok(s.call('simulate_rate_change', {})) as RateChange;
+  const latest = [...REF.rate_notices].filter(n => n.announced_on <= '2026-11-27').sort((x, y) => y.announced_on.localeCompare(x.announced_on))[0];
+  assert.equal(r.rate_change_pct, latest.change_pct);
+  assert.equal(r.rate_source?.title, latest.title);
+  assert.ok(r.status_card.text.includes(latest.source + ' 발표'));
+  const told = ok(s.call('simulate_rate_change', { rate_change_pct: 1 })) as RateChange;
+  assert.equal(told.rate_change_pct, 1);
+  assert.equal(told.rate_source, undefined, '발표와 다른 숫자로 말하면 그 숫자만 쓴다');
+  const early = ok(createSession(PERSONAS.park.data, REF, '2026-11-01').call('simulate_rate_change', {})) as RateChange;
+  assert.equal(early.rate_source, undefined, '아직 발표되지 않은 변동은 쓰지 않는다');
 });

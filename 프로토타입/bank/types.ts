@@ -287,6 +287,7 @@ export type RateChange = {     // 시장금리가 바뀐다고 가정할 때 iM 
   own_count: number; mydata_count: number; variable_loan_count: number; maturing_count: number;
   unchecked: { org_name: string; status: FetchResult['status'] }[];
   status_card: { status: 'info' | 'good' | 'warn' | 'bad'; title: string; text: string }; basis: string[];
+  rate_source?: { title: string; source: string; announced_on: DateStr; effective_on: DateStr; source_url: string };   // 변동 폭을 최근 발표에서 가져왔을 때만
 };
 export type Preview = {
   tool: string;
@@ -336,5 +337,7 @@ export type PersonaData = {
   mydata?: Mydata;   // 마이데이터로 조회한 다른 금융사 데이터(합성)
   payees?: Payee[];  // 즉시이체 받는 사람(발표 고객만)
 };
-export type Reference = { products: Product[]; policies: Policy[]; screens: Screen[] };
+// 최근 발표된 금리 변동(한국은행 결정·은행 금리 변경 고시). '이번 금리 변동'처럼 폭을 말하지 않은 금리 변동 질문은 가장 최근에 알린 것을 쓴다
+export type RateNotice = { notice_id: Id; title: string; source: string; announced_on: DateStr; effective_on: DateStr; change_pct: number; note: string; source_url: string };
+export type Reference = { products: Product[]; policies: Policy[]; screens: Screen[]; rate_notices: RateNotice[] };
 

@@ -10,6 +10,7 @@ import { calculate } from './home-chat.jsx';
 import { ANSWERS, live } from './live.js';
 import { FAVORITES, MENU, SCREEN_TITLES, quickRoute } from './app-nav.js';
 import './app-home.css';
+import emblem from './assets/im-emblem.png';
 
 const PERSONA = 'park', MODEL = 'haiku_api';
 const { data } = PERSONAS[PERSONA], bank = homeBank[PERSONA];
@@ -64,6 +65,9 @@ const BackIcon = () => <Icon d={<path d="M15 5l-7 7 7 7" />} />;
 const CloseIcon = () => <Icon d={<path d="M6 6l12 12M18 6L6 18" />} />;
 const MicIcon = () => <Icon d={<><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></>} />;
 const SendIcon = () => <Icon d={<path d="M12 19V5M6 11l6-6 6 6" />} />;
+const ResetIcon = () => <Icon size={16} d={<><path d="M4 12a8 8 0 1 0 2.3-5.6" /><path d="M4 4v4h4" /></>} />;
+const Signal = () => <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true">{[0, 1, 2, 3].map(i => <rect key={i} x={i * 5} y={9 - i * 3} width="3" height={3 + i * 3} rx="1" fill="currentColor" />)}</svg>;
+const Battery = () => <svg width="27" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4" /><rect x="2" y="2" width="20" height="9" rx="2" fill="currentColor" /><rect x="25" y="4.5" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".4" /></svg>;
 const ChevronRight = () => <Icon size={18} d={<path d="M9 6l6 6-6 6" />} />;
 const SearchIcon = () => <Icon d={<><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>} />;
 const StarIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3EC7AE" d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z" /></svg>;
@@ -254,7 +258,23 @@ function Answer({ item, onOpen, onQuestion, onSheet }) {
   </div>;
 }
 
+// 앱을 열 때 시작 화면(실제 앱 첫 화면 캡처를 따름): 초록 계열 배경이 천천히 번지고 가운데 입체 로고가 세로축으로 계속 돈다.
+// 아래 "iM뱅크 시작하기"(캡처의 흰 버튼)를 누르면 홈으로 넘어간다. 로고는 캡처에서 잘라 낸 그림이고, 같은 그림을 앞뒤로 겹쳐 두께를 낸다
+function Splash({ onDone }) {
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => { if (!leaving) return; const t = setTimeout(onDone, 450); return () => clearTimeout(t); }, [leaving, onDone]);
+  return <div className={'splash' + (leaving ? ' leaving' : '')}>
+    <div className="splash-bg" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+    <div className="splash-emblem" aria-hidden="true">
+      <div className="spin">{Array.from({ length: 9 }, (_, i) => <img key={i} src={emblem} alt="" style={{ '--z': (i - 4) * 1.6 + 'px', '--shade': i === 8 ? 1 : 0.72 + i * 0.03 }} />)}</div>
+    </div>
+    <p className="splash-copy">간편하게 시작하는 금융<b>iM뱅크</b></p>
+    <button type="button" className="splash-start" onClick={() => setLeaving(true)} autoFocus>iM뱅크 시작하기</button>
+  </div>;
+}
+
 function App() {
+  const [splash, setSplash] = useState(true);
   const field = useRef(null), endRef = useRef(null);
   const [draft, setDraft] = useState(''), [items, setItems] = useState([]), [busy, setBusy] = useState(false), [pending, setPending] = useState('');
   const [recent, setRecent] = useState(false), [drawer, setDrawer] = useState(false), [screens, setScreens] = useState([]), [sheet, setSheet] = useState(null), [focus, setFocus] = useState(false);
@@ -292,13 +312,21 @@ function App() {
     }
   }
 
+  // 처음으로: 대화·열린 화면·확인 창·입력 중인 글을 모두 지운다(발표 중 시연을 다시 시작할 때)
+  function reset() {
+    if (speech.listening) speech.toggle();
+    setItems([]); setScreens([]); setSheet(null); setDraft(''); setPending(''); setRecent(false); setDrawer(false); setBusy(false);
+  }
   const empty = items.length === 0;
   return <div className="app">
+    <div className="status" aria-hidden="true"><span>9:41</span><span><Signal /><Battery /></span></div>
+    {splash && <Splash onDone={() => setSplash(false)} />}
     <header className="top">
       <button type="button" className="icon" aria-label="전체 메뉴" onClick={() => setDrawer(true)}><MenuIcon /></button>
       <button type="button" className="balance" aria-expanded={recent} onClick={() => setRecent(v => !v)}>
         <small>{accountName(main)}</small><span><b>{won(main.balance)}</b><Chevron open={recent} /></span>
       </button>
+      {(!empty || draft) && <button type="button" className="reset" onClick={reset}><ResetIcon />처음으로</button>}
     </header>
     {recent && <section className="recent" aria-label="최근 거래">
       <ul className="txs">{mainTx.slice(0, 5).map(t => <TxRow key={t.tx_id} t={t} />)}</ul>
@@ -328,4 +356,15 @@ function App() {
   </div>;
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+// 큰 화면의 휴대폰 틀(426×898)이 창에 다 들어오게 줄이는 비율. 휴대폰 화면(600px 미만)에서는 쓰지 않는다
+const fit = () => document.documentElement.style.setProperty('--fit', String(Math.min(1, (innerHeight - 32) / 898, (innerWidth - 32) / 426)));
+fit(); addEventListener('resize', fit);
+// 휴대폰 틀 바깥의 "앱 다시 시작" 버튼(큰 화면에서만): 앱을 새로 그려 시작 화면부터 다시 보여 준다. 대화도 모두 지워진다
+function Stage() {
+  const [run, setRun] = useState(0);
+  return <>
+    <App key={run} />
+    <button type="button" className="restart" onClick={() => setRun(n => n + 1)}><ResetIcon />앱 다시 시작</button>
+  </>;
+}
+createRoot(document.getElementById('root')).render(<Stage />);

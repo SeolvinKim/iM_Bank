@@ -1300,6 +1300,12 @@
  "simulate_rate_change": {
   "paths": [
    "rate_change_pct",
+   "rate_source",
+   "rate_source.title",
+   "rate_source.source",
+   "rate_source.announced_on",
+   "rate_source.effective_on",
+   "rate_source.source_url",
    "months",
    "start_on",
    "extra_won",
