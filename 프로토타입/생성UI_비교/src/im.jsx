@@ -215,6 +215,8 @@ const show = f => (f.unit === 'won' ? num(f.value) + '원' : f.unit === 'date' ?
 // 확인 화면에 보일 인자 이름과 값. 계좌 번호(acc_…)는 내부 코드라 그 고객의 계좌 이름으로 바꾼다
 export const sheetParam = (key, value, accounts = []) => ({ label: { keyword: '검색어', from: '시작일', to: '끝일', product_id: '상품', account_id: '계좌' }[key] ?? key,
   value: key === 'account_id' ? accounts.find(a => a.account_id === value)?.product_name ?? value : value });
+// 확인 창 제목: 도구 설명문(개발용 문장) 대신 고객에게 묻는 말. 없으면 설명문 첫 문장
+const SHEET_TITLE = { W1: '자동이체를 이렇게 등록할까요?', W2: '알림을 등록할까요?', W4: '적금을 해지하면 이렇게 돼요', W5: '대출을 미리 갚으면 이렇게 돼요' };
 export function Sheet({ sheet, onClose, onNavigate, accounts }) {
   const [done, setDone] = useState(false);
   const dialogRef = useRef(null), closeRef = useRef(onClose);
@@ -234,7 +236,9 @@ export function Sheet({ sheet, onClose, onNavigate, accounts }) {
   const fields = r.fields ?? (screen ? Object.entries(r.params ?? {}).map(([key, value]) => sheetParam(key, value, accounts))
     : r.output ? [{ label: '예상 한도', value: r.output.limit, unit: 'won' }, { label: '예상 금리', value: r.output.rate, unit: 'pct' }, { label: '유효 기간', value: r.output.valid_until, unit: 'date' }] : []);
   const blocked = !sheet.ok || r.status === 'blocked';
-  const title = screen && r.fields ? `${screen.title} 조건 확인` : screen ? `${screen.title} 화면으로 이동` : tool?.description.split('.')[0] ?? sheet.name;
+  const title = screen && r.fields ? `${screen.title} 조건 확인` : screen ? `${screen.title} 화면으로 이동` : SHEET_TITLE[r.tool] ?? tool?.description.split('.')[0] ?? sheet.name;
+  // 알림 등록은 확인하면 알림서비스 화면의 '내가 만든 알림'에 담아 보여 준다
+  const alert = r.tool === 'W2' && onNavigate ? { screen_id: 'notice_settings', params: { ...r.input, threshold_won: r.input?.threshold_won ?? r.fields?.[0]?.value } } : null;
   const goLabel = screen ? (r.fields ? `${screen.title} 화면으로 이동` : '이동') : AUTH[r.auth ?? tool?.auth ?? 0];
   const modal = (
     <div className="im-sheet-backdrop" onClick={e => e.target === e.currentTarget && onClose()}>
@@ -244,11 +248,11 @@ export function Sheet({ sheet, onClose, onNavigate, accounts }) {
         {blocked && <p className="no">{r.reason ?? '은행이 받지 않은 요청: ' + (sheet.issues ?? []).join(', ')}</p>}
         {done ? (
           <>
-            <p className="ok">{screen ? `${screen.title} 화면으로 이동합니다. 약관·상품설명서 확인은 앱 가입 절차에서 진행합니다(시연).` : '승인 요청됨. 시연이라 실제로 실행하지 않는다'}</p>
+            <p className="ok">{screen ? `${screen.title} 화면으로 이동합니다. 약관·상품설명서 확인은 앱 가입 절차에서 진행합니다(시연).` : '요청을 받았어요. 시연이라 실제로 실행하지는 않아요.'}</p>
             <div className="act"><button type="button" onClick={onClose}>닫기</button></div>
           </>
         ) : (
-          <div className="act"><button type="button" onClick={onClose}>닫기</button>{!blocked && <button type="button" className="go" onClick={() => screen && onNavigate ? onNavigate({ screen_id: r.screen_id, params: r.params ?? r.input ?? {} }) : setDone(true)}>{goLabel}</button>}</div>
+          <div className="act"><button type="button" onClick={onClose}>닫기</button>{!blocked && <button type="button" className="go" onClick={() => alert ? onNavigate(alert) : screen && onNavigate ? onNavigate({ screen_id: r.screen_id, params: r.params ?? r.input ?? {} }) : setDone(true)}>{goLabel}</button>}</div>
         )}
       </div>
     </div>

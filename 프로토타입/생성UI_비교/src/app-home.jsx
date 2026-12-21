@@ -34,25 +34,44 @@ const actionLabel = a => a.name === 'open_screen'
   : ({ get_prequal: '가심사 조회', register_alert: '알림 설정 미리 보기', preview_auto_transfer: '자동이체 미리 보기',
     preview_open_installment: '적금 가입 화면으로 이동', preview_terminate: '적금 해지 미리 보기', preview_prepay: '대출 중도상환 미리 보기' })[a.name] ?? '열기';
 
-/* ── 음성 입력(STT): 브라우저 음성 인식. 말한 내용을 입력창에 채우고, 보내기는 고객이 누른다 ── */
+/* ── 음성 입력(STT): 브라우저 음성 인식. 말한 내용을 입력창에 채우고, 보내기는 고객이 누른다 ──
+   아이폰 사파리는 말이 끝나도 인식을 스스로 끝내지 않거나(onend가 안 옴), 앞 인식이 마이크를 쥔 채 남아
+   두 번째부터 시작이 안 되는 일이 있다. 그래서 ① 시작 전에 앞 인식을 끊고 ② 끝난 인식의 이벤트는 무시하고
+   ③ 마지막 말 뒤 1.5초 조용하면 앱이 끝내고 ④ 멈춤·보내기 때는 기다리지 않고 바로 끊는다 */
 function useSpeech(onText) {
   const Recognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
-  const rec = useRef(null), [listening, setListening] = useState(false), [error, setError] = useState('');
+  const rec = useRef(null), quiet = useRef(0), [listening, setListening] = useState(false), [error, setError] = useState('');
   const textRef = useRef(onText);
   textRef.current = onText;
-  useEffect(() => () => rec.current?.abort(), []);
+  // 지금 인식을 끊는다. 핸들러를 먼저 떼서 늦게 오는 결과가 보낸 뒤 입력창을 다시 채우지 않게 한다
+  function cut() {
+    clearTimeout(quiet.current);
+    const r = rec.current; rec.current = null;
+    if (r) { r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch { /* 이미 끝났다 */ } }
+    setListening(false);
+  }
+  useEffect(() => cut, []);
   function toggle() {
     if (!Recognition) return;
-    if (listening) { rec.current?.stop(); return; }
+    if (rec.current) { cut(); return; }
     const r = new Recognition();
     r.lang = 'ko-KR'; r.interimResults = true; r.continuous = false;
-    r.onresult = e => textRef.current([...e.results].map(x => x[0].transcript).join(''));
-    r.onerror = e => setError(e.error === 'not-allowed' ? '마이크 권한을 허용해 주세요.' : e.error === 'no-speech' ? '말씀을 듣지 못했어요.' : '음성 인식이 잠시 안 돼요.');
-    r.onend = () => setListening(false);
+    r.onresult = e => {
+      if (rec.current !== r) return;
+      textRef.current([...e.results].map(x => x[0].transcript).join(''));
+      clearTimeout(quiet.current);
+      quiet.current = setTimeout(() => rec.current === r && cut(), [...e.results].every(x => x.isFinal) ? 300 : 1500);
+    };
+    r.onerror = e => {
+      if (rec.current !== r || e.error === 'aborted') return;
+      setError(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? '마이크 권한을 허용해 주세요.' : e.error === 'no-speech' ? '말씀을 듣지 못했어요. 다시 눌러 말해 주세요.' : '음성 인식이 잠시 안 돼요. 다시 눌러 주세요.');
+      cut();
+    };
+    r.onend = () => { if (rec.current === r) cut(); };
     rec.current = r; setError(''); setListening(true);
-    r.start();
+    try { r.start(); } catch { cut(); setError('음성 인식이 잠시 안 돼요. 다시 눌러 주세요.'); }
   }
-  return { supported: !!Recognition, listening, error, toggle };
+  return { supported: !!Recognition, listening, error, toggle, stop: cut };
 }
 
 /* ── 아이콘: 실제 앱처럼 선 아이콘 ── */
@@ -319,6 +338,7 @@ function App() {
   async function ask(question) {
     question = question.trim();
     if (!question || busy) return;
+    speech.stop(); // 보내면 듣기를 끝낸다(아이폰에서 인식이 남아 다음 마이크가 안 되는 것을 막는다)
     // 받자마자 식별번호·비밀번호를 마스킹한다. 이후 화면·대화 기록·분류·AI 모두 마스킹한 글자만 쓴다(privacy.js)
     const masked = maskSensitive(question), privacy = privacyNotice(masked.found);
     const shown = masked.text; question = masked.forModel; // 화면에는 별표, 분류·계산·AI에는 이름표
@@ -355,7 +375,7 @@ function App() {
 
   // 처음으로: 대화·열린 화면·확인 창·입력 중인 글을 모두 지운다(발표 중 시연을 다시 시작할 때)
   function reset() {
-    if (speech.listening) speech.toggle();
+    speech.stop();
     setItems([]); setScreens([]); setSheet(null); setDraft(''); setPending(''); setDrawer(false); setBusy(false);
   }
   const empty = items.length === 0;
