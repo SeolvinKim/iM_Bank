@@ -1438,8 +1438,8 @@
    "paid_won": "기간 동안 내는 이자",
    "diff_won": "금리 그대로일 때와 차이",
    "extra_gain_won": "더 넣은 돈으로 늘어나는 이자",
-   "curve[].net_won": "변동 반영 순이자",
-   "curve[].base_net_won": "금리 그대로 순이자",
+   "curve[].net_won": "그 달 순이자·금리 변동",
+   "curve[].base_net_won": "그 달 순이자·금리 그대로",
    "next_change_on": "다음 대출 금리 변경일",
    "basis[]": "계산 기준 문장"
   },

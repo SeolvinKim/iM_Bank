@@ -232,7 +232,8 @@ whenTitle = Text("금리가 바뀌는 때와 한 달 이자 변화")
 when = Timeline(dates=simulate_rate_change(pick="events[].on", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), labels=simulate_rate_change(pick="events[].label", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), values=simulate_rate_change(pick="events[].amount_won", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), tone="orange")
 perTitle = Text("계좌별 한 달 순이자 영향 (받는 이자 증가는 +, 내는 이자 증가는 −)", "caption")
 per = KeyValue(labels=simulate_rate_change(pick="accounts[].label", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), values=simulate_rate_change(pick="accounts[].effect_won", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), unit="원")
-trend = LineChart(labels=simulate_rate_change(pick="curve[].on", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), values=simulate_rate_change(pick=["curve[].base_net_won", "curve[].net_won"], rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), names=["금리 그대로", "변동 반영"], labelUnit="날짜", shape="line", axis=true, tone="blue")
+trendTitle = Text("달마다 받는 이자 − 내는 이자 (−는 내는 이자가 더 많다는 뜻)", "caption")
+trend = LineChart(labels=simulate_rate_change(pick="curve[].on", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), values=simulate_rate_change(pick=["curve[].base_net_won", "curve[].net_won"], rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months), names=["금리 그대로", "금리 바뀌면"], labelUnit="날짜", shape="line", axis=true, tone="blue")
 rate = Slider("금리 변동 폭(%p, 가정)", -2, 2, $/rate_change_pct, 16)
 extra = Slider("수시입출금 통장에 더 넣을 돈", 0, 10000000, $/extra_won, 100)
 term = Choice(label="계산 기간", labels=["6개월", "12개월", "24개월"], values=[6, 12, 24], value=$/months)
@@ -241,7 +242,7 @@ basis = Notes(items=simulate_rate_change(pick="basis", rate_change_pct=$/rate_ch
 alertLabel = Text("다음 금리 변경일에 알림 받기")
 alert = Button(alertLabel, "primary", Event("register_alert", {kind: "date", on: simulate_rate_change(pick="next_change_on", rate_change_pct=$/rate_change_pct, extra_won=$/extra_won, months=$/months)}))
 more = FollowUps(["iM 계좌만으로 보면?", "금리가 0.5%p 내리면?", "1년 동안 이자 받은 돈이랑 낸 돈 비교해 줘"])
-root = Column([head, month1, whenTitle, when, perTitle, per, trend, rate, extra, term, sums, basis, alert, more])
+root = Column([head, month1, whenTitle, when, perTitle, per, trendTitle, trend, rate, extra, term, sums, basis, alert, more])
 </a2ui>
 
 ## payoff

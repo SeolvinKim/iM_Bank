@@ -281,6 +281,12 @@ export function repair(text, F, { args = {}, question = '', tool: selected, resu
         else c.args.push({ key: 'names', raw: names });
       }
     }
+    // 금리 곡선은 차이가 아니라 그 달의 받는 이자 − 내는 이자다. 모델이 '변동 반영'처럼 뜻이 흐린 이름을 붙이면 고객이 무슨 돈인지 모른다
+    if (c.fn === 'LineChart' && tool === 'simulate_rate_change' && /curve\[\]\.(?:base_)?net_won/.test(vals0?.raw ?? '')) {
+      const two = /base_net_won/.test(vals0.raw) && /"curve\[\]\.net_won"/.test(vals0.raw);
+      const names = two ? '["금리 그대로 · 그 달 받는−내는 이자", "금리 바뀌면 · 그 달 받는−내는 이자"]' : '["그 달 받는 이자 − 내는 이자"]';
+      if (arg('names')) arg('names').raw = names; else c.args.push({ key: 'names', raw: names });
+    }
     const group = picked?.length && norm(picked[0].pick).replace(/\.\w+$/, '');
     if (group && /^\w+_won$/.test(group) && picked.every(x => x.tool === tool && norm(x.pick).replace(/\.\w+$/, '') === group)) {
       const rest = Object.entries(result[group] ?? {}).filter(([k, v]) => typeof v === 'number' && !picked.some(x => norm(x.pick) === group + '.' + k)).map(([k]) => group + '.' + k);
