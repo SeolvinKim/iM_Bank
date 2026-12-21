@@ -66,7 +66,9 @@ function Chart(p) {
   const times = paired ? labels.map(nums) : lines.map(line => line.map((_, j) => j));
   const marks = [...new Set(times.flat())].sort((a, b) => a - b), first = marks[0], last = marks.at(-1);
   const cursor = marks.includes(hi) ? hi : null;
-  const top = Math.max(...all, tg || 0, 0), low = Math.min(...all, 0), span = top - low || 1;
+  // 0 아래 값이 있으면 위쪽도 같은 높이만큼 열어 0 기준선을 가운데에 둔다: 위는 플러스, 아래는 마이너스로 한눈에 보인다.
+  // 위쪽 값이 더 크면(잔액이 잠깐 0 아래로 가는 경우 등) 지금처럼 위쪽 값에 맞춘다
+  const low = Math.min(...all, 0), top = Math.max(...all, tg || 0, 0, -low), span = top - low || 1;
   const L = p.axis ? 46 : 0, W = 300, H = 120, x = t => ((t - first) / (last - first || 1)) * W, y = v => H - ((v - low) / span) * H;
   const base = lines.length === 1 ? nums(p.base) : [], two = base.length === n && p.shape !== 'line'; // 아래 층(넣은 돈)이 오면 두 층으로 칠한다
   const pow = 10 ** Math.floor(Math.log10(span / 4)), gap = [1, 2, 2.5, 5, 10].map(q => q * pow).find(s => span / s <= 4); // 눈금 간격: 4칸 안쪽의 딱 떨어지는 수
