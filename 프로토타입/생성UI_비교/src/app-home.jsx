@@ -321,10 +321,10 @@ function App() {
     if (!question || busy) return;
     // 받자마자 식별번호·비밀번호를 마스킹한다. 이후 화면·대화 기록·분류·AI 모두 마스킹한 글자만 쓴다(privacy.js)
     const masked = maskSensitive(question), privacy = privacyNotice(masked.found);
-    question = masked.text;
+    const shown = masked.text; question = masked.forModel; // 화면에는 별표, 분류·계산·AI에는 이름표
     const full = pending ? `${pending}\n추가로 알려준 내용: ${question}` : question, id = Date.now();
     setDraft(''); setPending(''); setBusy(true);
-    setItems(list => [...list, { id, question, privacy, status: '질문 확인 중' }]);
+    setItems(list => [...list, { id, question: shown, privacy, status: '질문 확인 중' }]);
     try {
       if (urgentRoute(question)) { update(id, { entry: { kind: 'urgent', message: '바로 신고 화면을 열었어요. 출금을 먼저 막아 주세요.' } }); open({ id: 'report', params: {} }); return; }
       const quick = !pending && quickRoute(question, data);

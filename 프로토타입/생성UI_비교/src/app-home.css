@@ -1,3 +1,5 @@
+/* 기기가 다크 모드여도 입력칸·버튼 같은 브라우저 기본 부품을 밝게 그린다(앱 화면은 밝은 테마 하나) */
+:root{color-scheme:light}
 /* 발표용 iM뱅크 앱 화면. 값은 설계/디자인시스템.html(실제 iM뱅크 앱 측정)과 같다. 그라데이션·빛나는 그림자 없음, 버튼은 평평한 채움 */
 :root{--mint:#00A18E;--mint-tint:#F1F7F6;--ink:#1A1A1A;--text:#303030;--sub:#666868;--label:#8A8F8D;--btn:#F2F4F3;--btn-ink:#353837;--line:#E3E5E4;--surface:#F5F8F9;--band:#EBEEEF;--search:#F2F5F6;--hint:#818485;--asset-bg:#F0F7F5;--bad:#D6453D;--ease:cubic-bezier(0.23,1,0.32,1)}
 *{box-sizing:border-box}
@@ -241,7 +243,7 @@ button{font:inherit;color:inherit}
 .payees .last{flex:none}
 .avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--mint-tint);color:var(--mint);font-weight:700;flex:none}
 .amount{display:flex;align-items:baseline;gap:6px;border-bottom:2px solid var(--ink);padding:4px 0}
-.amount input{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:26px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
+.amount input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:26px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
 .amount input::placeholder{font-size:20px;font-weight:400;color:var(--label)}
 .amount span{font-size:20px;color:var(--ink)}
 .quick{display:flex;gap:8px;margin:12px 0 8px;flex-wrap:wrap}

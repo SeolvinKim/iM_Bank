@@ -20,7 +20,7 @@ const fallback = () => ask('이 질문에 바로 답하기 어려워요. 확인�
 
 // AI로 보내기 직전 한 번 더 마스킹한다(규칙은 privacy.js 한곳에서 관리)
 export function sanitizeQuestionForModel(question) {
-  return maskSensitive(question).text;
+  return maskSensitive(question).forModel;
 }
 
 const generalSafety = /(?:분실|도난|도용|(?:보이스\s*)?피싱|스미싱|사기)\s*(?:보험(?:료)?|예방(?:법)?)/g;

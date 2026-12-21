@@ -150,7 +150,7 @@ export function apiPlugin() {
           if (req.method === 'POST' && req.url === '/run') {
             const { model, system, user: raw } = await readBody(req), m = MODELS[model];
             if (!m || typeof system !== 'string' || typeof raw !== 'string') return json(res, { error: '모델 또는 지시문이 잘못됐다' }, 400);
-            const user = maskSensitive(raw).text; // 앱을 거치지 않은 요청도 식별번호·비밀번호는 AI로 넘기지 않는다
+            const user = maskSensitive(raw).forModel; // 앱을 거치지 않은 요청도 식별번호·비밀번호는 AI로 넘기지 않는다
             res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache');
             const t0 = Date.now(), line = o => res.write(JSON.stringify(o) + '\n');
             let timedOut = false;

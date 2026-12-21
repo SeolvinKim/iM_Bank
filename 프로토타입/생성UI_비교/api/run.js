@@ -15,7 +15,7 @@ export async function POST(request) {
     return Response.json({ error: '모델 또는 지시문이 잘못됐다' }, { status: 400 });
   }
   const key = process.env.ANTHROPIC_API_KEY;
-  const user = maskSensitive(raw).text;
+  const user = maskSensitive(raw).forModel;
   const enc = new TextEncoder(), t0 = Date.now();
   const body$ = new ReadableStream({
     async start(controller) {
