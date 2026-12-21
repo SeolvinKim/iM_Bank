@@ -388,6 +388,10 @@
    "current_rent_won": "지금 월세",
    "jeonse_monthly_won": "가정한 대출액 기준 전세 월 부담",
    "policy_available": "지역·연령 조건 해당",
+   "policy.name": "지원 이름",
+   "policy.rate_pct": "지원 후 내가 내는 금리",
+   "policy.jeonse_monthly_won": "지원 시 전세 월 부담",
+   "policy.saving_monthly_won": "지원 시 월세보다 덜 드는 돈",
    "basis[]": "비교 기준 문장"
   },
   "params": [
