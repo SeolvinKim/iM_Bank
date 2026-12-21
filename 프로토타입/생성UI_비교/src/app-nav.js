@@ -63,7 +63,8 @@ export function quickRoute(question, data) {
     const payee = payeeOf(q, data.payees), amount = wonOf(q);
     return { screen: 'transfer', params: { payee_id: payee?.payee_id, amount } };
   }
-  if (/잔액|잔고|전체\s*계좌|내\s*계좌|통장에\s*얼마/.test(q)) return { screen: 'accounts', params: {} };
+  // 금융사를 고르거나 합계를 묻는 잔액 질문은 화면 열기가 아니라 금융사별 합계 계산(sum_balances)으로 보낸다
+  if (/잔액|잔고|전체\s*계좌|내\s*계좌|통장에\s*얼마/.test(q)) return /은행|뱅크|카드|증권|총|합|모두|전부|마다|별로|(?:^|\s)너|여기/.test(q) ? null : { screen: 'accounts', params: {} };
   if (/거래\s*내역|입출금\s*내역|쓴\s*내역/.test(q)) return { screen: 'tx_history', params: {} };
   if (/마이\s*데이터|다른\s*은행/.test(q) && /보여|열어|모아/.test(q)) return { screen: 'mydata', params: {} };
   return null;

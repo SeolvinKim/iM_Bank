@@ -10,6 +10,8 @@ test('기존 기능 바로 이동: 이체·잔액·거래내역·자동이체', 
   assert.equal(quickRoute('김민수 45,000원 이체해줘', data).params.payee_id, 'py_1003');
   assert.deepEqual(quickRoute('즉시이체', data), { screen: 'transfer', params: { payee_id: undefined, amount: undefined } });
   assert.equal(quickRoute('잔액 보여줘', data).screen, 'accounts');
+  assert.equal(quickRoute('신한은행 잔액 얼마야?', data), null, '금융사를 고른 잔액 질문은 합계 계산으로 보낸다');
+  assert.equal(quickRoute('너한테 있는 잔액 총 얼마야?', data), null);
   assert.equal(quickRoute('거래내역', data).screen, 'tx_history');
   assert.equal(quickRoute('자동이체 목록 보여줘', data).screen, 'standing_orders');
   assert.equal(quickRoute('이체 한도 알려줘', data).screen, 'transfer_limit');

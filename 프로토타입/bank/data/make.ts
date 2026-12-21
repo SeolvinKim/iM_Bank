@@ -22,7 +22,7 @@ const at = (month: string, day: number, hh = 9) => month + '-' + pad(day) + 'T' 
 
 // ---------- 고객 3명. 한 사람의 1년 치 거래를 아래 생성기 하나로 만든다 ----------
 // 김: 대구 29세. 조금 여유, 카드 실적이 모자라고 신용대출이 있다 (처음부터 있던 고객. 숫자가 바뀌지 않게 난수 순서를 지킨다)
-// 박: 대구 34세. 빠듯하다. 구독·배달·카페가 많고 월세가 월급 이틀 전에 나간다. 발표 고객 '박종호'(2026-12-15부터 화면에는 이 고객 한 명만 쓴다)
+// 박: 대구 32세. 빠듯하다. 구독·배달·카페가 많고 월세가 월급 이틀 전에 나간다. 발표 고객 '박종호'(2026-12-15부터 화면에는 이 고객 한 명만 쓴다)
 // 이: 경북 경산 26세. 사회초년생, 저축이 많고 대출이 작다. 대구시 정책 지역 밖이다
 type Shop = [name: string, category: string, lo?: number, hi?: number];
 type Flow = { day: number; dir: 'in' | 'out'; amount: number; memo: string; tx_type: Transaction['tx_type']; counterparty?: string; hh?: number; from?: string };
@@ -163,7 +163,7 @@ const park = (() => {
   const LOAN_BAL = 20_000_000, LOAN_RATE = 7.4, LOAN_INTEREST = Math.round(LOAN_BAL * LOAN_RATE / 100 / 12), INS_MONTHLY = 300_000, INS_PAID = 13;
   const SUBS: [number, string, number][] = [[5, '넷플릭스', 17_000], [8, '유튜브 프리미엄', 14_900], [12, '쿠팡와우', 7_890], [18, '멜론', 10_900], [21, '디즈니플러스', 9_900]];
   return makePersona({
-    seed: 20261128, customer: { customer_id: C, name: '박종호', birth_date: '1992-06-02', address: { sido: '대구광역시', sigungu: '달서구' }, job_type: 'employee' },
+    seed: 20261128, customer: { customer_id: C, name: '박종호', birth_date: '1994-06-02', address: { sido: '대구광역시', sigungu: '달서구' }, job_type: 'employee' },
     dem: DEM, chk: 'card_1001', crd: 'card_1002',
     flows: [
       { day: 2, dir: 'out', amount: 69_000, memo: 'KT 통신요금', tx_type: 'cms', counterparty: 'KT' },
@@ -208,6 +208,7 @@ const park = (() => {
       acct(DEM, C, 'demand', 'iM 주거래통장', '2018-05-14', 2_630_000, '508-****-7781'), acct(INS, C, 'installment', INSTALL, '2025-11-26', INS_MONTHLY * INS_PAID, '508-****-7792', 'prd_ins'),
       acct(DEP, C, 'deposit', 'iM 정기예금(가상)', '2025-09-15', 2_000_000, '508-****-7803', 'prd_dep'),   // 18개월. 반년 안에 만기(금리 변동의 재예치 장면)
       acct(LOAN, C, 'loan', CREDIT, '2025-03-10', LOAN_BAL, '508-****-7814', 'prd_credit'),
+      acct('acc_1005', C, 'pension', 'iM 연금저축(가상)', '2015-03-02', 30_000_000, '508-****-7825'),   // 연금저축(12-21: 2.6억은 30대 납입 한도 연 1,800만 원으로 불가능해 현실 금액으로). 55세 전엔 못 꺼내 어떤 계산에도 안 들어간다
     ],
     details: {
       deposit: [{ account_id: INS, monthly_amount: INS_MONTHLY, paid_count: INS_PAID, total_count: 24, base_rate: 3.0, pref_rate_applied: 3.6,

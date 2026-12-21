@@ -7,7 +7,7 @@ import { PERSONAS, SCENARIOS, TOOLS } from '../../bank/load.ts';
 import { situationOf } from '../../bank/situation.ts';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { homeBank, homePrompt, lookupHome, resolveHomeRoute, sanitizeQuestionForModel, urgentRoute } from './home-route.js';
+import { OUT_OF_SCOPE, homeBank, homePrompt, lookupHome, resolveHomeRoute, sanitizeQuestionForModel, urgentRoute } from './home-route.js';
 
 // Node에서도 앱과 같은 JSX·CSS·카탈로그를 읽어 실제 수리기와 파서를 검사한다.
 const server = await createServer({ configFile: false, server: { middlewareMode: true, watch: null, ws: false }, optimizeDeps: { noDiscovery: true } });
@@ -321,14 +321,15 @@ test('이전 우회 도구 넷도 모델을 한 번 호출하고 모델이 고�
   }
 });
 
-test('성과급 원문 캐시는 김→박에서 현재 금액과 계좌를 사용하고 이는 새로 생성한다', async () => {
+test('성과급 원문 캐시는 같은 상황이면 다시 쓰고, 연금저축 문구가 더해진 박과 상황이 다른 이는 새로 생성한다', async () => {
   const cache = new Map(), raw = '<a2ui>\nsurface("new")\nhead = Stat(label="배분", value=split_bonus("allocation.year_gain_won"))\nctl = Split("split_bonus")\nroot = Column([head, ctl])\n</a2ui>';
   let calls = 0;
   const ask = (who, bonus_won, output = raw) => calculate({tool:'split_bonus', args:{bonus_won}}, '성과급 배분', who, 'haiku', async (_, __, ___, emit) => { calls++; emit(output); return {}; }, answers, () => {}, cache);
   assert.ok((await ask('kim', 600_000, '쓰레기')).fallbackUsed);
   assert.equal(cache.size, 0);
   const kim = await ask('kim', 600_000), park = await ask('park', 900_000);
-  assert.equal(calls, 2); assert.equal(park.reused, true);
+  assert.equal(calls, 3); assert.ok(!park.reused);   // 박은 '연금저축은 계산에서 뺌'이 더해져 상황이 다르다
+  assert.equal((await ask('kim', 700_000)).reused, true); assert.equal(calls, 3);
   assert.equal([...cache.values()][0], raw);
   assert.deepEqual(JSON.parse([...cache.keys()][0]), ['haiku','split_bonus', situationOf('split_bonus', calculationFor('kim', kim.route).result)]);
   for (const [who, screen, amount] of [['kim',kim,600_000],['park',park,900_000]]) {
@@ -340,7 +341,7 @@ test('성과급 원문 캐시는 김→박에서 현재 금액과 계좌를 사�
     assert.equal(args.amount_won, amount);
     assert.equal(homeBank[who].call('preview_prepay',args).result.status,'needs_approval');
   }
-  assert.ok(!(await ask('lee', 900_000)).reused); assert.equal(calls, 3);
+  assert.ok(!(await ask('lee', 900_000)).reused); assert.equal(calls, 4);
 });
 
 test('카페 지출에는 항목 공통 자동이체 버튼을 현재 카테고리로 연결한다', () => {
@@ -400,10 +401,10 @@ test('여러 줄 식, 따옴표 자식 이름, 빠진 surface를 고쳐 화면�
   assert.deepEqual(components(b.text).find(p => p.id === 'root').children.slice(0, 2), ['stat', 'k_mix']);
 });
 
-test('정답 화면 24개는 수리기가 빼거나 바꾸지 않는다', async () => {
+test('정답 화면 25개는 수리기가 빼거나 바꾸지 않는다', async () => {
   const { repair } = await import('./repair.js');
   const F = JSON.parse(readFileSync(new URL('../../../설계/catalog/fields.json', import.meta.url), 'utf8'));
-  assert.equal(Object.keys(answers).length, 24);
+  assert.equal(Object.keys(answers).length, 25);
   for (const [id, text] of Object.entries(answers)) {
     const { text: fixed, diag } = repair(text, F);
     assert.deepEqual([diag.dropped, diag.unquoted, diag.surfaced, diag.renamed], [[], 0, 0, 0], id); // 정답 라벨은 별칭이라 바꾸지 않는다
@@ -415,7 +416,7 @@ test('정답 화면 24개는 수리기가 빼거나 바꾸지 않는다', async 
 
 test('상황 요약: 박의 이번 달 속도 경고와 우대조건 모두 충족은 숫자 없이 알린다', () => {
   const sit = (who, tool) => situationOf(tool, calculationFor(who, { tool, args: {} }).result);
-  assert.deepEqual(sit('park', 'project_balance'), ['월급 전에 잔액 부족', '평소 속도면 월급까지 잔액 여유']); // 기본은 이번 달 속도, 평소 속도는 결론이 다를 때만
+  assert.deepEqual(sit('park', 'project_balance'), ['월급 전에 잔액 부족', '평소 속도면 월급까지 잔액 여유', '지금 꺼낼 수 없는 연금저축은 계산에서 뺌']); // 기본은 이번 달 속도, 평소 속도는 결론이 다를 때만
   assert.ok(!sit('kim', 'project_balance').includes('월급 전에 잔액 부족'));
   const keep = imPrompt({ tool: 'project_balance' });
   assert.match(keep, /'월급 전에 잔액 부족'이 있으면/);
@@ -668,4 +669,37 @@ test('시연 점검(12-15): 전후 금리, 폰·성과급 되묻기, 목록·빈
   const html = renderToStaticMarkup(createElement(BankSummary, { tool: 'compare_break_vs_keep', args: {}, result: br }));
   assert.match(html, /적금을 깨서 갚으면/);
   assert.doesNotMatch(html, /순금액/);
+});
+
+test('연금저축(12-17): 꺼낼 수 없어 뺀 돈은 요약 카드와 모델 화면에 알리고, 모델이 빠뜨리면 앱이 알림 상자를 붙인다', async () => {
+  const { withLocked } = await server.ssrLoadModule('/src/im.jsx');
+  const park = calculationFor('park', { tool: 'project_balance', args: {} }).result;
+  assert.match(park.locked.note, /연금저축 30,000,000원은 55세 전에는/);
+  assert.equal(calculationFor('kim', { tool: 'project_balance', args: {} }).result.locked, undefined);
+  const raw = '<a2ui>\nsurface("s")\nhead = Stat(label="쓸 수 있는 돈", value=project_balance("spendable_won"))\nroot = Column([head, more])\n</a2ui>';
+  const out = withLocked(raw, 'project_balance', park);
+  assert.match(out, /root = Column\(\[head, lockedNote, more\]\)/);
+  assert.match(out, /lockedNote = Callout\(title="연금저축은 빼고 계산했어요", text=formatString\("\$\{project_balance\(pick:'locked.note'\)\}"\), status="info"\)/);
+  assert.equal(withLocked(out, 'project_balance', park), out);   // 이미 있으면 두 번 붙이지 않는다
+  const screen = homeScreen(raw.replace('more]', 'head]'), { tool: 'project_balance', args: {} }, '월급날까지 버틸 수 있어?', {}, park);
+  assert.ok(screen.text.includes('locked.note'));
+  assert.match(imPrompt({ tool: 'project_balance' }), /locked\.note를 그대로 쓴다/);
+});
+
+test('범위 밖 질문은 앱이 정해 둔 안내 문장으로 답한다', () => {
+  const r = resolveHomeRoute('라면 맛있게 끓이는 법', JSON.stringify({ kind: 'ask', reason: 'unsupported' }), 'park');
+  assert.equal(r.kind, 'ask');
+  assert.equal(r.message, OUT_OF_SCOPE);
+  assert.match(r.message, /iM Mine/);
+});
+
+test('금융사별 잔액 합계: 말한 금융사만 받고, \'너\'는 iM뱅크로 본다', () => {
+  const calc = (q, orgs) => resolveHomeRoute(q, JSON.stringify({ kind: 'calc', tool: 'sum_balances', args: { orgs } }), 'park');
+  const both = calc('im뱅크랑 신한은행에 돈 총 얼마있지?', 'iM뱅크, 신한은행');
+  assert.equal(both.tool, 'sum_balances');
+  assert.equal(both.args.orgs, 'iM뱅크, 신한은행');
+  assert.equal(calc('너한테 내 돈 얼마 있어?', 'iM뱅크').args.orgs, 'iM뱅크', '너 = iM뱅크');
+  assert.equal(calc('여기 예금 다 합치면 얼마야?', 'iM뱅크').args.orgs, 'iM뱅크');
+  assert.equal(calc('우리은행에 얼마 있어?', '우리은행, 국민은행').args.orgs, undefined, '질문에 없는 금융사를 지어내면 버리고 전체로 계산한다');
+  assert.equal(calc('은행마다 얼마씩 있어?', 'iM뱅크').args.orgs, undefined, '너라고 부르지 않았으면 iM뱅크로 좁히지 않는다');
 });

@@ -34,6 +34,10 @@ const RULES: Record<string, (r: R) => (string | false | undefined)[]> = {
     r.rate_source && '최근 발표된 금리 변동 적용(출처·발표일 있음)',
     r.rate_change_pct > 0 ? '금리 인상 가정' : r.rate_change_pct < 0 ? '금리 인하 가정' : '금리 변동 없음 가정',
     r.diff_won < 0 ? '받는 이자 − 내는 이자 감소' : r.diff_won > 0 ? '받는 이자 − 내는 이자 증가' : '받는 이자 − 내는 이자 변동 없음'],
+  sum_balances: r => [!r.orgs.length ? '보여 줄 계좌 없음' : r.orgs.length > 1 ? '여러 금융사 합계' : '한 금융사 합계',
+    r.orgs.some((g: R) => g.via === 'mydata') && '다른 금융사 계좌 포함(마이데이터)', r.loan_won > 0 && '대출 있음',
+    r.missing.some((m: R) => m.reason === 'no_account') && '물은 금융사 중 연결된 계좌가 없는 곳 있음', r.missing.some((m: R) => m.reason !== 'no_account') && '연결하지 않았거나 조회하지 못한 금융사 있음'],
   check_card_target: r => [r.met_now ? '이번 달 카드 실적 충족' : r.counts ? '이번 달 실적 충족 시 우대조건 달성' : '이번 달 실적을 채워도 우대조건 미달'],
 };
-export const situationOf = (tool: string, result: unknown): string[] => (RULES[tool]?.(result as R) ?? []).filter((x): x is string => !!x);
+// 연금저축처럼 못 꺼내는 돈을 뺐으면 어느 도구든 이 낱말을 붙인다(화면이 그 사실을 알리게)
+export const situationOf = (tool: string, result: unknown): string[] => [...(RULES[tool]?.(result as R) ?? []), (result as R)?.locked && '지금 꺼낼 수 없는 연금저축은 계산에서 뺌'].filter((x): x is string => !!x);

@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseEnv } from 'node:util';
 import Anthropic from '@anthropic-ai/sdk';
+import { maskSensitive } from '../src/privacy.js';
 
 // 윈도우는 원래 경로를 쓴다. 맥·리눅스는 CLAUDE_BIN·CODEX_BIN 환경변수, 아니면 설치된 곳 중 있는 것을 쓴다
 const WIN = process.platform === 'win32';
@@ -147,8 +148,9 @@ export function apiPlugin() {
           if (req.method === 'GET' && req.url === '/models') return json(res, Object.entries(MODELS).map(([key, m]) => ({ key, label: m.label })));
 
           if (req.method === 'POST' && req.url === '/run') {
-            const { model, system, user } = await readBody(req), m = MODELS[model];
-            if (!m || typeof system !== 'string' || typeof user !== 'string') return json(res, { error: '모델 또는 지시문이 잘못됐다' }, 400);
+            const { model, system, user: raw } = await readBody(req), m = MODELS[model];
+            if (!m || typeof system !== 'string' || typeof raw !== 'string') return json(res, { error: '모델 또는 지시문이 잘못됐다' }, 400);
+            const user = maskSensitive(raw).text; // 앱을 거치지 않은 요청도 식별번호·비밀번호는 AI로 넘기지 않는다
             res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache');
             const t0 = Date.now(), line = o => res.write(JSON.stringify(o) + '\n');
             let timedOut = false;

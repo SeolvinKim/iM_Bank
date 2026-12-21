@@ -325,6 +325,7 @@
 .home-summary .t{margin-bottom:4px;font-size:16px;font-weight:700;letter-spacing:-.02em;color:var(--c)}
 .home-summary dl{display:grid;gap:6px;margin:12px 0 0;padding-top:12px;border-top:1px solid #E3E5E4;font-variant-numeric:tabular-nums}
 .home-summary dl div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px}
+.home-summary .locked{margin:12px 0 0;padding-top:12px;border-top:1px solid #E3E5E4;font-size:13px;color:#666868}
 .home-summary dt{color:#666868;font-weight:500}.home-summary dd{margin:0;font-weight:700;color:#303030;text-align:right;white-space:nowrap}
 
 /* 버튼 조건을 못 채워 꺼진 버튼과 그 이유(보조 글자색 한 줄) */

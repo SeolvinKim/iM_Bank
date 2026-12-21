@@ -21,7 +21,7 @@ export type Account = {
   account_id: Id;
   customer_id: Id;
   origin: Origin;
-  kind: 'demand' | 'deposit' | 'installment' | 'loan';
+  kind: 'demand' | 'deposit' | 'installment' | 'loan' | 'pension';   // pension: 연금저축. 55세 전엔 못 꺼내 계산(잔액·비상금·목표·금리)에 넣지 않는다
   product_id?: Id;
   product_name: string;
   opened_on: DateStr;
@@ -166,7 +166,10 @@ export type IncomeSummary = { salary_day?: number; monthly_income_won: Won; by_m
 export type SpendSummary = { fixed_won: Won; variable_avg_won: Won; surplus_won: Won; fixed_items: { label: string; amount_won: Won; source: 'standing_order' | 'card' | 'pattern' }[] };
 export type UpcomingDebits = { until: DateStr; items: { on: DateStr; label: string; amount_won: Won; from_account_id: Id }[] };
 export type PaymentSearch = { keyword: string; count: number; rows: { on: DateStr; merchant: string; amount_won: Won }[]; last_on?: DateStr; last_amount_won?: Won; pay_day?: number; next_expected_on?: DateStr };
+// 연금저축처럼 지금 꺼낼 수 없어 계산에서 뺀 돈. 화면이 '왜 이 돈은 안 셌는지' 알려 준다
+export type Locked = { won: Won; label: string; note: string };
 export type BalanceProjection = {
+  locked?: Locked;
   balance_won: Won; until: DateStr; days: number;
   debits: { on: DateStr; label: string; amount_won: Won }[]; debits_total_won: Won;
   spendable_won: Won; safe_daily_won: Won;
@@ -214,6 +217,7 @@ export type InstallmentVsSave = {   // 카드 할부로 사기와 같은 금액�
   save_fast?: { months: number; buy_on: DateStr; message: string };
 };
 export type BonusPlan = {      // 성과급 전액을 각 용도에 쓰는 비교 또는 사용자가 정한 배분 결과
+  locked?: Locked;
   bonus_won: Won;
   allocation?: { prepay_won: Won; emergency_won: Won; deposit_won: Won; max_prepay_won: Won; max_emergency_won: Won; prepay_net_won: Won; year_prepay_net_won: Won; year_gain_won: Won; can_prepay: boolean };
   yearly_per_million_won: { prepay?: Won; deposit: Won };
@@ -244,6 +248,7 @@ export type MaturityPayoff = { // 예적금 만기 돈으로 대출 만기 상�
   monthly_plan?: { needed_won: Won; capacity_won: Won; labels: string[]; capacity_display_won: Won; budget_message: string };
 };
 export type EmergencyFund = {  // 수입이 끊겨도 버티는 개월 수
+  locked?: Locked;
   monthly_spend_won: Won; demand_won: Won; deposit_won: Won; installment_won: Won; immediate_won: Won; months_demand: number; months_liquid: number; months_all: number;
   target_months: number; target_won: Won; short_won: Won; monthly_to_target_won: Won;
   status_card: { status: 'info' | 'good' | 'warn' | 'bad'; title: string; text: string };
@@ -291,6 +296,14 @@ export type RateChange = {     // 시장금리가 바뀐다고 가정할 때 iM 
   unchecked: { org_name: string; status: FetchResult['status'] }[];
   status_card: { status: 'info' | 'good' | 'warn' | 'bad'; title: string; text: string }; basis: string[];
   rate_source?: { title: string; source: string; announced_on: DateStr; effective_on: DateStr; source_url: string };   // 변동 폭을 최근 발표에서 가져왔을 때만
+};
+export type BalanceSum = {  // 금융사별 잔액 합계(T27). 연금저축은 55세 전에 못 꺼내 예금 합계에서 빼고 locked로 따로 준다
+  asked: string[];   // 고객이 말한 금융사(비면 연결된 전체)
+  orgs: { org_name: string; via: 'own' | 'mydata'; saving_won: Won; usable_won: Won; loan_won: Won; accounts: { name: string; kind: Account['kind']; balance_won: Won }[] }[];
+  missing: { org_name: string; reason: 'no_account' | 'not_linked' | 'failed' }[];   // 물었지만 보여 줄 계좌가 없는 금융사
+  saving_won: Won; usable_won: Won; loan_won: Won;
+  status_card: { status: 'info' | 'good' | 'warn' | 'bad'; title: string; text: string }; basis: string[];
+  locked?: Locked;
 };
 export type Preview = {
   tool: string;

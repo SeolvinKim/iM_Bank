@@ -9,19 +9,21 @@ button{font:inherit;color:inherit}
 /* 앱 틀: 휴대폰 너비. 큰 화면에서는 가운데 한 칸 */
 .app{position:relative;max-width:430px;height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column;overflow:hidden}
 /* 큰 화면(발표 노트북)에서는 아이폰 틀: 검은 테두리 + 둥근 모서리 + 위쪽 상태 표시줄과 다이내믹 아일랜드.
-   상태 표시줄 높이(--safe-top)만큼 머리줄과 덮개 화면(메뉴·이동 화면)을 내린다 */
-.app{--safe-top:0px}
+   상태 표시줄 높이(--safe-top)만큼 머리줄과 덮개 화면(메뉴·이동 화면)을 내린다.
+   아래는 실제 아이폰처럼 홈 막대 자리(--safe-bottom 34px)를 비워 입력창·버튼이 둥근 모서리에 가리지 않게 한다 */
+.app{--safe-top:0px;--safe-bottom:0px}
 .app>.status{display:none}
-@media (min-width:600px){
+@media (min-width:480px){
   /* 화면은 iPhone 16 Pro와 같은 402×874pt. 테두리 12px를 더해 426×898로 늘 같은 크기로 그리고,
      창이 작으면 휴대폰 전체를 통째로 줄인다(--fit, app-home.jsx가 창 크기로 계산). 안쪽 배치는 실제 폰과 같다 */
   body{overflow:hidden;height:100dvh}
-  .app{--safe-top:54px;position:fixed;left:50%;top:50%;width:426px;height:898px;max-width:none;margin:0;transform:translate(-50%,-50%) scale(var(--fit,1));border:12px solid #0B0B0B;border-radius:66px;box-shadow:0 0 0 2px #2A2A2A,0 24px 60px rgba(0,0,0,.18)}
+  .app{--safe-top:54px;--safe-bottom:34px;position:fixed;left:50%;top:50%;width:426px;height:898px;max-width:none;margin:0;transform:translate(-50%,-50%) scale(var(--fit,1));border:12px solid #0B0B0B;border-radius:66px;box-shadow:0 0 0 2px #2A2A2A,0 24px 60px rgba(0,0,0,.18)}
   .app>.status{display:flex;position:absolute;z-index:70;top:0;left:0;right:0;height:var(--safe-top);align-items:center;justify-content:space-between;padding:6px 34px 0 40px;font-size:16px;font-weight:700;color:var(--ink);pointer-events:none}
   .app>.status::before{content:"";position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000}
   .app>.status span:last-child{display:flex;gap:5px;align-items:center}
   .app>.top{padding-top:calc(8px + var(--safe-top))}
-  .app>.menu,.app>.screen{top:var(--safe-top)}
+  .app>.menu,.app>.screen{top:var(--safe-top);bottom:var(--safe-bottom)}
+  .app::after{content:"";position:absolute;z-index:80;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#000;pointer-events:none}
 }
 /* 확인 창은 휴대폰 틀 안에서만 어둡게 한다 */
 .app .im-sheet-backdrop{position:absolute}
@@ -44,8 +46,6 @@ button{font:inherit;color:inherit}
 .balance small{font-size:13px;color:var(--sub)}
 .balance span{display:flex;align-items:center;gap:2px;color:var(--ink)}
 .balance b{font-size:20px;font-weight:700;letter-spacing:-.02em}
-.recent{margin:0 16px 8px;padding:4px 16px 14px;border-radius:16px;background:var(--surface);flex:none}
-.recent .link{margin-top:6px}
 
 /* 거래 목록 */
 .txs{list-style:none;margin:0;padding:0}
@@ -60,11 +60,49 @@ button{font:inherit;color:inherit}
 
 /* 대화 */
 .chat{flex:1;overflow-y:auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:22px;overscroll-behavior:contain}
-.chat.empty{justify-content:center}
+.chat.empty{justify-content:center;overflow:hidden}
 .hello{padding:0 8px 40px}
+.hello .brand{display:block;margin:0 0 6px;font-size:15px;font-weight:700;color:var(--mint)}
 .hello p{margin:0;font-size:20px;color:var(--sub)}
 .hello h1{margin:2px 0 12px;font-size:26px;font-weight:700;letter-spacing:-.03em;color:var(--ink);line-height:1.3}
 .hello small{font-size:14px;color:var(--label)}
+.chat.empty .hello{padding-bottom:8px;text-align:center}
+/* 첫 화면 큰 마이크와 아우라(사용자 요청 2026-12-17). 색은 시작 화면과 같은 iM 민트 계열만 쓴다 */
+.orb-wrap{position:relative;display:grid;justify-items:center;width:280px;margin:0 auto;padding-top:56px}
+/* 아우라: 크기·위치·속도가 제각각인 덩어리들이 모양(border-radius)을 바꾸며 떠다녀 비정형으로 번진다 */
+.aura{position:absolute;left:50%;top:131px;width:360px;height:360px;margin:-180px 0 0 -180px;filter:blur(24px);pointer-events:none;animation:auraSpin 23s linear infinite}
+.aura i{position:absolute;opacity:.9;animation:morph 7s ease-in-out infinite alternate,drift 9s ease-in-out infinite alternate}
+.aura i:nth-child(1){width:46%;height:40%;left:28%;top:30%;background:#00D4B4;animation-duration:5.3s,7.1s}
+.aura i:nth-child(2){width:52%;height:36%;left:4%;top:12%;background:#7FD8C4;animation-duration:6.7s,8.3s;animation-delay:-2s,-1s}
+.aura i:nth-child(3){width:40%;height:54%;right:2%;top:24%;background:#5CE6F0;animation-duration:4.9s,10.1s;animation-delay:-3s,-4s}
+.aura i:nth-child(4){width:58%;height:30%;left:18%;bottom:6%;background:#E8F7A8;animation-duration:7.9s,6.1s;animation-delay:-1s,-2.5s}
+.aura i:nth-child(5){width:26%;height:30%;left:8%;bottom:20%;background:#00A18E;animation-duration:5.9s,7.7s;animation-delay:-4s,-3s}
+/* 퍼지는 물결도 둥글지 않게 일렁이며 번진다 */
+.ripple{position:absolute;left:50%;top:131px;width:150px;height:150px;margin:-75px 0 0 -75px;border:2px solid #2FF0D0;background:rgba(0,212,180,.08);opacity:0;pointer-events:none;animation:ripple 3s ease-out infinite}
+.ripple:nth-of-type(1){border-radius:46% 54% 58% 42% / 52% 44% 56% 48%}
+.ripple:nth-of-type(2){border-radius:58% 42% 47% 53% / 43% 57% 45% 55%;animation-delay:-1s}
+.ripple:nth-of-type(3){border-radius:41% 59% 52% 48% / 57% 41% 59% 43%;animation-delay:-2s}
+/* 네온 마이크: 밝은 민트 중심에서 테두리로 진해지고, 바깥으로 민트 빛이 번진다 */
+.orb{position:relative;z-index:1;width:150px;height:150px;border:0;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;display:grid;place-items:center;color:#fff;
+  background:radial-gradient(circle at 50% 45%,rgba(0,232,194,.62) 0%,rgba(0,201,168,.68) 45%,rgba(0,161,142,.78) 80%,rgba(0,110,99,.85) 100%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px); /* 살짝 비쳐 뒤의 아우라가 보인다 */
+  box-shadow:inset 0 0 0 3px #7DFFEA,inset 0 0 14px 4px rgba(0,255,214,.7),0 0 0 2px #00F0C8,0 0 16px 4px #00F0C8,0 0 42px 12px rgba(0,230,190,.7);
+  animation:neon 2.4s ease-in-out infinite alternate;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+.orb svg{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #7DFFEA)}
+.orb:active{transform:scale(.96)}
+.orb:focus-visible{outline:3px solid #0B4A4D;outline-offset:6px}
+.orb-hint{position:relative;margin:56px 0 0;font-size:14px;font-weight:500;color:var(--sub)}
+.orb-wrap.on .aura{animation-duration:8s}
+.orb-wrap.on .aura i{animation-duration:2s,3s}
+.orb-wrap.on .ripple{animation-duration:1.6s}
+.orb-wrap.on .ripple:nth-of-type(2){animation-delay:-.53s}.orb-wrap.on .ripple:nth-of-type(3){animation-delay:-1.06s}
+.orb-wrap.on .orb{animation-duration:.8s}
+.orb-wrap.on .orb-hint{color:#00A18E}
+@keyframes auraSpin{to{transform:rotate(360deg)}}
+@keyframes morph{0%{border-radius:42% 58% 63% 37% / 41% 44% 56% 59%;transform:scale(.85) rotate(0)}50%{border-radius:63% 37% 45% 55% / 58% 62% 38% 42%}100%{border-radius:35% 65% 52% 48% / 64% 36% 64% 36%;transform:scale(1.25) rotate(50deg)}}
+@keyframes drift{0%{translate:-10% 6%}50%{translate:8% -9%}100%{translate:-4% 11%}}
+@keyframes ripple{0%{transform:scale(1) rotate(0);opacity:.8}100%{transform:scale(2.15) rotate(35deg);opacity:0}}
+@keyframes neon{0%{box-shadow:inset 0 0 0 3px #7DFFEA,inset 0 0 12px 3px rgba(0,255,214,.6),0 0 0 2px #00F0C8,0 0 12px 3px #00F0C8,0 0 32px 8px rgba(0,230,190,.55)}100%{box-shadow:inset 0 0 0 3px #B8FFF3,inset 0 0 18px 6px rgba(0,255,214,.85),0 0 0 2px #2CFFD9,0 0 24px 7px #00F0C8,0 0 64px 20px rgba(0,230,190,.8)}}
+@media (prefers-reduced-motion:reduce){.aura,.aura i,.ripple,.orb{animation:none}}
 .turn{display:grid;gap:12px}
 .q{justify-self:end;max-width:85%;margin:0;padding:10px 14px;border-radius:16px 16px 4px 16px;background:var(--mint-tint);color:var(--ink);font-weight:500}
 .answer{display:grid;gap:10px}
@@ -80,7 +118,7 @@ button{font:inherit;color:inherit}
 @keyframes pulse{50%{opacity:.5}}
 
 /* 입력창 */
-.composer{flex:none;padding:8px 12px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:grid;gap:8px}
+.composer{flex:none;padding:8px 12px calc(12px + max(env(safe-area-inset-bottom), var(--safe-bottom)));background:#fff;border-top:1px solid var(--line);display:grid;gap:8px}
 .examples{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
 .examples::-webkit-scrollbar{display:none}
 .pending,.hear{margin:0;font-size:13px;color:var(--sub)}
@@ -106,7 +144,7 @@ button{font:inherit;color:inherit}
 .menu-quick{list-style:none;margin:0;padding:14px 12px 18px;display:grid;grid-template-columns:repeat(4,1fr)}
 .menu-quick li+li{border-left:1px solid var(--line)}
 .menu-quick button{width:100%;display:grid;justify-items:center;gap:6px;border:0;background:none;padding:4px 0;font-size:15px;color:var(--text);cursor:pointer}
-.menu-quick svg{color:var(--mint)}
+.menu-quick svg{display:block}
 .menu-search{display:flex;align-items:center;gap:10px;margin:0 20px;height:52px;padding:0 16px;border-radius:14px;background:var(--search);color:var(--ink)}
 .menu-search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink)}
 .menu-search input::placeholder{color:var(--hint)}
@@ -121,7 +159,7 @@ button{font:inherit;color:inherit}
 .menu-tabs button{flex:none;height:40px;padding:0 14px;border:0;border-radius:999px;background:none;font-size:15px;color:#5B5E5D;cursor:pointer;white-space:nowrap}
 .menu-tabs button[aria-selected=true]{background:var(--mint);color:#fff;font-weight:700}
 .menu-sec{padding:28px 20px 8px}
-.menu-sec h2{margin:0 0 6px;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:20px;font-weight:700;color:var(--ink)}
+.menu-sec h2{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:20px;font-weight:700;color:var(--ink)}
 .menu-sec>ul,.menu-sub,.menu-hits{list-style:none;margin:0;padding:0}
 .menu-row{width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;border:0;background:none;padding:0;text-align:left;font-size:17px;color:var(--text);cursor:pointer}
 .menu-row svg{color:#868988}
@@ -171,7 +209,7 @@ button{font:inherit;color:inherit}
 .bar{display:flex;align-items:center;gap:2px;padding:6px;flex:none}
 .bar h2{flex:1;margin:0;font-size:19px;font-weight:500;color:var(--ink);letter-spacing:-.01em}
 .scr-body{flex:1;overflow-y:auto;position:relative}
-.scr-pad{padding:8px 20px 24px;display:grid;gap:22px;min-height:100%;align-content:start}
+.scr-pad{padding:8px 20px 24px;display:flex;flex-direction:column;gap:22px;min-height:100%}
 .scr-pad h3{margin:0 0 8px;font-size:16px;font-weight:700;color:var(--ink)}
 .box{padding:18px;border-radius:16px;background:var(--surface);display:grid;gap:4px}
 .lab{font-size:13px;color:var(--sub)}
@@ -208,7 +246,7 @@ button{font:inherit;color:inherit}
 .amount span{font-size:20px;color:var(--ink)}
 .quick{display:flex;gap:8px;margin:12px 0 8px;flex-wrap:wrap}
 .bottom{position:sticky;bottom:0;padding:8px 0 4px;background:#fff;margin-top:auto}
-.done{justify-items:center;text-align:center;padding-top:80px}
+.done{align-items:center;text-align:center;padding-top:80px}
 .done .big{margin:0;font-size:22px;line-height:1.45;color:var(--ink)}
 .done .big b{font-size:28px}
 .done .btn{margin-top:40px}
@@ -221,6 +259,58 @@ button{font:inherit;color:inherit}
 .sheet .act{display:flex;gap:8px;margin-top:20px}
 .sheet .act .gray{flex:1}.sheet .act .primary{flex:2}
 .filter{margin-bottom:-12px}
+
+/* 예적금 가입·대출 신청·상담예약·알림·이벤트·인증보안 (app-screens.jsx). 버튼·색은 위 값 그대로 */
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;counter-reset:s}
+.steps li{flex:1;counter-increment:s;padding-top:10px;border-top:3px solid var(--line);font-size:13px;color:var(--label)}
+.steps li::before{content:counter(s) ". "}
+.steps li.past{border-color:var(--mint);color:var(--sub)}
+.steps li.on{border-color:var(--mint);color:var(--ink);font-weight:700}
+.prd-head{display:grid;gap:2px;padding:4px 0}
+.prd-name{margin:0;font-size:22px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.rate{margin:6px 0 0;font-size:16px;color:var(--ink)}.rate b{font-size:26px;font-weight:700;color:var(--mint);letter-spacing:-.02em}
+.list .plus{color:var(--mint)}
+.cap.dark{color:var(--text);font-size:14px;line-height:1.55}
+.lead{margin:0;font-size:17px;color:var(--ink)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;min-height:46px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:15px;color:var(--text);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{border-color:var(--mint);background:var(--mint-tint);color:var(--mint);font-weight:700}
+.chip.on{border-color:var(--mint);background:var(--mint-tint);color:var(--mint);font-weight:700}
+.bottom.two{display:flex;gap:8px}.bottom.two .gray{flex:1}.bottom.two .primary{flex:2}
+.box.limit dl{margin:10px 0 0;display:grid;gap:6px}
+.box.limit dl div{display:flex;justify-content:space-between;font-size:15px}.box.limit dt{color:var(--sub)}.box.limit dd{margin:0;color:var(--ink);font-weight:500}
+.agree{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.agree button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:0;text-align:left;font:inherit;cursor:pointer;color:var(--text)}
+.agree-all{padding:16px!important;background:var(--surface)!important;font-size:17px}.agree-all b{color:var(--ink)}
+.agree ul{list-style:none;margin:0;padding:6px 16px 10px}
+.agree li{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.agree li button{flex:1}
+.agree .see{font-size:13px;color:var(--label);text-decoration:underline;text-underline-offset:3px}
+.tag{flex:none;padding:3px 8px;border-radius:6px;background:var(--mint-tint);color:var(--mint);font-size:12px;font-weight:700}
+.list.docs li{align-items:center}
+.done-mark svg{width:56px;height:56px}
+.done-list{margin:24px 0 0;width:100%;display:grid;gap:10px;padding:18px;border-radius:16px;background:var(--surface);text-align:left}
+.done-list div{display:flex;justify-content:space-between;gap:12px;font-size:15px}.done-list dt{color:var(--sub)}.done-list dd{margin:0;color:var(--ink);font-weight:500;text-align:right}
+.done .cap{margin-top:14px}
+.pick.branch{margin-top:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.days button{display:grid;justify-items:center;gap:2px;padding:10px 0;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;cursor:pointer;color:var(--text)}
+.days small{font-size:12px;color:var(--label)}.days b{font-size:18px;color:var(--ink)}
+.days button[aria-pressed=true]{background:var(--mint);border-color:var(--mint)}.days button[aria-pressed=true] *{color:#fff}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slots button{min-height:46px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:15px;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px}
+.slots button small{font-size:12px}
+.slots button:disabled{background:var(--btn);color:#B4B8B8;cursor:default}
+.slots button[aria-pressed=true]{border-color:var(--mint);background:var(--mint-tint);color:var(--mint);font-weight:700}
+.toggle{flex:none;position:relative;width:50px;height:30px;border:0;border-radius:999px;background:#D5D8D7;cursor:pointer;padding:0;transition:background 160ms var(--ease)}
+.toggle i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform 160ms var(--ease)}
+.toggle.on{background:var(--mint)}.toggle.on i{transform:translateX(20px)}
+.ev-tabs{margin:0 -20px;padding:0 20px}
+.events{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.events li{display:grid;gap:4px;padding:18px;border:1px solid var(--line);border-radius:16px}
+.events b{font-size:17px;color:var(--ink);letter-spacing:-.02em}.events small{font-size:14px;color:var(--sub)}
+.ev-tag{justify-self:start;padding:2px 8px;border-radius:6px;background:var(--surface);font-size:12px;color:var(--sub)}
+.ev-date{margin-top:6px;font-size:13px;color:var(--label)}.ev-date em{font-style:normal;color:var(--mint);font-weight:700}
 
 /* ── 시작 화면 (앱을 열 때, "iM뱅크 시작하기"를 누를 때까지) ── */
 .splash{position:absolute;inset:0;z-index:60;overflow:hidden;background:#F4FBF8;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s ease}
@@ -244,9 +334,26 @@ button{font:inherit;color:inherit}
 .splash-copy b{display:block;margin-top:6px;font-size:30px;font-weight:800;color:#303030}
 @media (prefers-reduced-motion:reduce){.splash-bg i,.splash-emblem .spin{animation:none}}
 
-/* 휴대폰 틀 바깥 "앱 다시 시작" 버튼. 휴대폰 화면(600px 미만)에서는 숨긴다 */
+/* 휴대폰 틀 바깥 "앱 다시 시작" 버튼. 휴대폰 화면(480px 미만. 가장 큰 아이폰도 440px)에서는 숨긴다 */
 .restart{display:none}
-@media (min-width:600px){
+@media (min-width:480px){
   .restart{position:fixed;right:24px;bottom:24px;z-index:10;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#fff;color:var(--btn-ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
   .restart:hover{background:var(--btn)}
 }
+
+/* 발표 자료 캡처(app.html?open=…): 바탕을 비우고 다시 시작 버튼을 숨긴다 */
+.shot body{background:transparent}
+.shot .restart{display:none!important}
+
+/* 개인정보를 가렸을 때 질문 밑 안내 */
+.privacy-note{justify-self:end;max-width:85%;margin:-6px 0 0;font-size:12px;line-height:1.5;color:var(--sub);text-align:right}
+
+/* 인증센터·보안센터·고객센터·환경설정 (실제 앱 캡처: 큰 제목, 위아래 회색 줄, 줄 높이 약 56px) */
+.center h1{margin:4px 0 0;padding:6px 24px 26px;font-size:26px;font-weight:500;letter-spacing:-.03em;color:#111;border-bottom:1px solid #E5E5E5}
+.center-tiles{display:grid;grid-template-columns:1fr 1fr;padding:22px 0 26px;border-bottom:1px solid #E5E5E5}
+.center-tiles span{display:grid;justify-items:center;gap:14px;font-size:15px;color:#222}
+.center-tiles span+span{border-left:1px solid #E5E5E5}
+.center-list{list-style:none;margin:0;padding:0}
+.center-list li{border-bottom:1px solid #E5E5E5}
+.center-list li>*{width:100%;min-height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 24px;border:0;background:none;font:inherit;font-size:17px;color:#222;text-align:left}
+.center-list button{cursor:pointer}

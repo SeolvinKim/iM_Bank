@@ -852,6 +852,29 @@
       "output": "TxExplore"
     },
     {
+      "id": "T27",
+      "name": "sum_balances",
+      "call": "model",
+      "description": "금융사별 예금·대출 잔액을 모아 합계를 준다. iM 계좌와 마이데이터로 조회한 다른 금융사 계좌를 금융사마다 입출금(바로 쓸 수 있는 돈), 예금·적금, 대출로 나누고, 고객이 말한 금융사만 고르면 그곳만 더한다. 연결된 계좌가 없거나 연결하지 않은 금융사도 알려 준다. \"iM뱅크랑 신한은행에 돈 총 얼마 있어?\", \"너한테 내 돈 얼마 있어?\", \"은행마다 얼마씩 있어?\", \"대출 다 합치면 얼마야?\"에 쓴다. 연금저축은 55세 전에 꺼낼 수 없어 합계에서 빼고 따로 알린다.",
+      "reads": [
+        "R2",
+        "R7"
+      ],
+      "uses": [],
+      "inputSchema": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "orgs": {
+            "type": "string",
+            "description": "고객이 말한 금융사 이름. 여럿이면 쉼표로 잇는다. 고객이 '너', '여기', '이 은행'이라고 하면 iM뱅크다. 비우면 연결된 모든 금융사"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output": "BalanceSum"
+    },
+    {
       "id": "W1",
       "name": "preview_auto_transfer",
       "call": "button",

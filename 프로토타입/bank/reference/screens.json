@@ -42,6 +42,11 @@
     ]
   },
   {
+    "screen_id": "accounts",
+    "title": "전체계좌조회",
+    "params": []
+  },
+  {
     "screen_id": "card_bill",
     "title": "카드 청구서",
     "params": []

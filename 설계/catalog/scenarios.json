@@ -1,5 +1,5 @@
 {
-  "$comment": "평가 질문 23개(1차 6, 생활 5, 추가 5, 마이데이터 1, 간단한 질문 6)와 정답. numbers = 화면에 보여야 하는 은행 결론 값. 모양은 설계/데이터스키마.md 6장 Scenario·Expect.",
+  "$comment": "평가 질문 25개(1차 6, 생활 5, 추가 5, 마이데이터 1, 간단한 질문 6, 범용 1, 금융사별 합계 1)와 정답. numbers = 화면에 보여야 하는 은행 결론 값. 모양은 설계/데이터스키마.md 6장 Scenario·Expect.",
   "scenarios": [
     {
       "id": "safe",
@@ -1503,6 +1503,68 @@
           "tool": "W7",
           "with": {
             "screen_id": "tx_history"
+          }
+        }
+      }
+    },
+    {
+      "id": "sum",
+      "utterances": [
+        "iM뱅크랑 신한은행에 돈 총 얼마 있어?",
+        "너한테 내 돈 얼마 있어?"
+      ],
+      "personas": [
+        "kim",
+        "park",
+        "lee"
+      ],
+      "tools": [
+        "T27"
+      ],
+      "buttons": [
+        "W7"
+      ],
+      "rules": [
+        "G2"
+      ],
+      "expect": {
+        "calls": [
+          {
+            "tool": "T27"
+          }
+        ],
+        "parts": {
+          "chart": [
+            0,
+            1
+          ],
+          "slider": [
+            0,
+            0
+          ],
+          "button": [
+            1,
+            1
+          ]
+        },
+        "numbers": [
+          {
+            "path": "T27.saving_won",
+            "label": "예금 합계"
+          },
+          {
+            "path": "T27.usable_won",
+            "label": "바로 쓸 수 있는 입출금"
+          },
+          {
+            "path": "T27.loan_won",
+            "label": "갚아야 할 대출"
+          }
+        ],
+        "button": {
+          "tool": "W7",
+          "with": {
+            "screen_id": "accounts"
           }
         }
       }

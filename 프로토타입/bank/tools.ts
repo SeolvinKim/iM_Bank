@@ -1,7 +1,7 @@
-// 가짜 은행: 카탈로그 도구 31개의 구현. 숫자는 모두 여기서만 만든다. AI는 계산하지 않는다.
+// 가짜 은행: 카탈로그 도구 33개의 구현. 숫자는 모두 여기서만 만든다. AI는 계산하지 않는다.
 // 은행 API 몫(견적 T8, 가심사 T11)은 진짜 API가 오기 전까지 단순한 식으로 흉내 낸다.
-import type {
-  Account, BalanceProjection, BonusPlan, BreakCompare, CardTarget, DebitDayMove, DepositDetail, EmergencyFund, GoalPlan, HabitCut, Handoff, IncomeSummary, InstallmentVsSave, InterestFlow, LoanDetail,
+import type { Locked,
+  Account, BalanceProjection, BalanceSum, BonusPlan, BreakCompare, CardTarget, DebitDayMove, DepositDetail, EmergencyFund, GoalPlan, HabitCut, Handoff, IncomeSummary, InstallmentVsSave, InterestFlow, LoanDetail,
   MaturityPayoff, Overview, PaymentSearch, PrepayTiming, RateChange, RentShare, TxExplore,
   PersonaData, PrefCheck, PrefCondition, Prequal, Preview, Product, Quote, Reference, RentVsJeonse, SalarySplit, SpendSummary, StandingOrder, Tool, UpcomingDebits,
 } from './types.ts';
@@ -191,6 +191,7 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
       daily_spend_won: daily, points, min_balance_won: min, ...(short_on ? { short_on } : {}),
       pace: { daily_won: paceDaily, min_balance_won: pace.min, ...(pace.short_on ? { short_on: pace.short_on } : {}) },
       usual_daily_won: usualDaily, usual_points: usual.points, usual_min_balance_won: usual.min, ...(usual.short_on ? { usual_short_on: usual.short_on } : {}),
+      ...lockedNote(),
     };
   }
   function T6(a: { keyword: string; months?: number }): PaymentSearch {
@@ -342,6 +343,8 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
   // ---------- 생활 질문과 추가 질문 (2026-11-30) ----------
   const r1 = (n: number) => Math.round(n * 10) / 10;
   const sumBal = (kind: Account['kind']) => active(kind).reduce((s, x) => s + x.balance, 0);
+  // 연금저축은 55세 전엔 꺼낼 수 없어 잔액·비상금·성과급 계산에 넣지 않는다. 있으면 결과에 그 사실을 붙인다
+  const lockedNote = (): { locked?: Locked } => { const won = sumBal('pension'); return won > 0 ? { locked: { won, label: '연금저축', note: `연금저축 ${won.toLocaleString('ko-KR')}원은 55세 전에는 꺼낼 수 없어서 이 계산에 넣지 않았어요.` } } : {}; };
   const spendMonthly = () => { const s = T2(); return s.fixed_won + s.variable_avg_won; };   // 한 달에 쓰는 돈(저축은 빼고)
   const installProduct = () => { const x = ref.products.find(y => y.kind === 'installment' && y.risk === 'deposit'); if (!x) throw new InputError('적금 상품이 없다'); return x; };
   const rentOrder = () => { const o = p.standing_orders.find(x => x.status === 'active' && x.payee.includes('월세')); if (!o?.amount) throw new InputError('월세 자동이체가 없다'); return o; };
@@ -424,7 +427,7 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
     };
     const depositInterest = (amount: number) => won(amount * rate / 100 * (1 - TAX.normal));
     const unit = Math.min(1_000_000, loan?.ac.balance ?? 0), yearPrepay = yearNet(prepayAmount);
-    return { bonus_won: bonus, ...(prepay ? { prepay } : {}),
+    return { bonus_won: bonus, ...lockedNote(), ...(prepay ? { prepay } : {}),
       ...(split ? { allocation: { prepay_won: prepayAmount, emergency_won: emergencyAmount, deposit_won: depositAmount,
         max_prepay_won: Math.min(loanLimit, bonus - emergencyAmount), max_emergency_won: bonus - prepayAmount,
         prepay_net_won: prepay?.net_won ?? 0, year_prepay_net_won: yearPrepay, year_gain_won: yearPrepay + depositInterest(depositAmount), can_prepay: prepayAmount > 0 } } : {}),
@@ -533,7 +536,46 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
       ? { status: 'warn', title: '목표에 못 미쳐요', text: `${nowText} 목표 ${t}개월치까지 ${short.toLocaleString('ko-KR')}원이 더 필요해요.${insText}` }
       : { status: 'good', title: '목표를 채웠어요', text: `${nowText} 적금을 깨지 않고 목표 ${t}개월치 이상 버틸 수 있어요.` };
     return { monthly_spend_won: spend, demand_won: d, deposit_won: dp, installment_won: ins, immediate_won: now, months_demand: r1(d / spend), months_liquid: r1(now / spend), months_all: r1((now + ins) / spend),
-      target_months: t, target_won: target, short_won: short, monthly_to_target_won: ceilTo(short / 12, 10_000), status_card };
+      target_months: t, target_won: target, short_won: short, monthly_to_target_won: ceilTo(short / 12, 10_000), status_card, ...lockedNote() };
+  }
+  // 금융사별 잔액 합계. 고객이 '너'·'여기'라고 부르면 iM뱅크다(분류기도 그렇게 넘기지만 여기서 한 번 더 받는다)
+  function T27(a: { orgs?: string } = {}): BalanceSum {
+    const IM = 'iM뱅크', norm = (s: string) => s.toLowerCase().replace(/\s/g, '');
+    const alias = /^(im|im뱅크|아이엠|아이엠뱅크|대구은행|dgb|dgb대구은행|너|니|너희|니네|너네|너희은행|여기|이은행|이앱)$/;
+    const asked = [...new Set((a.orgs ?? '').split(/[,，、]/).map(s => s.trim()).filter(Boolean).map(s => (alias.test(norm(s)) ? IM : s)))];
+    type Org = BalanceSum['orgs'][number];
+    const groups = new Map<string, Org>(), add = (org: string, via: Org['via'], acc: Account) => {
+      if (acc.status !== 'active' || acc.kind === 'pension') return;
+      const g = groups.get(org) ?? { org_name: org, via, saving_won: 0, usable_won: 0, loan_won: 0, accounts: [] };
+      if (acc.kind === 'loan') g.loan_won += acc.balance; else { g.saving_won += acc.balance; if (acc.kind === 'demand') g.usable_won += acc.balance; }
+      g.accounts.push({ name: acc.product_name, kind: acc.kind, balance_won: acc.balance }); groups.set(org, g);
+    };
+    p.accounts.forEach(x => add(IM, 'own', x));
+    (p.mydata?.accounts ?? []).forEach(x => add(x.org_name, 'mydata', x));
+    const sectorOf = (org: string) => (org === IM ? '은행' : p.mydata?.accounts.find(x => x.org_name === org)?.sector ?? (/카드$/.test(org) ? '카드' : '은행'));
+    const same = (want: string, org: string) => {   // '우리'는 우리은행, '신한은행'은 신한카드가 아니다
+      const w = norm(want), o = norm(org), stem = (s: string) => s.replace(/(은행|뱅크|카드|bank)$/, '');
+      if (w === o) return true;
+      if (stem(w) !== stem(o)) return false;
+      return !/(은행|카드)$/.test(w) || (w.endsWith('은행') ? sectorOf(org) === '은행' : sectorOf(org) === '카드');
+    };
+    const orgs = asked.length ? asked.flatMap(w => [...groups.values()].filter(g => same(w, g.org_name))) : [...groups.values()];
+    const missing: BalanceSum['missing'] = asked.filter(w => !orgs.some(g => same(w, g.org_name))).map(w => {
+      const f = (p.mydata?.fetched ?? []).find(x => same(w, x.org_name));
+      return { org_name: f?.org_name ?? w, reason: !f ? 'no_account' : f.status === 'not_linked' ? 'not_linked' : 'failed' };
+    });
+    const tot = (k: 'saving_won' | 'usable_won' | 'loan_won') => orgs.reduce((s, g) => s + g[k], 0);
+    const saving = tot('saving_won'), usable = tot('usable_won'), loan = tot('loan_won'), w = (n: number) => n.toLocaleString('ko-KR') + '원';
+    const names = orgs.map(g => g.org_name).join('·');
+    const miss = missing.map(m => m.reason === 'no_account' ? `${m.org_name}에는 연결된 계좌가 없어요. 마이데이터로 연결하면 함께 볼 수 있어요.`
+      : m.reason === 'not_linked' ? `${m.org_name}는 마이데이터 연결을 하지 않아 빠졌어요.` : `${m.org_name}는 지금 조회하지 못해 빠졌어요.`).join(' ');
+    const status_card: BalanceSum['status_card'] = !orgs.length
+      ? { status: 'warn', title: '보여 드릴 계좌가 없어요', text: miss }
+      : { status: 'info', title: `${asked.length ? names : '연결된 모든 금융사'} ${!saving && loan ? `대출 ${w(loan)}` : `예금 합계 ${w(saving)}`}`,
+          text: `바로 쓸 수 있는 입출금 ${w(usable)}, 예금·적금까지 ${w(saving)}이에요.${loan ? ` 갚아야 할 대출은 ${w(loan)} 남아 있어요.` : ''}${miss ? ' ' + miss : ''}` };
+    return { asked, orgs, missing, saving_won: saving, usable_won: usable, loan_won: loan, status_card,
+      basis: [`iM뱅크 잔액은 ${today} 기준, 다른 금융사는 마이데이터로 조회한 값이다`, '예금 합계 = 입출금 + 정기예금 + 적금, 대출은 남은 원금이다'],
+      ...(orgs.some(g => g.via === 'own') ? lockedNote() : {}) };
   }
   function T22(a: { day?: number; order_id?: string; daily_spend_won?: number } = {}): DebitDayMove {
     const o = a.order_id ? p.standing_orders.find(x => x.order_id === a.order_id && x.status === 'active') : rentOrder();
@@ -832,7 +874,7 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
     };
   }
 
-  const impl: Record<string, (a: never) => unknown> = { T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T24, T25, T26, W1, W2, W3, W4, W5, W6, W7 };
+  const impl: Record<string, (a: never) => unknown> = { T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T24, T25, T26, T27, W1, W2, W3, W4, W5, W6, W7 };
 
   // 바깥(AI·버튼)에서 들어오는 유일한 입구. 입력 검사는 여기서만 한다.
   function call(idOrName: string, args: Record<string, unknown> = {}): ToolResult {

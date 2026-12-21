@@ -1,4 +1,5 @@
 import { PERSONAS, REF, TOOLS } from '../../bank/load.ts';
+import { maskSensitive } from './privacy.js';
 import { createSession } from '../../bank/tools.ts';
 
 export const homeBank = Object.fromEntries(Object.entries(PERSONAS).map(([id, { data }]) => [id, createSession(data)]));
@@ -13,19 +14,13 @@ const ask = (message, action, clarify = false) => ({ kind: 'ask', message, actio
 const PHONE_PRICE = '구매하려는 휴대폰(기기) 가격을 알려 주세요. 예: "150만 원짜리 폰 할부 vs 모아서 사기"';
 const BONUS_AMOUNT = '나눠 쓸 성과급 금액을 알려 주세요.';
 const link = (screen, args = {}) => ({ name: 'open_screen', args: { ...args, screen_id: screen } });
+// 범위 밖(은행 계산으로 답할 수 없는 질문) 안내. AI가 쓰지 않고 앱이 정해 둔 문장이다
+export const OUT_OF_SCOPE = "iM Mine은 내 계좌·카드·대출로 계산하는 질문에 답해요. '월급날까지 버틸 수 있을까?'처럼 물어봐 주세요. 그 밖의 일은 앱 메뉴나 상담에서 확인해 주세요.";
 const fallback = () => ask('이 질문에 바로 답하기 어려워요. 확인하려는 내역을 조금 더 알려 주시거나 상담을 이용해 주세요.');
 
+// AI로 보내기 직전 한 번 더 마스킹한다(규칙은 privacy.js 한곳에서 관리)
 export function sanitizeQuestionForModel(question) {
-  return question
-    .replace(/(?<!\d)\d{6}-\d{7}(?!\d)/g, '[주민번호]')
-    .replace(/(?<!\d)01[016789][- ]\d{3,4}[- ]\d{4}(?!\d)/g, '[전화번호]')
-    .replace(/(?<![\d-])\d{4}([- ])\d{4}\1\d{4}\1\d{4}(?![\d-])/g, '[카드번호]')
-    .replace(/(?<!\d)\d+(?:-\d+)+(?!\d)/g, id => {
-      const size = id.replaceAll('-', '').length;
-      return size >= 10 && size <= 14 ? '[계좌번호]' : id;
-    })
-    .replace(/(?<!\d)\d{10,14}(?!\d|\s*(?:원|만|억|%|년|개월|일))/g, id =>
-      /^01[016789]\d{7,8}$/.test(id) ? '[전화번호]' : '[계좌번호]');
+  return maskSensitive(question).text;
 }
 
 const generalSafety = /(?:분실|도난|도용|(?:보이스\s*)?피싱|스미싱|사기)\s*(?:보험(?:료)?|예방(?:법)?)/g;
@@ -54,6 +49,7 @@ export const homePrompt = `iM뱅크 홈 대화의 질문 분류기다. 고객의
 성과급 배분은 split_bonus, 휴대폰 할부와 모아서 사기 비교는 compare_installment_vs_save다. 성과급 금액(bonus_won)이나 해당 기기 가격(price_won)이 질문에 없으면 각각 clarify로 되묻는다. 배분 비율이나 할부 기간은 생략할 수 있다.
 대출 한도를 확인하는 요청은 simple의 get_prequal로 보낸다. 앱이 조회 대상으로 이어 준다. 승인 여부를 대신 판정하는 요청은 ask다.
 simulate_debit_day는 날짜 변경의 영향을 계산한다. order는 월세나 관리비 같은 대상의 질문 원문이다. 대상이 없으면 clarify. '25일 뒤로'처럼 날짜가 모호하면 day를 비운다.
+금융사별 잔액·예금·대출 합계를 묻는 질문은 sum_balances다. orgs에 고객이 말한 금융사 이름을 쉼표로 잇는다. 고객이 '너', '여기', '이 은행'이라고 부르는 곳은 iM뱅크다. 계좌가 없는 금융사여도 그대로 넘긴다(앱이 없다고 알린다). 예: '너한테 내 돈 얼마 있어?' → {"kind":"calc","tool":"sum_balances","args":{"orgs":"iM뱅크"}}, 'iM뱅크랑 신한은행에 총 얼마 있어?' → {"kind":"calc","tool":"sum_balances","args":{"orgs":"iM뱅크, 신한은행"}}, '은행마다 얼마씩 있어?' → {"kind":"calc","tool":"sum_balances","args":{}}
 위 계산 가운데 딱 맞는 것이 없는 거래 합계·비교·추세·순위 질문(기간·항목·가맹점·요일 조합)은 explore_transactions로 보낸다. 한 가맹점의 최근 결제일·금액만 묻는 질문은 find_payments다.
 계산: ${calculations.map(signature).join('\n')}
 조회: find_payments는 args.keyword에 고객이 쓴 가맹점 이름, get_overview는 topic에 ${topics.join(', ')} 중 하나(카드 청구, 대출 납입, 예적금 만기, 자동이체, 월급 순).
@@ -88,6 +84,16 @@ function mentionedNumber(key, value, question) {
   return false;
 }
 
+// 금융사 이름은 질문에 나온 것만 받는다. '너'·'여기'·'이 은행'·'아이엠'이라고 부르면 iM뱅크로 본다
+const IM_NAMES = /^(?:im|im뱅크|아이엠|아이엠뱅크|대구은행|dgb)$/i;
+const YOU = /(?:^|\s)(?:너|니|너희|니네|너네)(?:한테|에게|네|희|는|가|도|랑|하고|에|의|네한테)?(?=\s|$|[?!.,])|여기|이\s*은행/;
+function mentionedOrg(name, question) {
+  const n = normalized(name), q = normalized(question), stem = n.replace(/(은행|뱅크|카드)$/, '');
+  if (!n) return false;
+  if (IM_NAMES.test(n)) return /im|아이엠|대구은행|dgb/i.test(q) || YOU.test(question);
+  return q.includes(n) || (stem.length >= 2 && q.includes(stem));
+}
+
 function mentionedDate(value, question) {
   if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return false;
   const [year, month, day] = value.split('-').map(Number);
@@ -101,6 +107,7 @@ function input(spec, args, question) {
   return Object.fromEntries(Object.entries(args).filter(([key, value]) => {
     if (!Object.hasOwn(spec.inputSchema.properties, key) || key.endsWith('_id') || key === 'prequal_ref') return false;
     if (key === 'keyword') return typeof value === 'string' && !!value.trim() && normalized(question).includes(normalized(value));
+    if (key === 'orgs') return typeof value === 'string' && value.split(/[,，、]/).every(name => mentionedOrg(name, question));
     const { type, format } = spec.inputSchema.properties[key];
     if (type === 'integer' || type === 'number') {
       return Number.isFinite(value) && (type !== 'integer' || Number.isInteger(value)) && mentionedNumber(key, value, question);
@@ -240,7 +247,7 @@ export function resolveHomeRoute(question, raw, persona, context) {
     }
   }
   if (data.kind === 'ask' && data.reason === 'urgent') return question.match(generalSafety) ? fallback() : { kind: 'urgent' };
-  if (data.kind === 'ask' && data.reason === 'unsupported') return ask('이 요청은 홈 대화에서 처리하기 어려워요. 앱 메뉴나 상담에서 확인해 주세요.');
+  if (data.kind === 'ask' && data.reason === 'unsupported') return ask(OUT_OF_SCOPE);
   if (data.kind === 'ask' && data.reason === 'clarify') {
     // 분류기가 금액이 없다고 되물은 경우, 무엇을 알려 주면 되는지 말한다(계산 쪽 되묻기와 같은 문장)
     if (/폰|휴대전화|기기/.test(question) && /할부|모아/.test(question)) return ask(PHONE_PRICE, undefined, true);

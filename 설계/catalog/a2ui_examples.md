@@ -404,3 +404,20 @@ go = Button(goLabel, "default", Event("open_screen", {screen_id: "tx_history", k
 more = FollowUps(["항목별로 나눠 보면?", "가장 많이 쓴 곳은 어디야?"])
 root = Column([head, bars, term, basis, go, more])
 </a2ui>
+
+## sum
+
+금융사별 잔액 합계(2026-12-22). 고객이 말한 금융사는 앱이 질문 값으로 묶는다. '너'는 iM뱅크다. 계좌가 없거나 연결하지 않은 금융사는 Callout 문장이 알린다. 다른 금융사로 옮기라고 권하지 않는다.
+
+<a2ui>
+surface("sum")
+head = Stat(label="예금 합계", value=sum_balances(pick="saving_won"), unit="원", sub=formatString("바로 쓸 수 있는 입출금 ${formatWon(value:${sum_balances(pick:'usable_won')})}"), size="lg", tone="teal")
+status = Callout(title=sum_balances(pick="status_card.title"), text=sum_balances(pick="status_card.text"), status=sum_balances(pick="status_card.status"))
+bars = Bars(labels=sum_balances(pick="orgs[].org_name"), values=sum_balances(pick="orgs[].saving_won"), tone="teal")
+sums = KeyValue(labels=["바로 쓸 수 있는 입출금", "예금 합계", "갚아야 할 대출"], values=sum_balances(pick=["usable_won", "saving_won", "loan_won"]), unit="원")
+basis = Notes(items=sum_balances(pick="basis"), title="계산 기준", fold=true)
+goLabel = Text("전체계좌조회 열기")
+go = Button(goLabel, "default", Event("open_screen", {screen_id: "accounts"}))
+more = FollowUps(["은행마다 대출은 얼마씩이야?", "월급날까지 버틸 수 있어?"])
+root = Column([head, status, bars, sums, basis, go, more])
+</a2ui>

@@ -102,7 +102,11 @@
    "pace",
    "pace.daily_won",
    "pace.min_balance_won",
-   "pace.short_on"
+   "pace.short_on",
+   "locked",
+   "locked.won",
+   "locked.label",
+   "locked.note"
   ],
   "desc": {
    "balance_won": "지금 잔액",
@@ -801,7 +805,11 @@
    "deposit.rate_pct",
    "deposit.interest_won",
    "basis[]",
-   "basis"
+   "basis",
+   "locked",
+   "locked.won",
+   "locked.label",
+   "locked.note"
   ],
   "desc": {
    "allocation.year_prepay_net_won": "1년 동안 아끼는 대출 이자, 수수료 차감",
@@ -1160,7 +1168,11 @@
    "status_card",
    "status_card.status",
    "status_card.title",
-   "status_card.text"
+   "status_card.text",
+   "locked",
+   "locked.won",
+   "locked.label",
+   "locked.note"
   ],
   "desc": {
    "monthly_spend_won": "한 달에 쓰는 돈",
@@ -1554,6 +1566,80 @@
    "default": [
     "goLabel = Text(\"거래내역에서 보기\")",
     "go = Button(goLabel, \"default\", Event(\"open_screen\", {screen_id: \"tx_history\", keyword: explore_transactions(pick=\"keyword\", months=$/months), from: explore_transactions(pick=\"from\", months=$/months), to: explore_transactions(pick=\"to\", months=$/months)}))"
+   ]
+  }
+ },
+ "sum_balances": {
+  "paths": [
+   "asked[]",
+   "asked",
+   "orgs[]",
+   "orgs",
+   "orgs[].org_name",
+   "orgs[].via",
+   "orgs[].saving_won",
+   "orgs[].usable_won",
+   "orgs[].loan_won",
+   "orgs[].accounts[]",
+   "orgs[].accounts",
+   "orgs[].accounts[].name",
+   "orgs[].accounts[].kind",
+   "orgs[].accounts[].balance_won",
+   "missing[]",
+   "missing",
+   "missing[].org_name",
+   "missing[].reason",
+   "saving_won",
+   "usable_won",
+   "loan_won",
+   "status_card",
+   "status_card.status",
+   "status_card.title",
+   "status_card.text",
+   "basis[]",
+   "basis",
+   "locked",
+   "locked.won",
+   "locked.label",
+   "locked.note"
+  ],
+  "desc": {
+   "asked[]": "고객이 말한 금융사",
+   "orgs[].org_name": "금융사",
+   "orgs[].saving_won": "예금 합계",
+   "orgs[].usable_won": "입출금",
+   "orgs[].loan_won": "대출",
+   "saving_won": "예금 합계",
+   "usable_won": "바로 쓸 수 있는 입출금",
+   "loan_won": "갚아야 할 대출",
+   "basis[]": "계산 기준 문장"
+  },
+  "params": [
+   "orgs"
+  ],
+  "names": {
+   "saving_won": "예금 합계",
+   "usable_won": "바로 쓸 수 있는 입출금",
+   "loan_won": "갚아야 할 대출"
+  },
+  "aliases": {
+   "saving_won": [
+    "예금 합계"
+   ],
+   "usable_won": [
+    "바로 쓸 수 있는 입출금"
+   ],
+   "loan_won": [
+    "갚아야 할 대출"
+   ]
+  },
+  "controls": [],
+  "defaults": {},
+  "split": [],
+  "buttons": {
+   "default": [
+    "goLabel = Text(\"전체계좌조회 열기\")",
+    "go = Button(goLabel, \"default\", Event(\"open_screen\", {screen_id: \"accounts\"}))"
    ]
   }
  }

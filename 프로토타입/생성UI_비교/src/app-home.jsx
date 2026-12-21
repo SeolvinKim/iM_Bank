@@ -1,5 +1,5 @@
 // 발표용 iM뱅크 앱(박종호). 첫 화면은 입력창 하나다. 왼쪽 위 잔액을 누르면 최근 거래가, ☰를 누르면 기존 메뉴가 열린다.
-// 잔액·이체처럼 앱에 이미 있는 기능은 그 화면을 바로 열고(app-nav.js), 그 밖의 질문은 분류기 → 은행 계산 → 생성 화면으로 답한다(home-chat.jsx와 같은 흐름: 대화 맥락·식별번호 가리기·핵심 요약 포함).
+// 잔액·이체처럼 앱에 이미 있는 기능은 그 화면을 바로 열고(app-nav.js), 그 밖의 질문은 분류기 → 은행 계산 → 생성 화면으로 답한다(home-chat.jsx와 같은 흐름: 대화 맥락·식별번호 마스킹·핵심 요약 포함).
 // 색·버튼은 설계/디자인시스템.html(실제 iM뱅크 앱 측정값)을 따른다.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -9,12 +9,16 @@ import { homeBank, lookupHome, urgentRoute } from './home-route.js';
 import { calculate, routeQuestion } from './home-chat.jsx';
 import { ANSWERS, live } from './live.js';
 import { FAVORITES, MENU, SCREEN_TITLES, quickRoute } from './app-nav.js';
+import { BenefitScreen, CenterScreen, CENTERS, InstallmentScreen, LoanScreen, NoticeScreen, SecurityScreen, SupportScreen } from './app-screens.jsx';
+import { CertIcon, GearIcon, HeadsetIcon, SECTION_ICON, ShieldIcon } from './menu-icons.jsx';
+import { maskSensitive, privacyNotice } from './privacy.js';
 import './app-home.css';
 import emblem from './assets/im-emblem.png';
 
 const PERSONA = 'park', MODEL = 'haiku_api';
 const { data } = PERSONAS[PERSONA], bank = homeBank[PERSONA];
 const main = data.accounts.find(a => a.kind === 'demand' && a.status === 'active');
+const totalAssets = data.accounts.filter(a => a.status === 'active' && a.kind !== 'loan').reduce((s, a) => s + a.balance, 0); // 홈 맨 위 총자산(대출 제외)
 const unavailable = '지금은 답을 준비하지 못했어요. 다시 질문하시거나 상담을 이용해 주세요.';
 const EXAMPLES = ['월급날까지 버틸 수 있어?', '최근 3개월 배달비 달별로 보여줘', '금리 1%p 오르면 내 예금이랑 대출 이자 어떻게 돼?', '어머니께 30만원 보내줘', '나 우대금리 다 받고 있어?', '이번 달 카드값 얼마야?'];
 
@@ -23,7 +27,6 @@ const signed = t => (t.direction === 'in' ? '+' : '-') + Math.abs(t.amount).toLo
 const txName = t => t.merchant?.name || t.counterparty || t.memo;
 const time = s => s.slice(11, 16);
 const byNewest = (a, b) => b.at.localeCompare(a.at);
-const mainTx = data.transactions.filter(t => t.account_id === main.account_id).toSorted(byNewest);
 const accountName = a => a.product_name ?? a.name;
 const toWhom = name => (/^(어머니|아버지)/.test(name) ? name + '께' : name + '님께');
 const actionLabel = a => a.name === 'open_screen'
@@ -57,18 +60,23 @@ const Icon = ({ d, size = 24 }) => <svg width={size} height={size} viewBox="0 0 
 const MenuIcon = () => <Icon d={<path d="M4 6h16M4 12h16M4 18h16" />} />;
 const BackIcon = () => <Icon d={<path d="M15 5l-7 7 7 7" />} />;
 const CloseIcon = () => <Icon d={<path d="M6 6l12 12M18 6L6 18" />} />;
-const MicIcon = () => <Icon d={<><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></>} />;
+const MicIcon = ({ size }) => <Icon size={size} d={<><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></>} />;
 const SendIcon = () => <Icon d={<path d="M12 19V5M6 11l6-6 6 6" />} />;
 const ResetIcon = () => <Icon size={16} d={<><path d="M4 12a8 8 0 1 0 2.3-5.6" /><path d="M4 4v4h4" /></>} />;
 const Signal = () => <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true">{[0, 1, 2, 3].map(i => <rect key={i} x={i * 5} y={9 - i * 3} width="3" height={3 + i * 3} rx="1" fill="currentColor" />)}</svg>;
+// 상태 표시줄 시계: 보는 사람 기기의 지금 시각(아이폰처럼 12시간, 오전·오후 없이). 브라우저에서 돌아서 배포한 뒤에도 그대로다.
+// 발표 자료 캡처(app.html?open=…)는 화면마다 시각이 달라지지 않게 9:41로 고정한다
+function Clock() {
+  const fixed = document.documentElement.classList.contains('shot');
+  const label = () => { const d = new Date(); return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const [now, setNow] = useState(fixed ? '9:41' : label);
+  useEffect(() => { if (fixed) return; const id = setInterval(() => setNow(label()), 10_000); return () => clearInterval(id); }, [fixed]);
+  return <span>{now}</span>;
+}
 const Battery = () => <svg width="27" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4" /><rect x="2" y="2" width="20" height="9" rx="2" fill="currentColor" /><rect x="25" y="4.5" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".4" /></svg>;
 const ChevronRight = () => <Icon size={18} d={<path d="M9 6l6 6-6 6" />} />;
 const SearchIcon = () => <Icon d={<><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>} />;
 const StarIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3EC7AE" d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z" /></svg>;
-const CertIcon = () => <Icon size={26} d={<><rect x="3" y="5" width="18" height="13" rx="2" /><path d="M7 10h6M7 13h4" /><circle cx="17" cy="15" r="2.5" /></>} />;
-const ShieldIcon = () => <Icon size={26} d={<><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" /><rect x="9.5" y="10.5" width="5" height="4" rx="1" /><path d="M10.5 10.5V9a1.5 1.5 0 013 0v1.5" /></>} />;
-const HeadsetIcon = () => <Icon size={26} d={<><path d="M4 14v-2a8 8 0 0116 0v2" /><rect x="3" y="13" width="4" height="6" rx="1.5" /><rect x="17" y="13" width="4" height="6" rx="1.5" /><path d="M19 19c0 1.5-2 2.5-5 2.5" /></>} />;
-const GearIcon = () => <Icon size={26} d={<><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>} />;
 const Chevron = ({ open }) => <Icon size={18} d={<path d={open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />} />;
 
 /* ── 거래 한 줄 ── */
@@ -128,7 +136,7 @@ function AccountsScreen({ onOpen }) {
     {a.kind === 'demand' && <div className="two"><button type="button" className="btn gray sm" onClick={() => onOpen({ id: 'account_detail', params: { account_id: a.account_id } })}>조회</button><button type="button" className="btn gray sm" onClick={() => onOpen({ id: 'transfer', params: {} })}>이체</button></div>}</li>;
   let body;
   if (tab === '총자산') body = <>
-    <Group name="계좌" list={deposits} rows={[['입출금', sum(deposits.filter(a => a.kind === 'demand'))], ['예적금', sum(deposits.filter(a => a.kind !== 'demand'))]]} foot={{ label: '계좌별로 보기', go: () => setTab('계좌') }} />
+    <Group name="계좌" list={deposits} rows={[['입출금', sum(deposits.filter(a => a.kind === 'demand'))], ['예적금', sum(deposits.filter(a => a.kind === 'deposit' || a.kind === 'installment'))], ...(deposits.some(a => a.kind === 'pension') ? [['연금', sum(deposits.filter(a => a.kind === 'pension'))]] : [])]} foot={{ label: '계좌별로 보기', go: () => setTab('계좌') }} />
     <Group name="대출" list={loans} rows={[['신용', sum(loans.filter(a => ['credit', 'overdraft'].includes(loanKind(a))))], ['담보', sum(loans.filter(a => !['credit', 'overdraft'].includes(loanKind(a))))]]} foot={{ label: '대출별로 보기', go: () => setTab('대출') }} />
     <button type="button" className="asset asset-more" onClick={() => onOpen({ id: 'mydata', params: {} })}>다른 금융사 자산 모아보기<ChevronRight /></button>
   </>;
@@ -182,13 +190,20 @@ function AppScreen({ screen, onClose, onOpen }) {
       {Object.entries(groups).map(([org, list]) => <section key={org}><h3>{org}</h3><ul className="list">{list.map(a => <li key={a.account_id}><div><b>{a.product_name}</b><small>{a.masked_number}</small></div><b>{a.kind === 'loan' ? '-' : ''}{won(a.balance)}</b></li>)}</ul></section>)}</div>;
   } else if (id === 'report') {
     body = <div className="scr-pad"><p>카드 분실이나 본인이 하지 않은 거래는 바로 신고해 주세요. 신고하면 카드와 계좌 출금이 즉시 멈춰요.</p><div className="bottom"><button type="button" className="btn primary">분실·사고 신고하기</button></div><p className="cap">시연 화면이에요. 실제 신고는 iM뱅크 고객센터 1566-5050.</p></div>;
-  } else {
+  } else if (id === 'installment_apply') body = <InstallmentScreen params={params} onDone={onClose} />;
+  else if (id === 'loan_apply') body = <LoanScreen params={params} bank={bank} onDone={onClose} />;
+  else if (id === 'support') body = <SupportScreen params={params} onDone={onClose} />;
+  else if (id === 'notice_settings') body = <NoticeScreen params={params} />;
+  else if (id === 'benefit') body = <BenefitScreen />;
+  else if (id === 'security') body = <SecurityScreen />;
+  else if (CENTERS[id]) body = <CenterScreen id={id} onOpen={onOpen} />;
+  else {
     const facts = Object.entries(params).filter(([, v]) => v != null && v !== '');
     body = <div className="scr-pad"><p className="empty">실제 앱의 '{title}' 화면이 들어갈 자리예요.</p>
       {facts.length > 0 && <ul className="list">{facts.map(([k, v]) => <li key={k}><span>{{ monthly_won: '매달 넣을 금액', term_months: '기간', product_id: '상품', account_id: '계좌' }[k] ?? k}</span><b>{k === 'monthly_won' ? won(v) : k === 'term_months' ? v + '개월' : v}</b></li>)}</ul>}</div>;
   }
   return <div className="screen" role="dialog" aria-modal="true" aria-label={title}>
-    <header className="bar"><button type="button" className="icon" aria-label="뒤로" onClick={onClose}><BackIcon /></button><h2>{title}</h2>{id === 'accounts' ? <button type="button" className="bar-link" onClick={() => onOpen({ id: 'settings', params: {}, title: '전체계좌조회 설정' })}>설정</button> : <span className="icon" />}</header>
+    <header className="bar"><button type="button" className="icon" aria-label="뒤로" onClick={onClose}><BackIcon /></button><h2>{CENTERS[id] ? '' : title}</h2>{id === 'accounts' ? <button type="button" className="bar-link" onClick={() => onOpen({ id: 'settings', params: {}, title: '전체계좌조회 설정' })}>설정</button> : <span className="icon" />}</header>
     <div className="scr-body">{body}</div>
   </div>;
 }
@@ -221,13 +236,13 @@ function Drawer({ onClose, onOpen }) {
       <button type="button" className="icon" aria-label="메뉴 닫기" onClick={onClose}><CloseIcon /></button>
     </div>
     <div ref={body} className="menu-body" onScroll={onScroll}>
-      <ul className="menu-quick">{[['인증서', CertIcon], ['보안', ShieldIcon], ['고객센터', HeadsetIcon], ['설정', GearIcon]].map(([l, I]) => <li key={l}><button type="button" onClick={() => pick({ label: l })}><I />{l}</button></li>)}</ul>
+      <ul className="menu-quick">{[['인증서', CertIcon, 'cert_center'], ['보안', ShieldIcon, 'security_center'], ['고객센터', HeadsetIcon, 'customer_center'], ['설정', GearIcon, 'app_settings']].map(([l, I, s]) => <li key={l}><button type="button" onClick={() => onClose() || onOpen({ id: s, params: {}, title: CENTERS[s].title })}><I />{l}</button></li>)}</ul>
       <label className="menu-search"><SearchIcon /><input value={q} onChange={e => setQ(e.target.value)} placeholder="메뉴를 검색해보세요" aria-label="메뉴 검색" /></label>
       {hits ? <ul className="menu-hits">{hits.length ? hits.map(i => <li key={i.group + i.label}><button type="button" onClick={() => pick(i)}>{i.label}<small>{i.group}</small></button></li>) : <li className="none">찾는 메뉴가 없어요.</li>}</ul> : <>
         <div className="menu-fav"><h3>즐겨찾기 <StarIcon /></h3><button type="button" className="fav-set" onClick={() => pick({ label: '메뉴설정' })}>메뉴설정</button>
           <div className="fav-chips">{FAVORITES.map(i => <button type="button" key={i.label} onClick={() => pick(i)}>{i.label}</button>)}</div></div>
         <div ref={tabs} className="menu-tabs" role="tablist" aria-label="메뉴 분류">{MENU.map(g => <button type="button" role="tab" key={g.group} data-tab={g.group} aria-selected={active === g.group} onClick={() => jump(g.group)}>{g.group}</button>)}</div>
-        {MENU.map(g => <section key={g.group} data-group={g.group} className="menu-sec"><h2>{g.group}</h2><ul>{g.items.map(i => <li key={i.label}>
+        {MENU.map(g => <section key={g.group} data-group={g.group} className="menu-sec"><h2>{g.group}{SECTION_ICON[g.group] && (I => <I size={24} />)(SECTION_ICON[g.group])}</h2><ul>{g.items.map(i => <li key={i.label}>
           {i.sub ? <><button type="button" className="menu-row" aria-expanded={!!open[i.label]} onClick={() => setOpen(o => ({ ...o, [i.label]: !o[i.label] }))}>{i.label}<Chevron open={open[i.label]} /></button>
             {open[i.label] && <ul className="menu-sub">{i.sub.map(c => <li key={c.label}><button type="button" onClick={() => pick(c)}>{c.label}</button></li>)}</ul>}</>
             : <button type="button" className="menu-row" onClick={() => pick(i)}>{i.label}</button>}</li>)}</ul></section>)}
@@ -276,11 +291,17 @@ function Splash({ onDone }) {
   </div>;
 }
 
+// 발표 자료 캡처용: app.html?open=loan_apply&step=1 처럼 열면 시작 화면 없이 그 화면을 바로 연다(나머지 값은 화면 params로 넘긴다)
+// open=home이면 홈(빈 대화) 그대로, q=질문을 붙이면 열자마자 그 질문을 한다
+const startScreen = (() => { const q = Object.fromEntries(new URLSearchParams(location.search)); const { open: id, q: _q, ...rest } = q; if (!id) return null;
+  document.documentElement.classList.add('shot');
+  return { id, params: Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, /^\d+$/.test(v) ? Number(v) : v])) }; })();
+
 function App() {
-  const [splash, setSplash] = useState(true);
+  const [splash, setSplash] = useState(!startScreen);
   const field = useRef(null), endRef = useRef(null);
   const [draft, setDraft] = useState(''), [items, setItems] = useState([]), [busy, setBusy] = useState(false), [pending, setPending] = useState('');
-  const [recent, setRecent] = useState(false), [drawer, setDrawer] = useState(false), [screens, setScreens] = useState([]), [sheet, setSheet] = useState(null), [focus, setFocus] = useState(false);
+  const [drawer, setDrawer] = useState(false), [screens, setScreens] = useState(startScreen && startScreen.id !== 'home' ? [startScreen] : []), [sheet, setSheet] = useState(null), [focus, setFocus] = useState(false);
   const speech = useSpeech(text => setDraft(text));
   const open = s => setScreens(list => [...list, s]);
   const update = (id, patch) => setItems(list => list.map(x => (x.id === id ? { ...x, ...patch } : x)));
@@ -291,19 +312,24 @@ function App() {
     if (!x?.ctx || JSON.stringify(x.ctx.controls) === JSON.stringify(controls)) return list;
     return list.map(i => (i.id === id ? { ...i, ctx: { ...i.ctx, controls } } : i));
   }), []);
+  const firstQ = useRef(startScreen && new URLSearchParams(location.search).get('q'));
+  useEffect(() => { if (firstQ.current) { const q = firstQ.current; firstQ.current = null; ask(q); } }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [items]);
 
   async function ask(question) {
     question = question.trim();
     if (!question || busy) return;
+    // 받자마자 식별번호·비밀번호를 마스킹한다. 이후 화면·대화 기록·분류·AI 모두 마스킹한 글자만 쓴다(privacy.js)
+    const masked = maskSensitive(question), privacy = privacyNotice(masked.found);
+    question = masked.text;
     const full = pending ? `${pending}\n추가로 알려준 내용: ${question}` : question, id = Date.now();
-    setDraft(''); setPending(''); setRecent(false); setBusy(true);
-    setItems(list => [...list, { id, question, status: '질문 확인 중' }]);
+    setDraft(''); setPending(''); setBusy(true);
+    setItems(list => [...list, { id, question, privacy, status: '질문 확인 중' }]);
     try {
       if (urgentRoute(question)) { update(id, { entry: { kind: 'urgent', message: '바로 신고 화면을 열었어요. 출금을 먼저 막아 주세요.' } }); open({ id: 'report', params: {} }); return; }
       const quick = !pending && quickRoute(question, data);
       if (quick) { const s = { id: quick.screen, params: quick.params }; update(id, { entry: { opened: s } }); open(s); return; }
-      // 분류: 모델에는 식별번호를 가린 질문과 직전 계산의 도구·고객이 말한 조건만 간다(home-chat.jsx routeQuestion)
+      // 분류: 모델에는 식별번호를 마스킹한 질문과 직전 계산의 도구·고객이 말한 조건만 간다(home-chat.jsx routeQuestion)
       const route = await routeQuestion(question, full, PERSONA, MODEL, live, context);
       let response = route;
       if (route.kind === 'calc') {
@@ -330,27 +356,32 @@ function App() {
   // 처음으로: 대화·열린 화면·확인 창·입력 중인 글을 모두 지운다(발표 중 시연을 다시 시작할 때)
   function reset() {
     if (speech.listening) speech.toggle();
-    setItems([]); setScreens([]); setSheet(null); setDraft(''); setPending(''); setRecent(false); setDrawer(false); setBusy(false);
+    setItems([]); setScreens([]); setSheet(null); setDraft(''); setPending(''); setDrawer(false); setBusy(false);
   }
   const empty = items.length === 0;
   return <div className="app">
-    <div className="status" aria-hidden="true"><span>9:41</span><span><Signal /><Battery /></span></div>
+    <div className="status" aria-hidden="true"><Clock /><span><Signal /><Battery /></span></div>
     {splash && <Splash onDone={() => setSplash(false)} />}
     <header className="top">
       <button type="button" className="icon" aria-label="전체 메뉴" onClick={() => setDrawer(true)}><MenuIcon /></button>
-      <button type="button" className="balance" aria-expanded={recent} onClick={() => setRecent(v => !v)}>
-        <small>{accountName(main)}</small><span><b>{won(main.balance)}</b><Chevron open={recent} /></span>
+      <button type="button" className="balance" onClick={() => open({ id: 'accounts', params: {} })}>
+        <small>총자산</small><span><b>{won(totalAssets)}</b><ChevronRight /></span>
       </button>
       {(!empty || draft) && <button type="button" className="reset" onClick={reset}><ResetIcon />처음으로</button>}
     </header>
-    {recent && <section className="recent" aria-label="최근 거래">
-      <ul className="txs">{mainTx.slice(0, 5).map(t => <TxRow key={t.tx_id} t={t} />)}</ul>
-      <button type="button" className="link" onClick={() => { setRecent(false); open({ id: 'tx_history', params: {} }); }}>거래내역 전체 보기 ›</button>
-    </section>}
 
     <main className={empty ? 'chat empty' : 'chat'}>
-      {empty ? <div className="hello"><p>{data.customer.name}님,</p><h1>무엇을 도와드릴까요?</h1><small>잔액·이체 같은 메뉴는 바로 열어 드리고,<br />궁금한 건 내 데이터로 화면을 만들어 보여 드려요.</small></div>
-        : items.map(item => <article key={item.id} className="turn"><p className="q">{item.question}</p><Answer item={item} onOpen={open} onQuestion={q => { setDraft(q); field.current?.focus(); }} onSheet={a => setSheet({ name: a.name, ...bank.call(a.name, a.args) })} onControls={onControls} /></article>)}
+      {empty ? <>
+        <div className="hello"><span className="brand">iM Mine</span><p>{data.customer.name}님,</p><h1>무엇을 도와드릴까요?</h1><small>잔액·이체 같은 메뉴는 바로 열어 드리고,<br />궁금한 건 내 데이터로 화면을 만들어 보여 드려요.</small></div>
+        {/* 첫 화면 가운데 큰 마이크(실제 아이폰에서 500원 동전 지름 26.5mm ≈ 150pt). 뒤에서 iM 민트 계열 아우라가 번지고 둥근 물결이 퍼진다 */}
+        {speech.supported && <div className={speech.listening ? 'orb-wrap on' : 'orb-wrap'}>
+          <div className="aura" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+          <span className="ripple" aria-hidden="true" /><span className="ripple" aria-hidden="true" /><span className="ripple" aria-hidden="true" />
+          <button type="button" className="orb" aria-label={speech.listening ? '음성 입력 멈추기' : '음성으로 입력'} aria-pressed={speech.listening} onClick={speech.toggle}><MicIcon size={58} /></button>
+          <p className="orb-hint">{speech.listening ? '듣고 있어요' : '눌러서 말하기'}</p>
+        </div>}
+      </>
+        : items.map(item => <article key={item.id} className="turn"><p className="q">{item.question}</p>{item.privacy && <p className="privacy-note" role="status">{item.privacy}</p>}<Answer item={item} onOpen={open} onQuestion={q => { setDraft(q); field.current?.focus(); }} onSheet={a => setSheet({ name: a.name, ...bank.call(a.name, a.args) })} onControls={onControls} /></article>)}
       <div ref={endRef} />
     </main>
 
@@ -360,7 +391,7 @@ function App() {
       {(speech.listening || speech.error) && <p className="hear" role="status">{speech.listening ? '듣고 있어요. 말씀이 끝나면 보내기를 눌러 주세요.' : speech.error}</p>}
       <div className="field">
         <input ref={field} value={draft} onChange={e => setDraft(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} maxLength={500} placeholder={pending ? '추가로 알려 주세요' : '무엇이든 물어보세요'} aria-label="질문" />
-        {speech.supported && <button type="button" className={speech.listening ? 'mic on' : 'mic'} aria-label={speech.listening ? '음성 입력 멈추기' : '음성으로 입력'} aria-pressed={speech.listening} onClick={speech.toggle}><MicIcon /></button>}
+        {speech.supported && !empty && <button type="button" className={speech.listening ? 'mic on' : 'mic'} aria-label={speech.listening ? '음성 입력 멈추기' : '음성으로 입력'} aria-pressed={speech.listening} onClick={speech.toggle}><MicIcon /></button>}
         <button type="submit" className="send" aria-label="보내기" disabled={!draft.trim() || busy}><SendIcon /></button>
       </div>
     </form>
@@ -371,7 +402,7 @@ function App() {
   </div>;
 }
 
-// 큰 화면의 휴대폰 틀(426×898)이 창에 다 들어오게 줄이는 비율. 휴대폰 화면(600px 미만)에서는 쓰지 않는다
+// 큰 화면의 휴대폰 틀(426×898)이 창에 다 들어오게 줄이는 비율. 휴대폰 화면(480px 미만)에서는 쓰지 않는다
 const fit = () => document.documentElement.style.setProperty('--fit', String(Math.min(1, (innerHeight - 32) / 898, (innerWidth - 32) / 426)));
 fit(); addEventListener('resize', fit);
 // 휴대폰 틀 바깥의 "앱 다시 시작" 버튼(큰 화면에서만): 앱을 새로 그려 시작 화면부터 다시 보여 준다. 대화도 모두 지워진다

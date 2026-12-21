@@ -140,6 +140,8 @@ export function imPrompt(route) {
     has('installment_fee_won') && has('save_months') && '할부 수수료 합계(installment_fee_won)와 모으는 데 걸리는 개월(save_months, 개월)을 빠뜨리지 않는다',
     has('accounts[].effect_won') && "계좌별 한 달 순이자 영향(accounts[].label, accounts[].effect_won)을 KeyValue로, 금리가 바뀌는 날(events[].on, events[].label, events[].amount_won)을 Timeline으로, 월별 순이자(curve[].on과 curve[].base_net_won·curve[].net_won 두 선, names=[\"금리 그대로\", \"변동 반영\"])를 LineChart로 보인다. 다음 달 받는 이자와 내는 이자(first_month.got_won, first_month.paid_won)를 빠뜨리지 않는다. 다른 금융사로 옮기라는 문장을 쓰지 않는다(G7)",
     has('rows[].share_pct') && "합계(total_won)와 무엇을 어떻게 묶었는지(title)를 결론에 함께 보인다. 상황에 '최근 달이 그 전 달보다 늘어남/줄어듦'이 있으면 그 차이(change_won)를 알린다. '조건에 맞는 거래 없음'이면 그래프 없이 Callout(status=\"info\")로 그 사실만 알린다",
+    has('orgs[].saving_won') && "맨 위 결론은 예금 합계(saving_won)를 Stat으로 보인다. 입출금(usable_won)은 예금 합계 안에 들어 있으니 예금 합계·대출과 한 Share나 Bars에 섞지 않는다. 금융사가 둘 이상이면 금융사별 예금 합계(orgs[].org_name, orgs[].saving_won)를 Bars로 보인다. 예금에서 대출을 뺀 숫자를 만들지 않는다",
+    has('locked.note') && "상황에 '지금 꺼낼 수 없는 연금저축은 계산에서 뺌'이 있으면 결론 바로 아래 Callout(status=\"info\")의 text에 locked.note를 그대로 쓴다. 연금저축을 쓸 수 있는 돈처럼 말하지 않는다",
     has('items[].status') && "상황이 '확인된 우대조건 모두 충족'이면 Progress(shape=\"ring\", tone=\"green\")로 채운 조건 수(conditions_met / conditions_total)를 먼저 보인다. '미충족 우대조건 있음'이면 놓친 금리(missed_rate, %p)와 이자(missed_interest_won)를 먼저 보이고 Checklist를 둔다",
   ].filter(Boolean);
   return [HEAD, '', new A2uiRequestProcessor([catalogFor(route.tool)]).promptSnippet, '', '## 이번 질문',
@@ -159,6 +161,16 @@ export const fix = (text, route, question) => repair(text, FIELDS, { args: route
 
 const screenParser = new A2uiRequestProcessor([imCatalog]);
 
+// 연금저축처럼 꺼낼 수 없어 뺀 돈이 있으면 모델이 빠뜨려도 화면 두 번째 칸에 알림 상자를 붙인다(12-17 사용자 요청)
+export const withLocked = (text, tool, result) => {
+  if (!text || !result?.locked?.note || text.includes('locked.note')) return text;
+  const root = /^root\s*=\s*Column\(\[([^\]]*)\]/m.exec(text);
+  if (!root) return text;
+  const kids = root[1].split(',').map(x => x.trim()).filter(Boolean);
+  kids.splice(Math.min(1, kids.length), 0, 'lockedNote');
+  const line = `lockedNote = Callout(title="${result.locked.label}은 빼고 계산했어요", text=formatString("\${${tool}(pick:'locked.note')}"), status="info")`;
+  return text.replace(root[0], line + '\n' + root[0].replace(root[1], kids.join(', ')));
+};
 export function homeScreen(text, route, question, answers, result) {
   const id = MODEL_TOOLS.find(t => t.name === route.tool)?.id;
   const habit = route.tool === 'cut_habit', category = route.args.category;
@@ -167,7 +179,7 @@ export function homeScreen(text, route, question, answers, result) {
   const bankArgs = Object.fromEntries(Object.entries(route.args).filter(([k]) => !controls.includes(k)));
   if (route.tool === 'split_bonus' && result) bankArgs.bonus_won = result.bonus_won;
   route = { ...route, bankArgs: { ...bankArgs, ...route.bankArgs } };
-  const prepare = raw => repair(raw, FIELDS, { args: route.args, question, tool: route.tool, result }).text.match(/<a2ui>[\s\S]*?<\/a2ui>/)?.[0];
+  const prepare = raw => withLocked(repair(raw, FIELDS, { args: route.args, question, tool: route.tool, result }).text.match(/<a2ui>[\s\S]*?<\/a2ui>/)?.[0], route.tool, result);
   const fixed = prepare(text), required = scenario?.expect.button;
   const button = TOOLS.find(t => t.id === required?.tool)?.name;
   if (fixed && /^root\s*=/m.test(fixed)) {
@@ -276,7 +288,7 @@ export function BankSummary({ tool, args = {}, result }) {
     const path = n.path.replace(/^T\d+\.?/, ''), key = path.split('.').pop();
     const value = pick(result, Array.isArray(result) && !path.startsWith('[') ? '[0].' + path : path);
     return { key, value, label: habit && key === 'monthly_won' && args.category ? `한 달 ${args.category} 지출` : n.label };
-  }).filter(n => n.value != null && n.value !== '');
+  }).filter(n => (typeof n.value === 'number' && Number.isFinite(n.value)) || (typeof n.value === 'string' && n.value !== '')); // 묶음별 합계(rows) 같은 목록은 한 줄 숫자로 못 보이므로 뺀다
   if (tool === 'compare_rent_vs_jeonse') numbers.push(
     { key: 'loan_limit_won', label: '전세대출 한도(추정)', value: result.loan_limit_won },
     { key: 'loan_rate_pct', label: '전세대출 연 금리(추정)', value: result.loan_rate_pct },
@@ -287,6 +299,7 @@ export function BankSummary({ tool, args = {}, result }) {
     {card?.text && <p>{card.text}</p>}
     {!card && result.short_on && <p>하루 {formatWon(result.daily_spend_won)}씩 쓰면 {formatDay(result.short_on)}에 잔액이 0원 아래로 내려가요.</p>}
     {numbers.length > 0 && <dl>{numbers.map(n => <div key={n.label}><dt>{n.label}</dt><dd>{shown(n.key, n.value)}</dd></div>)}</dl>}
+    {result.locked?.note && <p className="locked">{result.locked.note}</p>}
   </section>;
 }
 

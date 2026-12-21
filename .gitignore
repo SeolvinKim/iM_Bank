@@ -18,3 +18,7 @@ node_modules/
 
 # API 키 (프로토타입/생성UI_비교/.env)
 .env
+
+# Vercel 배포 빌드 결과와 연결 정보 (프로토타입/생성UI_비교)
+dist/
+.vercel/

@@ -37,7 +37,7 @@ const LEE = { customer: lee_customer, accounts: lee_accounts, details: lee_detai
 // 시나리오의 personas가 이 이름을 쓴다. 같은 질문을 데이터가 다른 고객에게 던져 화면이 달라지는지 본다
 export const PERSONAS: Record<string, { label: string; data: PersonaData }> = {
   kim: { label: '김 · 29세 대구 · 조금 여유, 카드 실적 모자람', data: KIM },
-  park: { label: '박 · 34세 대구 · 빠듯, 구독·배달 많음', data: PARK },
+  park: { label: '박 · 32세 대구 · 빠듯, 구독·배달 많음', data: PARK },
   lee: { label: '이 · 26세 경산 · 사회초년생, 저축 많음', data: LEE },
 };
 export const REF = { products, policies, screens, rate_notices } as unknown as Reference;

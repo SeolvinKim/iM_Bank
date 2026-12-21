@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createSession, modelTools, type ToolResult } from './tools.ts';
 import { situationOf } from './situation.ts';
 import { KIM, PERSONAS, REF, RULES, SCENARIOS, TOOLS } from './load.ts';
-import type { TxExplore, RateChange, BalanceProjection, BonusPlan, BreakCompare, CardTarget, InstallmentVsSave, DebitDayMove, EmergencyFund, InterestFlow, MaturityPayoff, Overview, PaymentSearch, PrefCheck, PrepayTiming, Preview, Prequal, GoalPlan, RentShare, RentVsJeonse, SalarySplit } from './types.ts';
+import type { BalanceSum, TxExplore, RateChange, BalanceProjection, BonusPlan, BreakCompare, CardTarget, InstallmentVsSave, DebitDayMove, EmergencyFund, InterestFlow, MaturityPayoff, Overview, PaymentSearch, PrefCheck, PrepayTiming, Preview, Prequal, GoalPlan, RentShare, RentVsJeonse, SalarySplit } from './types.ts';
 
 type Obj = Record<string, unknown>;
 const ok = (r: ToolResult): unknown => { assert.equal(r.ok, true, JSON.stringify(r)); return (r as { result: unknown }).result; };
@@ -25,8 +25,8 @@ test('카탈로그 도구 32개가 모두 구현돼 있다', () => {
   assert.deepEqual([...createSession().ids].sort(), TOOLS.map(t => t.id).sort());
 });
 
-test('AI에게는 질문 단위 도구 20개만 보이고, 내부 함수는 밖에서 못 부른다', () => {
-  assert.equal(modelTools().length, 20);
+test('AI에게는 질문 단위 도구 21개만 보이고, 내부 함수는 밖에서 못 부른다', () => {
+  assert.equal(modelTools().length, 21);
   const s = createSession();
   for (const t of TOOLS.filter(x => x.call === 'internal')) assert.equal((s.call(t.id) as { error?: string }).error, 'not_callable');
 });
@@ -305,7 +305,7 @@ test('① project_balance: 하루 지출을 비우면 그래프·최저 잔액·
   assert.equal(park.usual_min_balance_won, 261_277);
   assert.equal(park.usual_short_on, undefined);
   assert.equal(Math.min(...park.usual_points.map(x => x.balance_won)), park.usual_min_balance_won);
-  assert.deepEqual(situationOf('project_balance', park), ['월급 전에 잔액 부족', '평소 속도면 월급까지 잔액 여유']);
+  assert.deepEqual(situationOf('project_balance', park), ['월급 전에 잔액 부족', '평소 속도면 월급까지 잔액 여유', '지금 꺼낼 수 없는 연금저축은 계산에서 뺌']);   // 박은 연금저축(12-17)이 있어 뺐다고 알린다
   // 고객이 하루 지출을 넣으면 그 가정으로 그리고, 이번 달·평소 속도는 비교 기준으로 남는다
   const assumed = ok(sess('park').call('project_balance', { daily_spend_won: 36_000 })) as BalanceProjection;
   assert.deepEqual(assumed.points, park.usual_points);
@@ -417,4 +417,19 @@ test('⑥ compare_interest는 같은 시점 대출 이자를, check_emergency_fu
     assert.match(f.status_card.text, /바로 쓸 수 있는 통장·예금/);
     if (f.short_won > 0 && f.installment_won) assert.match(f.status_card.text, /해지해야/);
   }
+});
+
+test('금융사별 잔액 합계: 말한 금융사만 더하고, 없는 곳은 알린다. \'너\'는 iM뱅크', () => {
+  const s = createSession(PERSONAS.park.data);
+  const sum = (orgs?: string) => ok(s.call('sum_balances', orgs == null ? {} : { orgs })) as BalanceSum;
+  const both = sum('iM뱅크, 신한은행');
+  assert.deepEqual(both.orgs.map(g => g.org_name), ['iM뱅크']);
+  assert.equal(both.saving_won, 2_630_000 + 3_900_000 + 2_000_000, '입출금 + 적금 + 정기예금. 연금저축은 뺀다');
+  assert.deepEqual(both.missing, [{ org_name: '신한은행', reason: 'no_account' }], '신한은행은 박에게 계좌가 없다');
+  assert.ok(both.locked, '연금저축은 따로 알린다');
+  assert.deepEqual(sum('너').orgs.map(g => g.org_name), ['iM뱅크'], '고객이 너라고 부르면 iM뱅크');
+  assert.deepEqual(sum('신한카드').missing, [{ org_name: '신한카드', reason: 'not_linked' }], '신한은행과 신한카드는 다르다');
+  const all = sum();
+  assert.equal(all.orgs.length, 4); assert.equal(all.loan_won, 20_000_000 + 2_500_000 + 3_000_000);
+  assert.equal(sum('우리').orgs[0].org_name, '우리은행');
 });
