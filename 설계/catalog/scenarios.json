@@ -1074,7 +1074,7 @@
         "numbers": [
           {
             "path": "T25.diff_won",
-            "label": "금리 그대로일 때와 순이자 차이"
+            "label": "금리 그대로일 때보다 이자 손익"
           },
           {
             "path": "T25.first_month.paid_won",

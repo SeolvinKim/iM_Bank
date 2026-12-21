@@ -712,17 +712,19 @@ export function createSession(p: PersonaData = KIM, ref: Reference = REF, today 
     const events = changing.map(x => ({ on: x.changes_on!, amount_won: Math.abs(x.monthly_diff_won),
       label: x.kind === 'loan' ? `${x.org_name} 대출 금리 변경 · 내는 이자 ${way(x.monthly_diff_won)}` : `${x.org_name} 예금 만기 · 다시 맡기면 받는 이자 ${way(x.monthly_diff_won)}` }));
     const firstLoan = changing.find(x => x.kind === 'loan');
-    const diff = (got - paid) - (bGot - bPaid);
+    const diff = (got - paid) - (bGot - bPaid), gd = got - bGot, pd = paid - bPaid;
     const dTxt = (d > 0 ? '+' : '') + d + '%p', fmt = (n: number) => Math.abs(n).toLocaleString('ko-KR') + '원';
     const when = firstLoan ? `대출 이자는 ${md2(firstLoan.changes_on!)}부터 바뀌고` : '대출 이자는 그대로이고';
     const unchecked = (md?.fetched ?? []).filter(f => f.status !== 'ok').map(f => ({ org_name: f.org_name, status: f.status }));
     const missing = unchecked.length ? ` ${unchecked.map(x => x.org_name).join(', ')}는 ${unchecked.every(x => x.status === 'not_linked') ? '연결하지 않아' : '조회하지 못해'} 계산에서 빠졌어요.` : '';
+    // 결론은 '받는 이자 − 내는 이자' 식 대신 고객에게 무슨 뜻인지(더 나가요·덜 받아요·더 받아요·덜 나가요)로 말하고, 설명에 받는 이자·내는 이자 변화를 따로 적는다
+    const both = `받는 이자는 ${gd ? fmt(gd) + (gd > 0 ? ' 늘고' : ' 줄고') : '그대로이고'}, 내는 이자는 ${pd ? fmt(pd) + (pd > 0 ? ' 늘어요' : ' 줄어요') : '그대로예요'}.`;
     const assume = notice ? `${notice.source} 발표(${md2(notice.announced_on)}, ${dTxt}) 적용` : `금리 ${dTxt} 가정`;
     const status_card: RateChange['status_card'] = d === 0
       ? { status: 'info', title: '금리 변동 폭이 0이에요', text: '변동 폭을 바꾸면 계좌마다 언제 얼마나 바뀌는지 다시 계산해요.' + missing }
-      : diff < 0 ? { status: 'warn', title: `${months}개월 동안 받는 이자 − 내는 이자가 ${fmt(diff)} 줄어요`, text: `${assume}. ${when}, 예금은 만기 뒤 다시 맡길 때부터 바뀌어요.${missing}` }
-      : diff > 0 ? { status: 'good', title: `${months}개월 동안 받는 이자 − 내는 이자가 ${fmt(diff)} 늘어요`, text: `${assume}. ${when}, 예금은 만기 뒤 다시 맡길 때부터 바뀌어요.${missing}` }
-      : { status: 'info', title: `${months}개월 동안 순이자가 같아요`, text: `${assume}에서도 계산 기간 안에 바뀌는 계좌가 없어요.${missing}` };
+      : diff < 0 ? { status: 'warn', title: `${months}개월 동안 이자로 ${fmt(diff)} ${pd > 0 && pd >= -gd ? '더 나가요' : '덜 받아요'}`, text: `${assume}. ${both} ${when}, 예금은 만기 뒤 다시 맡길 때부터 바뀌어요.${missing}` }
+      : diff > 0 ? { status: 'good', title: `${months}개월 동안 이자로 ${fmt(diff)} ${gd > 0 && gd >= -pd ? '더 받아요' : '덜 나가요'}`, text: `${assume}. ${both} ${when}, 예금은 만기 뒤 다시 맡길 때부터 바뀌어요.${missing}` }
+      : { status: 'info', title: `${months}개월 동안 이자는 그대로예요`, text: `${assume}에서도 계산 기간 안에 바뀌는 계좌가 없어요.${missing}` };
     return {
       rate_change_pct: d, months, start_on: start, extra_won: extra, deposit_to: target?.via === 'mydata' ? 'other' : 'iM', deposit_to_name: target?.name ?? '', include_mydata: withMd,
       accounts, first_month: { on: start, got_won: chg[0].got, paid_won: chg[0].paid, net_won: chg[0].got - chg[0].paid, got_diff_won: chg[0].got - base[0].got, paid_diff_won: chg[0].paid - base[0].paid },

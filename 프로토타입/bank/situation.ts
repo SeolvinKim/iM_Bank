@@ -33,7 +33,7 @@ const RULES: Record<string, (r: R) => (string | false | undefined)[]> = {
     r.maturing_count > 0 && '반년 안에 만기 예금 있음', r.mydata_count > 0 ? '다른 금융사 계좌 포함(마이데이터)' : '아이엠뱅크 계좌만', r.unchecked.length > 0 && '조회하지 못한 금융사 있음',
     r.rate_source && '최근 발표된 금리 변동 적용(출처·발표일 있음)',
     r.rate_change_pct > 0 ? '금리 인상 가정' : r.rate_change_pct < 0 ? '금리 인하 가정' : '금리 변동 없음 가정',
-    r.diff_won < 0 ? '받는 이자 − 내는 이자 감소' : r.diff_won > 0 ? '받는 이자 − 내는 이자 증가' : '받는 이자 − 내는 이자 변동 없음'],
+    r.diff_won < 0 ? '이자 손익 감소' : r.diff_won > 0 ? '이자 손익 증가' : '이자 손익 변동 없음'],
   sum_balances: r => [!r.orgs.length ? '보여 줄 계좌 없음' : r.orgs.length > 1 ? '여러 금융사 합계' : '한 금융사 합계',
     r.orgs.some((g: R) => g.via === 'mydata') && '다른 금융사 계좌 포함(마이데이터)', r.loan_won > 0 && '대출 있음',
     r.missing.some((m: R) => m.reason === 'no_account') && '물은 금융사 중 연결된 계좌가 없는 곳 있음', r.missing.some((m: R) => m.reason !== 'no_account') && '연결하지 않았거나 조회하지 못한 금융사 있음'],

@@ -1431,15 +1431,15 @@
    "accounts[].org_name": "금융사",
    "accounts[].sector": "업권",
    "accounts[].changes_on": "바뀌는 날",
-   "accounts[].effect_won": "한 달 순이자 영향",
+   "accounts[].effect_won": "한 달 이자 손익 변화",
    "first_month.got_won": "다음 달 받는 이자",
    "first_month.paid_won": "다음 달 내는 이자",
    "got_won": "기간 동안 받는 이자",
    "paid_won": "기간 동안 내는 이자",
-   "diff_won": "금리 그대로일 때와 차이",
+   "diff_won": "금리 그대로일 때보다 이자 손익",
    "extra_gain_won": "더 넣은 돈으로 늘어나는 이자",
-   "curve[].net_won": "그 달 순이자·금리 변동",
-   "curve[].base_net_won": "그 달 순이자·금리 그대로",
+   "curve[].net_won": "그 달 이자 손익·금리 변동",
+   "curve[].base_net_won": "그 달 이자 손익·금리 그대로",
    "next_change_on": "다음 대출 금리 변경일",
    "basis[]": "계산 기준 문장"
   },
@@ -1455,7 +1455,7 @@
    "first_month.paid_won": "다음 달 내는 이자",
    "got_won": "기간 동안 받는 이자(세후)",
    "paid_won": "기간 동안 내는 이자",
-   "diff_won": "금리 그대로일 때와 차이",
+   "diff_won": "금리 그대로일 때보다 이자 손익",
    "extra_gain_won": "더 넣은 돈으로 늘어나는 이자"
   },
   "aliases": {
@@ -1472,7 +1472,7 @@
     "기간 동안 내는 이자"
    ],
    "diff_won": [
-    "금리 그대로일 때와 차이"
+    "금리 그대로일 때보다 이자 손익"
    ],
    "extra_gain_won": [
     "더 넣은 돈으로 늘어나는 이자"
