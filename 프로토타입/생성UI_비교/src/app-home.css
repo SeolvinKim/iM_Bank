@@ -26,6 +26,9 @@ button{font:inherit;color:inherit}
   .app>.top{padding-top:calc(8px + var(--safe-top))}
   .app>.menu,.app>.screen{top:var(--safe-top);bottom:var(--safe-bottom)}
   .app::after{content:"";position:absolute;z-index:80;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#000;pointer-events:none}
+  /* 마우스를 연결한 PC는 스크롤 막대가 늘 보여 폰 화면 오른쪽을 차지한다. 실제 폰처럼 막대를 숨기고 스크롤은 그대로 둔다 */
+  .app,.app *{scrollbar-width:none}
+  .app ::-webkit-scrollbar{display:none}
 }
 /* 확인 창은 휴대폰 틀 안에서만 어둡게 한다 */
 .app .im-sheet-backdrop{position:absolute}
